@@ -1,0 +1,226 @@
+"""Agents: the worker that does, the supervisor that routes.
+
+Every agent is a loop over its inbox. It never calls another agent directly -
+it publishes a message - which is what makes the topology changeable without
+touching business logic.
+"""
+from __future__ import annotations
+
+import asyncio
+import time
+from typing import Any, Mapping
+
+from .budget import Budget, CircuitBreaker
+from .bus import EventBus
+from .errors import ApprovalRejected, AtlasError, CircuitOpen, PolicyDenied
+from .governor import Governor
+from .memory import MemoryStore
+from .model import AgentMessage, Risk, new_id
+from .tools import ToolRegistry
+
+
+class BaseAgent:
+    """A named participant with an inbox and a handle() method."""
+
+    def __init__(self, name: str, bus: EventBus, memory: MemoryStore | None = None):
+        self.name = name
+        self.bus = bus
+        self.memory = memory
+        self.processed = 0
+        self.errors = 0
+        self._task: asyncio.Task[None] | None = None
+        self._running = False
+
+    async def start(self) -> None:
+        self.bus.register(self.name)
+        self._running = True
+        self._task = asyncio.create_task(self._loop(), name=f"agent:{self.name}")
+
+    async def stop(self) -> None:
+        self._running = False
+        if self._task is not None:
+            self._task.cancel()
+            try:
+                await self._task
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+            self._task = None
+
+    async def _loop(self) -> None:
+        while self._running:
+            try:
+                message = await self.bus.receive(self.name)
+            except asyncio.CancelledError:
+                break
+            except Exception:  # noqa: BLE001 - inbox failure must not kill the loop
+                continue
+
+            reply: AgentMessage | None
+            try:
+                reply = await self.handle(message)
+            except asyncio.CancelledError:
+                break
+            except Exception as exc:  # noqa: BLE001
+                self.errors += 1
+                reply = self._error_reply(message, f"{type(exc).__name__}: {exc}")
+
+            self.processed += 1
+            if reply is not None:
+                try:
+                    await self.bus.publish(reply)
+                except Exception:  # noqa: BLE001
+                    pass
+
+    async def handle(self, message: AgentMessage) -> AgentMessage | None:
+        raise NotImplementedError
+
+    def _error_reply(self, message: AgentMessage, error: str) -> AgentMessage:
+        target = message.payload.get("reply_to") or message.sender
+        return AgentMessage(
+            kind="error", sender=self.name, recipient=target,
+            correlation_id=message.correlation_id, parent_id=message.correlation_id,
+            payload={"error": error},
+        )
+
+
+class Worker(BaseAgent):
+    """Executes one capability by calling tools through the governor."""
+
+    def __init__(
+        self,
+        name: str,
+        bus: EventBus,
+        tools: ToolRegistry,
+        governor: Governor,
+        budget: Budget,
+        capability: str,
+        memory: MemoryStore | None = None,
+        max_retries: int = 1,
+        retry_delay: float = 0.0,
+        breaker: CircuitBreaker | None = None,
+    ):
+        super().__init__(name, bus, memory)
+        self.tools = tools
+        self.governor = governor
+        self.budget = budget
+        self.capability = capability
+        self.max_retries = max(0, max_retries)
+        self.retry_delay = max(0.0, retry_delay)
+        self.breaker = breaker or CircuitBreaker()
+        self.tool_calls = 0
+
+    async def handle(self, message: AgentMessage) -> AgentMessage | None:
+        if message.kind != "task":
+            return None
+
+        action = message.payload.get("action")
+        args = message.payload.get("args") or {}
+        reply_to = message.payload.get("reply_to") or message.sender
+        if not action:
+            return self._reply(message, reply_to, kind="error",
+                               payload={"error": "task has no action"})
+
+        try:
+            self.breaker.guard(self.name)
+        except CircuitOpen as exc:
+            return self._reply(message, reply_to, kind="error",
+                               payload={"error": str(exc), "quarantined": True})
+
+        attempts = 0
+        last_error = ""
+        while attempts <= self.max_retries:
+            attempts += 1
+            try:
+                started = time.monotonic()
+                output = await self.tools.call(
+                    action, args, actor=self.name,
+                    correlation_id=message.correlation_id,
+                    governor=self.governor, budget=self.budget,
+                )
+                self.tool_calls += 1
+                self.breaker.record_success()
+                if self.memory is not None:
+                    self.memory.add_episode(
+                        message.correlation_id, "tool_ok",
+                        {"worker": self.name, "action": action,
+                         "seconds": round(time.monotonic() - started, 4)})
+                return self._reply(
+                    message, reply_to, kind="result",
+                    payload={"output": output, "action": action,
+                             "attempts": attempts, "worker": self.name})
+
+            except (PolicyDenied, ApprovalRejected) as exc:
+                # Deterministic refusals. Retrying cannot change the answer,
+                # and retrying would double-log the denial.
+                self.breaker.record_failure()
+                return self._reply(
+                    message, reply_to, kind="error",
+                    payload={"error": f"{type(exc).__name__}: {exc}", "attempts": attempts})
+            except AtlasError as exc:
+                last_error = f"{type(exc).__name__}: {exc}"
+            except Exception as exc:  # noqa: BLE001
+                last_error = f"{type(exc).__name__}: {exc}"
+
+            if attempts <= self.max_retries and self.retry_delay:
+                await asyncio.sleep(self.retry_delay)
+
+        self.breaker.record_failure()
+        if self.memory is not None:
+            self.memory.add_episode(
+                message.correlation_id, "tool_error",
+                {"worker": self.name, "action": action, "error": last_error})
+        return self._reply(message, reply_to, kind="error",
+                           payload={"error": last_error, "attempts": attempts})
+
+    def _reply(self, message: AgentMessage, to: str, kind: str,
+               payload: Mapping[str, Any]) -> AgentMessage:
+        return AgentMessage(
+            kind=kind, sender=self.name, recipient=to,
+            correlation_id=message.correlation_id,
+            parent_id=message.correlation_id, payload=dict(payload),
+        )
+
+
+class Supervisor(BaseAgent):
+    """Routes a capability to the worker that owns it. Never does the work."""
+
+    def __init__(
+        self,
+        name: str,
+        bus: EventBus,
+        routes: Mapping[str, str],
+        memory: MemoryStore | None = None,
+    ):
+        super().__init__(name, bus, memory)
+        self.routes = dict(routes)
+        self.routed: list[str] = []
+
+    def target_for(self, capability: str) -> str | None:
+        return self.routes.get(capability) or self.routes.get("*")
+
+    async def handle(self, message: AgentMessage) -> AgentMessage | None:
+        if message.kind != "task":
+            return None
+
+        capability = message.payload.get("capability") or ""
+        target = self.target_for(capability)
+        if target is None:
+            reply_to = message.payload.get("reply_to") or message.sender
+            return AgentMessage(
+                kind="error", sender=self.name, recipient=reply_to,
+                correlation_id=message.correlation_id,
+                parent_id=message.correlation_id,
+                payload={"error": f"no worker for capability {capability!r}",
+                         "capability": capability},
+            )
+
+        forward = dict(message.payload)
+        forward.setdefault("reply_to", message.payload.get("reply_to") or message.sender)
+        self.routed.append(capability)
+        await self.bus.publish(AgentMessage(
+            kind="task", sender=self.name, recipient=target,
+            correlation_id=message.correlation_id,
+            parent_id=message.correlation_id,
+            risk=message.risk, payload=forward,
+        ))
+        return None

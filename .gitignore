@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.testtmp/
+.atlas/
+*.egg-info/
+build/
+dist/
+demo-run*/
+demo-debug/
+cli-check/
+_install_test/
+.piptmp/
+.venv/
+.quickstart-run/

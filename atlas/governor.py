@@ -1,0 +1,126 @@
+"""The governor: the single point every action must pass.
+
+Two rules make it trustworthy:
+
+* **Fail closed.** If a decision needs a human and no approver is configured,
+  the answer is no.
+* **Record everything.** The audit row is written before the action runs, so a
+  crash mid-action still leaves evidence of intent.
+"""
+from __future__ import annotations
+
+import inspect
+from typing import Any, Awaitable, Callable, Mapping
+
+from .audit import AuditSink
+from .errors import ApprovalRejected, PolicyDenied
+from .model import AuditEvent, Decision, Risk
+from .policy import Policy
+
+Approver = Callable[[str, Risk, Mapping[str, Any]], "bool | Awaitable[bool]"]
+
+
+class Governor:
+    """Evaluates policy, resolves approvals, and writes the audit trail."""
+
+    def __init__(
+        self,
+        policy: Policy,
+        audit: AuditSink,
+        approver: Approver | None = None,
+        echo: bool = False,
+    ) -> None:
+        self.policy = policy
+        self.audit = audit
+        self.approver = approver
+        self.echo = echo
+        self.denied: list[str] = []
+
+    async def review(
+        self,
+        action: str,
+        risk: Risk,
+        args: Mapping[str, Any] | None = None,
+        actor: str = "unknown",
+        correlation_id: str = "-",
+    ) -> tuple[Decision, str]:
+        args = args or {}
+        decision, reason = self.policy.evaluate(action, risk, args)
+
+        if decision is Decision.REQUIRE_APPROVAL:
+            if self.approver is None:
+                decision = Decision.DENY
+                reason = "approval required but no approver is configured (fail closed)"
+            else:
+                self.audit.record(AuditEvent(
+                    actor=actor, action=action, risk=risk,
+                    decision=Decision.REQUIRE_APPROVAL, reason=reason,
+                    correlation_id=correlation_id, outcome="pending_approval"))
+                approved = await _call_approver(self.approver, action, risk, args)
+                if approved:
+                    decision = Decision.ALLOW
+                    reason = "approved by approver"
+                    self.audit.record(AuditEvent(
+                        actor=actor, action=action, risk=risk, decision=decision,
+                        reason=reason, correlation_id=correlation_id,
+                        outcome="approved"))
+                    return decision, reason
+                decision = Decision.DENY
+                reason = "approval rejected"
+                self._deny(actor, action, risk, reason, correlation_id)
+                raise ApprovalRejected(action, reason)
+
+        if decision is Decision.DENY:
+            self._deny(actor, action, risk, reason, correlation_id)
+        elif decision is Decision.ALLOW:
+            # Audit the decision itself, before anything executes, so the trail
+            # shows intent even if the process dies mid-action.
+            self.audit.record(AuditEvent(
+                actor=actor, action=action, risk=risk, decision=Decision.ALLOW,
+                reason=reason, correlation_id=correlation_id, outcome="allowed"))
+
+        return decision, reason
+
+    async def guard(
+        self,
+        action: str,
+        risk: Risk,
+        args: Mapping[str, Any] | None = None,
+        actor: str = "unknown",
+        correlation_id: str = "-",
+    ) -> str:
+        """Review and raise if not allowed. Returns the reason when allowed."""
+        decision, reason = await self.review(action, risk, args, actor, correlation_id)
+        if decision is not Decision.ALLOW:
+            raise PolicyDenied(action, reason)
+        return reason
+
+    def record_outcome(
+        self,
+        action: str,
+        risk: Risk,
+        actor: str,
+        correlation_id: str,
+        outcome: str,
+        detail: str = "",
+    ) -> None:
+        self.audit.record(AuditEvent(
+            actor=actor, action=action, risk=risk, decision=Decision.ALLOW,
+            reason="executed", correlation_id=correlation_id,
+            outcome=outcome, detail=detail))
+
+    def _deny(self, actor: str, action: str, risk: Risk, reason: str,
+              correlation_id: str) -> None:
+        self.denied.append(f"{actor}:{action}")
+        self.audit.record(AuditEvent(
+            actor=actor, action=action, risk=risk, decision=Decision.DENY,
+            reason=reason, correlation_id=correlation_id, outcome="blocked"))
+
+
+async def _call_approver(
+    approver: Approver, action: str, risk: Risk, args: Mapping[str, Any]
+) -> bool:
+    result = approver(action, risk, args)
+    if inspect.isawaitable(result):
+        result = await result
+    return bool(result)

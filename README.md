@@ -1,0 +1,250 @@
+# Atlas
+
+**A governed agent orchestrator. Zero dependencies. L0/L1/L2 hierarchy, a policy gate on every action, and an audit trail you can query.**
+
+Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
+
+```python
+from atlas import Atlas, Step
+
+atlas = Atlas(workspace=".")
+atlas.tool("word_count", lambda text: len(text.split()))
+atlas.worker("analyst", capability="analysis")
+atlas.plan([Step("analysis", "word_count", {"text": "hello there"}, label="n")])
+
+result = atlas.run("count the words")
+print(result.ok, result.outputs)        # True [2]
+print(atlas.audit.tail(2))              # every decision, persisted
+```
+
+---
+
+## Why this exists
+
+LangGraph and LangChain are good at composing LLM calls into graphs. What they leave to you is the part that decides whether an agent is safe to run unattended: policy, approval, budgets, audit, and the boundary around tools.
+
+Atlas starts from that end. Every tool call is risk-classified, checked against policy, optionally approved by a human, bounded by a budget, executed, and recorded - before and after it runs. The orchestration is the easy part; the governance is the product.
+
+## Install
+
+```bash
+pip install atlas-orchestrator
+```
+
+Or from source:
+
+```bash
+git clone https://github.com/MuhammadAiez/atlas-orchestrator.git
+cd atlas-orchestrator
+pip install -e .
+```
+
+Python 3.10+. No runtime dependencies - the standard library only.
+
+## The 60-second tour
+
+```python
+from atlas import Atlas, Policy, Risk, Step, Verifier, has_keys
+
+def approver(action, risk, args):
+    print(f"approve {action} at {risk.value}?")
+    return True
+
+atlas = Atlas(
+    workspace=".",
+    approver=approver,                     # called only when policy says so
+    policy=Policy(
+        workspace=".",                     # filesystem containment
+        risk_ceiling=Risk.HIGH,            # critical actions are refused
+        approval_at=Risk.HIGH,             # high risk needs the approver
+        deny_prefixes=("delete_records",), # hard denylist
+    ),
+)
+
+atlas.tool("count_words", lambda text: {"count": len(text.split())})
+atlas.tool("write_note", lambda path, text: {"wrote": path},
+           risk=Risk.MEDIUM)
+atlas.tool("send_email", lambda to, subject: {"queued": True},
+           risk=Risk.HIGH)                 # will hit the approval gate
+
+atlas.worker("analyst", capability="analysis")
+atlas.worker("writer", capability="writing")
+
+atlas.supervisor("research", {"analysis": "analyst"})
+atlas.supervisor("delivery", {"writing": "writer"})
+
+atlas.verifier.add(has_keys("count"))
+
+atlas.plan([
+    Step("analysis", "count_words", {"text": "${request}"}, label="counts"),
+    Step("writing", "write_note", {
+        "path": "notes.md",
+        "text": "words: ${counts.count}",   # data flows between steps
+    }, label="note"),
+])
+
+result = atlas.run("summarise the meeting", context={"request": "the meeting ran long"})
+```
+
+## How it is put together
+
+```
+                 +----------------------------------+
+                 |  Orchestrator (L0)               |
+                 |  plan -> dispatch -> verify      |
+                 +----------------+-----------------+
+                                  |
+            +---------------------+---------------------+
+            |                                           |
+   +--------v---------+                        +--------v---------+
+   | Supervisor (L1)  |                        | Supervisor (L1)  |
+   | routes by        |                        | routes by        |
+   | capability       |                        | capability       |
+   +--------+---------+                        +--------+---------+
+            |                                           |
+     +------v------+                             +------v------+
+     | Worker (L2) |                             | Worker (L2) |
+     +------+------+                             +------+------+
+            |                                           |
+            +-------------------+-----------------------+
+                                |
+                     +----------v-----------+
+                     |  Event bus + inboxes |
+                     +----------+-----------+
+                                |
+                     +----------v-----------+
+                     | Governor + audit sink|
+                     +----------------------+
+```
+
+| Component | Job |
+|---|---|
+| `Orchestrator` | Plans, dispatches, resolves `${refs}`, verifies, halts on failure |
+| `Supervisor` | Routes a capability to the worker that owns it |
+| `Worker` | Executes a tool, retries transient failures, quarantines itself |
+| `EventBus` | In-process async queues, one inbox per agent |
+| `Governor` | Applies policy, resolves approvals, writes audit rows |
+| `AuditSink` | Append-only JSONL plus a queryable SQLite mirror |
+| `MemoryStore` | working / episodic / semantic / procedural tiers |
+| `Budget` | Hard caps on steps, tool calls, wall time |
+| `CircuitBreaker` | Quarantines an agent after repeated failures |
+| `Verifier` | Postconditions measured after the fact |
+
+## Governance
+
+Evaluation order is fixed and deny-by-default:
+
+1. Explicit denylist (`deny_prefixes`) - refused regardless of risk
+2. Argument patterns (`deny_patterns`, regex) - e.g. block `rm -rf`
+3. Risk ceiling - anything above it is refused
+4. Filesystem containment - arguments that look like paths must resolve inside the workspace
+5. Allow list - if set, everything else is refused
+6. Approval threshold - at or above it, the approver is consulted
+7. Otherwise allow
+
+Two properties matter more than the rules:
+
+- **Fail closed.** If an action needs approval and no approver is configured, the answer is no.
+- **Audit before acting.** The decision is written before execution, so a crash mid-action still leaves evidence of intent.
+
+Tools can also be marked `needs_approval=True`, which lifts their effective risk to `critical` for that call.
+
+### Reading the audit trail
+
+```python
+atlas.audit.tail(10)                                  # newest last
+cid = result.results[0].correlation_id                # one step
+atlas.audit.for_correlation(cid)                      # everything that step caused
+atlas.audit.count("deny")                             # how often policy said no
+```
+
+```bash
+atlas audit .atlas/audit.sqlite --tail 20
+```
+
+## Planners
+
+The orchestrator does not care where the plan came from.
+
+```python
+from atlas import StaticPlanner, CallablePlanner, LLMPlanner, Step
+
+atlas.plan_with(StaticPlanner([Step("analysis", "count_words", {"text": "x"})]))
+atlas.plan_with(CallablePlanner(lambda request, ctx: [...]))
+atlas.plan_with(LLMPlanner(
+    base_url="https://api.openai.com/v1",   # or Ollama, vLLM, Groq, Together
+    model="gpt-4o-mini",
+    api_key=os.environ.get("OPENAI_API_KEY"),
+    capabilities=atlas.capability_catalog(),
+))
+```
+
+`LLMPlanner` speaks plain `POST /chat/completions` over `urllib`, so it works with any OpenAI-compatible endpoint and adds no dependency. A malformed reply raises `PlanError` rather than executing something surprising.
+
+## Data flow between steps
+
+Arguments may reference earlier outputs by label or action name:
+
+```python
+Step("analysis", "count_words", {"text": "${request}"}, label="counts"),
+Step("writing",  "write_note",  {"text": "total ${counts.count}"}),
+```
+
+`${label}`, `${label.key}`, `${label.0}` and inline substitution inside a larger string all work. An unknown reference fails the step instead of passing `None` downstream.
+
+## CLI
+
+```bash
+atlas demo                      # full governed run, including a denied action
+atlas demo --deny-approval      # watch the approval gate refuse
+atlas demo --echo               # stream audit rows as they happen
+atlas tools                     # registered tools and risk levels
+atlas info                      # runtime configuration as JSON
+atlas audit .atlas/audit.sqlite --tail 20
+```
+
+The demo is a real three-worker system behind two supervisors. It runs a four-step brief (count, keywords, write, email) and then a cleanup step that policy blocks. Expected output ends with a run that is `OK` and one that is `HALTED`.
+
+## What it does not do
+
+Being precise, because this matters when choosing a framework:
+
+- **Single process only.** The bus is `asyncio` queues. A Redis or NATS transport fits the same interface but is not implemented.
+- **No checkpoint/resume.** A run is not persisted as a resumable graph; the audit trail is the record of what happened.
+- **No streaming.** Tools return values, not token streams.
+- **No built-in UI or tracing server.** Audit is SQLite and JSONL.
+- **LLM calls are yours.** Atlas orchestrates; it does not ship a model client beyond the optional planner.
+
+## Testing
+
+```bash
+python -m unittest discover -s tests -t .
+```
+
+55 tests covering policy ordering, the approval gate, fail-closed behaviour, path containment, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, verification, and end-to-end runs.
+
+## Layout
+
+```
+atlas/
+  model.py         # Risk, Decision, AgentMessage, Step, RunResult
+  policy.py        # ordered rules, deny-by-default
+  governor.py      # review, approvals, audit
+  audit.py         # JSONL + SQLite
+  memory.py        # four tiers
+  budget.py        # limits and circuit breaker
+  tools.py         # registry, risk, governed calls
+  bus.py           # loop-aware async queues
+  agents.py        # BaseAgent, Worker, Supervisor
+  planner.py       # static, callable, LLM
+  verify.py        # postconditions
+  orchestrator.py  # L0 driver
+  runtime.py       # Atlas: wiring and public API
+  demo.py          # the demonstration system
+  cli.py           # atlas demo / tools / info / audit
+tests/             # 55 tests
+```
+
+## License
+
+MIT - see [LICENSE](LICENSE).

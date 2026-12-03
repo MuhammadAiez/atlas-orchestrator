@@ -1,0 +1,269 @@
+"""End-to-end tests of the runtime."""
+import unittest
+from pathlib import Path
+
+from atlas import Atlas, Budget, Policy, Risk, Step, Verifier, has_keys, not_empty
+from atlas.model import Decision
+from tests.helpers import temp_workspace
+
+
+def make_atlas(tmp: str, **kwargs) -> Atlas:
+    return Atlas(workspace=tmp, **kwargs)
+
+
+class TestRuntime(unittest.TestCase):
+    def setUp(self):
+        self._ctx = temp_workspace()
+        self.ws = self._ctx.__enter__()
+        self.addCleanup(lambda: self._ctx.__exit__(None, None, None))
+
+    def test_happy_path(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("upper", lambda text: text.upper())
+        atlas.worker("w1", capability="text")
+        atlas.plan([Step("text", "upper", {"text": "hello"}, label="up")])
+        result = atlas.run("upper it")
+        self.assertTrue(result.ok, result.halted_reason)
+        self.assertEqual(result.outputs, ["HELLO"])
+        self.assertGreaterEqual(atlas.audit.count(), 1)
+        atlas.close()
+
+    def test_data_flows_between_steps(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("make", lambda text: {"value": text + "!"})
+        atlas.tool("shout", lambda text: text.upper())
+        atlas.worker("w1", capability="text")
+        atlas.plan([
+            Step("text", "make", {"text": "hi"}, label="first"),
+            Step("text", "shout", {"text": "${first.value}"}, label="second"),
+        ])
+        result = atlas.run("go")
+        self.assertTrue(result.ok, result.halted_reason)
+        self.assertEqual(result.results[1].output, "HI!")
+        atlas.close()
+
+    def test_missing_reference_halts(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("echo", lambda text: text)
+        atlas.worker("w1", capability="text")
+        atlas.plan([Step("text", "echo", {"text": "${nope.value}"})])
+        result = atlas.run("go")
+        self.assertFalse(result.ok)
+        self.assertIn("argument resolution", result.halted_reason)
+        atlas.close()
+
+    def test_approval_approved(self):
+        atlas = make_atlas(self.ws, approver=lambda a, r, args: True)
+        atlas.tool("pay", lambda amount: {"paid": amount}, risk=Risk.HIGH)
+        atlas.worker("w1", capability="money")
+        atlas.plan([Step("money", "pay", {"amount": 5})])
+        result = atlas.run("pay")
+        self.assertTrue(result.ok, result.halted_reason)
+        decisions = {row["decision"] for row in atlas.audit.tail(20)}
+        self.assertIn("require_approval", decisions)
+        atlas.close()
+
+    def test_approval_rejected_blocks(self):
+        atlas = make_atlas(self.ws, approver=lambda a, r, args: False)
+        atlas.tool("pay", lambda amount: {"paid": amount}, risk=Risk.HIGH)
+        atlas.worker("w1", capability="money")
+        atlas.plan([Step("money", "pay", {"amount": 5})])
+        result = atlas.run("pay")
+        self.assertFalse(result.ok)
+        self.assertIn("approval", result.halted_reason.lower())
+        atlas.close()
+
+    def test_no_approver_fails_closed(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("pay", lambda amount: {"paid": amount}, risk=Risk.HIGH)
+        atlas.worker("w1", capability="money")
+        atlas.plan([Step("money", "pay", {"amount": 5})])
+        result = atlas.run("pay")
+        self.assertFalse(result.ok)
+        self.assertIn("fail closed", result.halted_reason)
+        atlas.close()
+
+    def test_policy_denies_critical(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("wipe", lambda: {"wiped": True}, risk=Risk.CRITICAL)
+        atlas.worker("w1", capability="danger")
+        atlas.plan([Step("danger", "wipe", {})])
+        result = atlas.run("wipe")
+        self.assertFalse(result.ok)
+        self.assertIn("ceiling", result.halted_reason)
+        atlas.close()
+
+    def test_deny_prefix_blocks_even_low_risk(self):
+        atlas = make_atlas(self.ws, policy=Policy(
+            workspace=self.ws, deny_prefixes=("wipe",)))
+        atlas.tool("wipe", lambda: {"wiped": True}, risk=Risk.LOW)
+        atlas.worker("w1", capability="danger")
+        atlas.plan([Step("danger", "wipe", {})])
+        result = atlas.run("wipe")
+        self.assertFalse(result.ok)
+        self.assertIn("deny", result.halted_reason.lower())
+        atlas.close()
+
+    def test_budget_stops_run(self):
+        atlas = make_atlas(self.ws, budget=Budget(max_steps=1))
+        atlas.tool("echo", lambda text: text)
+        atlas.worker("w1", capability="text")
+        atlas.plan([
+            Step("text", "echo", {"text": "1"}),
+            Step("text", "echo", {"text": "2"}),
+        ])
+        result = atlas.run("go")
+        self.assertFalse(result.ok)
+        self.assertIn("budget", result.halted_reason.lower())
+        self.assertEqual(len(result.results), 1)
+        atlas.close()
+
+    def test_retry_then_success(self):
+        calls = {"n": 0}
+
+        def flaky(text: str) -> str:
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise RuntimeError("transient")
+            return text
+
+        atlas = make_atlas(self.ws)
+        atlas.tool("flaky", flaky)
+        atlas.worker("w1", capability="text", max_retries=1)
+        atlas.plan([Step("text", "flaky", {"text": "ok"})])
+        result = atlas.run("go")
+        self.assertTrue(result.ok, result.halted_reason)
+        self.assertEqual(result.results[0].attempts, 2)
+        atlas.close()
+
+    def test_tool_failure_reports_error(self):
+        def boom(text: str) -> str:
+            raise ValueError("nope")
+
+        atlas = make_atlas(self.ws)
+        atlas.tool("boom", boom)
+        atlas.worker("w1", capability="text", max_retries=0)
+        atlas.plan([Step("text", "boom", {"text": "x"})])
+        result = atlas.run("go")
+        self.assertFalse(result.ok)
+        self.assertIn("nope", result.halted_reason)
+        atlas.close()
+
+    def test_policy_denial_is_not_retried(self):
+        calls = {"n": 0}
+
+        def counted(text: str) -> str:
+            calls["n"] += 1
+            return text
+
+        atlas = make_atlas(self.ws, policy=Policy(
+            workspace=self.ws, deny_prefixes=("counted",)))
+        atlas.tool("counted", counted)
+        atlas.worker("w1", capability="text", max_retries=3)
+        atlas.plan([Step("text", "counted", {"text": "x"})])
+        result = atlas.run("go")
+        self.assertFalse(result.ok)
+        self.assertEqual(calls["n"], 0, "denied tool must never execute")
+        self.assertEqual(result.results[0].attempts, 1)
+        denials = [r for r in atlas.audit.tail(20)
+                   if r["action"] == "counted" and r["decision"] == "deny"]
+        self.assertEqual(len(denials), 1, "denial should be logged once")
+        atlas.close()
+
+    def test_verifier_can_fail_a_step(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("empty", lambda: {})
+        atlas.worker("w1", capability="text")
+        atlas.verifier = Verifier([has_keys("value"), not_empty])
+        atlas.plan([Step("text", "empty", {})])
+        result = atlas.run("go")
+        self.assertFalse(result.ok)
+        self.assertIn("verification", result.halted_reason)
+        atlas.close()
+
+    def test_continue_past_error_when_not_halting(self):
+        def boom() -> None:
+            raise RuntimeError("bad")
+
+        atlas = make_atlas(self.ws)
+        atlas.tool("boom", boom)
+        atlas.tool("ok", lambda: "fine")
+        atlas.worker("w1", capability="a")
+        atlas.plan([
+            Step("a", "boom", {}),
+            Step("a", "ok", {}),
+        ])
+        result = atlas.run("go", halt_on_error=False)
+        self.assertEqual(len(result.results), 2)
+        self.assertFalse(result.results[0].ok)
+        self.assertTrue(result.results[1].ok)
+        atlas.close()
+
+    def test_missing_route_fails(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("echo", lambda text: text)
+        atlas.worker("w1", capability="text")
+        atlas.plan([Step("unknown_capability", "echo", {"text": "x"})])
+        result = atlas.run("go")
+        self.assertFalse(result.ok)
+        self.assertIn("unroutable", result.halted_reason)
+        self.assertIn("no route", result.results[0].error)
+        atlas.close()
+
+    def test_requires_a_worker(self):
+        atlas = make_atlas(self.ws)
+        with self.assertRaises(ValueError):
+            atlas.run("nothing")
+        atlas.close()
+
+    def test_supervisor_routes(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("echo", lambda text: text)
+        atlas.worker("w1", capability="text")
+        atlas.supervisor("sup", {"text": "w1"})
+        atlas.plan([Step("text", "echo", {"text": "hi"})])
+        result = atlas.run("go")
+        self.assertTrue(result.ok, result.halted_reason)
+        self.assertEqual(result.outputs, ["hi"])
+        self.assertEqual(atlas._supervisors["sup"].routed, ["text"])
+        atlas.close()
+
+    def test_step_correlation_links_to_audit(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("echo", lambda text: text)
+        atlas.worker("w1", capability="text")
+        atlas.plan([Step("text", "echo", {"text": "hi"}, label="e")])
+        result = atlas.run("go")
+        correlation_id = result.results[0].correlation_id
+        self.assertTrue(correlation_id)
+        rows = atlas.audit.for_correlation(correlation_id)
+        self.assertTrue(rows, "step correlation id must resolve to audit rows")
+        self.assertTrue(any(r["action"] == "echo" for r in rows))
+        atlas.close()
+
+    def test_audit_records_tool_call(self):
+        atlas = make_atlas(self.ws)
+        atlas.tool("echo", lambda text: text)
+        atlas.worker("w1", capability="text")
+        atlas.plan([Step("text", "echo", {"text": "hi"})])
+        atlas.run("go")
+        actions = [row["action"] for row in atlas.audit.tail(10)]
+        self.assertIn("echo", actions)
+        atlas.close()
+
+
+class TestIntrospection(unittest.TestCase):
+    def test_summary_and_catalog(self):
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp)
+            atlas.tool("echo", lambda text: text)
+            atlas.worker("w1", capability="text")
+            summary = atlas.summary()
+            self.assertIn("echo", summary["tools"])
+            self.assertEqual(summary["routes"], {"text": "w1"})
+            self.assertEqual(atlas.capability_catalog()["text"], ["echo"])
+            atlas.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
