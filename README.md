@@ -1,5 +1,8 @@
 # Atlas
 
+[![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **A governed agent orchestrator. Zero dependencies. L0/L1/L2 hierarchy, a policy gate on every action, and an audit trail you can query.**
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
