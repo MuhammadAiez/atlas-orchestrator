@@ -268,6 +268,42 @@ atlas audit .atlas/audit.sqlite --tail 20
 
 The demo is a real three-worker system behind two supervisors. It runs a four-step brief (count, keywords, write, email) and then a cleanup step that policy blocks. Expected output ends with a run that is `OK` and one that is `HALTED`.
 
+## What Atlas governs
+
+The boundary is deliberate, and worth stating plainly before the feature list.
+
+**Atlas governs tool calls, not model reasoning.** A `Worker` executes a
+registered tool; it does not prompt a model and it does not reason. The one
+place a model appears is `LLMPlanner`, which proposes the plan. Everything the
+gate inspects - risk, arguments, paths, budgets - is a concrete call to a
+function you registered yourself.
+
+That is the opposite trade to LangGraph. A graph framework orchestrates
+reasoning and leaves the question of what the agent is allowed to do to you.
+Atlas answers that question, and leaves the reasoning to you.
+
+The consequence worth understanding: **a plan from a model is untrusted input.**
+It is checked against the registered catalogue before anything runs, and a plan
+that proposes a capability or action nobody registered is refused by name and
+written to the audit trail. A model cannot widen the set of things the system
+can do by asking convincingly - only by you registering a tool.
+
+```python
+# The model is told what exists, and may still invent something.
+atlas.plan_with(LLMPlanner(capabilities=atlas.capability_catalog(), ...))
+
+result = atlas.run("delete the customer records")
+result.ok                 # False
+result.halted_reason      # planning failed: planner proposed steps outside
+                          # the catalogue: step 0 uses unknown capability
+                          # 'database'
+atlas.audit.for_correlation(result.run_id)   # the refusal, with risk 'unknown'
+```
+
+An action the system does not have carries no declared risk, so it is recorded
+as `unknown` rather than guessed at - and `unknown` sorts above `critical`, so
+it is refused by any ceiling if it ever reaches one.
+
 ## What it does not do
 
 Being precise, because this matters when choosing a framework:
@@ -276,7 +312,7 @@ Being precise, because this matters when choosing a framework:
 - **No checkpoint/resume.** A run is not persisted as a resumable graph; the audit trail is the record of what happened.
 - **No streaming.** Tools return values, not token streams.
 - **No built-in UI or tracing server.** Audit is SQLite and JSONL.
-- **LLM calls are yours.** Atlas orchestrates; it does not ship a model client beyond the optional planner.
+- **LLM calls are yours.** Atlas orchestrates; it does not ship a model client beyond the optional planner, and workers never call a model. If you want an agent that reasons in a loop, Atlas is the gate around its tools, not the loop.
 - **Containment reads arguments, not syscalls.** Policy judges the paths a tool is *given*. A tool that builds its own path from something that did not look like one, or follows a bare symlinked filename, is outside what the gate can see. Keep tools narrow and let them take paths as arguments.
 
 ## Testing
@@ -285,7 +321,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-83 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, and end-to-end runs.
+102 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, the LLM planner over a real HTTP endpoint, and end-to-end runs.
 
 ## Layout
 
@@ -306,7 +342,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 83 tests
+tests/             # 102 tests
 ```
 
 ## License

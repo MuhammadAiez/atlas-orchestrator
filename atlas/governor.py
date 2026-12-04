@@ -114,6 +114,30 @@ class Governor:
             reason="executed", correlation_id=correlation_id,
             outcome=outcome, detail=detail))
 
+    def record_refusal(
+        self,
+        action: str,
+        actor: str,
+        correlation_id: str,
+        reason: str,
+        risk: Risk = Risk.UNKNOWN,
+        detail: str = "",
+    ) -> None:
+        """Audit a refusal that policy never got to see.
+
+        Not every refusal comes from evaluating a rule. An action the system
+        does not have - a capability no worker provides, typically because a
+        model invented it - is refused before any policy applies. It is still
+        an attempt on the system, and the most interesting kind, so it belongs
+        in the trail. Without this the audit was silent about plans it never
+        ran, which is the one thing an audit trail must not be.
+        """
+        self.denied.append(f"{actor}:{action}")
+        self.audit.record(AuditEvent(
+            actor=actor, action=action, risk=risk, decision=Decision.DENY,
+            reason=reason, correlation_id=correlation_id,
+            outcome="refused", detail=detail))
+
     def _deny(self, actor: str, action: str, risk: Risk, reason: str,
               correlation_id: str) -> None:
         self.denied.append(f"{actor}:{action}")

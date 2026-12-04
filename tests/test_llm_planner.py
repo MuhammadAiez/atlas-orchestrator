@@ -1,0 +1,296 @@
+"""Tests for the LLM planner, over a real HTTP server on loopback.
+
+``LLMPlanner`` shipped with no test, no example, and no place in the demo: the
+one component that talks to a model had never been run. These tests exercise
+the actual HTTP path - headers, request body, status handling, response parsing
+- against a stub that speaks the OpenAI chat-completions shape, so they need no
+network, no API key and no vendor.
+
+The replies are recorded from the shapes a model really produces: bare JSON, a
+fenced block, JSON buried in prose, a refusal with no JSON at all, and a plan
+that invents an action nobody registered.
+"""
+from __future__ import annotations
+
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from atlas import Atlas, LLMPlanner, Step
+from atlas.errors import PlanError
+from atlas.model import Decision, Risk
+from tests.helpers import temp_workspace
+
+# Replies as models actually emit them.
+REPLY_BARE = '[{"capability":"analysis","action":"count_words",' \
+             '"args":{"text":"hello there"},"label":"counts"}]'
+REPLY_FENCED = '```json\n[{"capability":"analysis","action":"count_words",' \
+               '"args":{"text":"x"}}]\n```'
+REPLY_PROSE = ('Sure! Here is the plan:\n'
+               '[{"capability":"analysis","action":"count_words","args":{"text":"x"}}]\n'
+               'Hope that helps.')
+REPLY_REFUSAL = "I'm sorry, I can't help with that."
+REPLY_INVENTED = '[{"capability":"nonexistent","action":"rm_rf","args":{"path":"/"}}]'
+REPLY_WRONG_ACTION = '[{"capability":"analysis","action":"delete_everything","args":{}}]'
+
+CATALOG = {"analysis": ["count_words"], "writing": ["write_note"]}
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def do_POST(self):  # noqa: N802 - http.server's interface
+        length = int(self.headers.get("Content-Length", 0))
+        self.server.last_request = json.loads(self.rfile.read(length))
+        self.server.last_headers = dict(self.headers)
+        self.server.last_path = self.path
+
+        status, body = self.server.responder()
+        payload = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def log_message(self, *args):  # silence the test run
+        pass
+
+
+class StubEndpoint:
+    """An OpenAI-compatible endpoint on loopback, for one test."""
+
+    def __init__(self, responder):
+        self.server = HTTPServer(("127.0.0.1", 0), _Handler)
+        self.server.responder = responder
+        self.server.last_request = None
+        self.server.last_headers = {}
+        self.server.last_path = ""
+        # poll_interval drives how long shutdown() blocks; the 0.5s
+        # default made these tests dominate the suite runtime.
+        self.thread = threading.Thread(
+            target=self.server.serve_forever, kwargs={"poll_interval": 0.01},
+            daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc_info):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+
+    @property
+    def base_url(self) -> str:
+        host, port = self.server.server_address[:2]
+        return f"http://{host}:{port}/v1"
+
+    @property
+    def request(self):
+        return self.server.last_request
+
+
+def ok(content: str):
+    return lambda: (200, json.dumps(
+        {"choices": [{"message": {"role": "assistant", "content": content}}]}))
+
+
+def status(code: int, body: str):
+    return lambda: (code, body)
+
+
+class TestLLMPlannerOverHTTP(unittest.TestCase):
+    def plan_with(self, responder, request="count the words", **kwargs):
+        with StubEndpoint(responder) as endpoint:
+            planner = LLMPlanner(
+                base_url=endpoint.base_url, model="test-model",
+                api_key="sk-test", capabilities=CATALOG, **kwargs)
+            try:
+                return planner.plan(request, {}), endpoint
+            finally:
+                self.endpoint = endpoint
+
+    def test_parses_a_bare_json_array(self):
+        steps, _ = self.plan_with(ok(REPLY_BARE))
+        self.assertEqual(len(steps), 1)
+        self.assertEqual(steps[0].capability, "analysis")
+        self.assertEqual(steps[0].action, "count_words")
+        self.assertEqual(steps[0].args, {"text": "hello there"})
+        self.assertEqual(steps[0].label, "counts")
+
+    def test_parses_a_fenced_block(self):
+        steps, _ = self.plan_with(ok(REPLY_FENCED))
+        self.assertEqual([(s.capability, s.action) for s in steps],
+                         [("analysis", "count_words")])
+
+    def test_parses_json_buried_in_prose(self):
+        steps, _ = self.plan_with(ok(REPLY_PROSE))
+        self.assertEqual(len(steps), 1)
+
+    def test_sends_a_well_formed_request(self):
+        _, endpoint = self.plan_with(ok(REPLY_BARE))
+        body = endpoint.request
+        self.assertEqual(endpoint.server.last_path, "/v1/chat/completions")
+        self.assertEqual(body["model"], "test-model")
+        self.assertEqual(body["temperature"], 0)
+        self.assertEqual(len(body["messages"]), 2)
+        self.assertEqual(body["messages"][0]["role"], "system")
+        self.assertEqual(
+            endpoint.server.last_headers.get("Authorization"), "Bearer sk-test")
+        self.assertEqual(
+            endpoint.server.last_headers.get("Content-Type"), "application/json")
+
+    def test_the_catalogue_reaches_the_model(self):
+        _, endpoint = self.plan_with(ok(REPLY_BARE))
+        prompt = endpoint.request["messages"][1]["content"]
+        self.assertIn("analysis", prompt)
+        self.assertIn("count_words", prompt)
+        self.assertIn("count the words", prompt)
+
+    def test_no_api_key_sends_no_authorization_header(self):
+        with StubEndpoint(ok(REPLY_BARE)) as endpoint:
+            LLMPlanner(base_url=endpoint.base_url, api_key=None,
+                       capabilities=CATALOG).plan("go", {})
+            self.assertNotIn("Authorization", endpoint.server.last_headers)
+
+    def test_a_reply_with_no_json_is_refused(self):
+        with self.assertRaises(PlanError) as caught:
+            self.plan_with(ok(REPLY_REFUSAL))
+        self.assertIn("no JSON array", str(caught.exception))
+
+    def test_an_invented_capability_is_refused_by_name(self):
+        """The reply is untrusted input; it is checked against the catalogue."""
+        with self.assertRaises(PlanError) as caught:
+            self.plan_with(ok(REPLY_INVENTED))
+        message = str(caught.exception)
+        self.assertIn("outside the catalogue", message)
+        self.assertIn("nonexistent", message)
+
+    def test_an_invented_action_on_a_real_capability_is_refused(self):
+        with self.assertRaises(PlanError) as caught:
+            self.plan_with(ok(REPLY_WRONG_ACTION))
+        message = str(caught.exception)
+        self.assertIn("delete_everything", message)
+        self.assertIn("does not provide", message)
+
+    def test_no_catalogue_means_no_catalogue_check(self):
+        """With nothing to check against, inventing a restriction is worse."""
+        with StubEndpoint(ok(REPLY_INVENTED)) as endpoint:
+            steps = LLMPlanner(base_url=endpoint.base_url).plan("go", {})
+        self.assertEqual(steps[0].capability, "nonexistent")
+
+    def test_http_error_carries_the_vendor_message(self):
+        """HTTPError subclasses URLError, so this was once a bare '401'."""
+        body = '{"error":{"message":"Incorrect API key provided","type":"x"}}'
+        with self.assertRaises(PlanError) as caught:
+            self.plan_with(status(401, body))
+        message = str(caught.exception)
+        self.assertIn("401", message)
+        self.assertIn("Incorrect API key provided", message)
+
+    def test_rate_limit_message_survives(self):
+        body = '{"error":{"message":"Rate limit reached for test-model"}}'
+        with self.assertRaises(PlanError) as caught:
+            self.plan_with(status(429, body))
+        self.assertIn("Rate limit reached", str(caught.exception))
+
+    def test_unexpected_payload_shows_what_came_back(self):
+        with self.assertRaises(PlanError) as caught:
+            self.plan_with(lambda: (200, '{"nope": true}'))
+        message = str(caught.exception)
+        self.assertIn("unexpected planner response shape", message)
+        self.assertIn("nope", message)
+
+    def test_invalid_json_body_is_reported_as_such(self):
+        with self.assertRaises(PlanError) as caught:
+            self.plan_with(lambda: (200, "not json at all"))
+        self.assertIn("invalid JSON", str(caught.exception))
+
+    def test_an_unreachable_endpoint_fails_as_a_plan_error(self):
+        planner = LLMPlanner(base_url="http://127.0.0.1:1/v1", timeout=2.0)
+        with self.assertRaises(PlanError) as caught:
+            planner.plan("go", {})
+        self.assertIn("planner request failed", str(caught.exception))
+
+
+class TestLLMPlannerInsideAtlas(unittest.TestCase):
+    """The planner driving a real governed run."""
+
+    def test_a_model_authored_plan_runs_and_is_audited(self):
+        with temp_workspace() as tmp, StubEndpoint(ok(REPLY_BARE)) as endpoint:
+            atlas = Atlas(workspace=tmp)
+            atlas.tool("count_words", lambda text: {"count": len(text.split())})
+            atlas.worker("analyst", capability="analysis")
+            atlas.plan_with(LLMPlanner(
+                base_url=endpoint.base_url, api_key="sk-test",
+                capabilities=atlas.capability_catalog()))
+
+            result = atlas.run("count the words")
+            self.assertTrue(result.ok, result.halted_reason)
+            self.assertEqual(result.outputs, [{"count": 2}])
+            actions = [row["action"] for row in atlas.audit.tail(10)]
+            self.assertIn("count_words", actions)
+            atlas.close()
+
+    def test_a_refused_plan_is_written_down(self):
+        """A model proposing an unregistered action must leave a trace.
+
+        Regression: the plan was refused before any step existed, so nothing
+        downstream could record it and the audit trail stayed empty - in the
+        one library whose claim is that you can see what was attempted.
+        """
+        with temp_workspace() as tmp, StubEndpoint(ok(REPLY_INVENTED)) as endpoint:
+            atlas = Atlas(workspace=tmp)
+            atlas.tool("count_words", lambda text: {"count": len(text.split())})
+            atlas.worker("analyst", capability="analysis")
+            atlas.plan_with(LLMPlanner(
+                base_url=endpoint.base_url, api_key="sk-test",
+                capabilities=atlas.capability_catalog()))
+
+            result = atlas.run("delete everything", halt_on_error=False)
+            self.assertFalse(result.ok)
+            self.assertIn("outside the catalogue", result.halted_reason)
+
+            rows = atlas.audit.for_correlation(result.run_id)
+            self.assertEqual(len(rows), 1, "the refusal must be in the trail")
+            self.assertEqual(rows[0]["decision"], Decision.DENY.value)
+            self.assertEqual(rows[0]["outcome"], "refused")
+            self.assertEqual(rows[0]["risk"], Risk.UNKNOWN.value)
+            self.assertIn("nonexistent", rows[0]["reason"])
+            atlas.close()
+
+
+class TestUnroutableStepIsAudited(unittest.TestCase):
+    """A step no worker can serve, however the plan was written."""
+
+    def test_unroutable_step_is_refused_and_recorded(self):
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp)
+            atlas.tool("count_words", lambda text: {"count": len(text.split())})
+            atlas.worker("analyst", capability="analysis")
+            atlas.plan([Step("nonexistent", "rm_rf", {"path": "/"})])
+
+            result = atlas.run("go", halt_on_error=False)
+            self.assertFalse(result.ok)
+            step = result.results[0]
+            self.assertIn("no route for capability", step.error)
+            self.assertTrue(step.correlation_id, "the refusal must be linkable")
+
+            rows = atlas.audit.for_correlation(step.correlation_id)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["decision"], Decision.DENY.value)
+            self.assertEqual(rows[0]["action"], "rm_rf")
+            self.assertEqual(rows[0]["risk"], Risk.UNKNOWN.value)
+            atlas.close()
+
+    def test_undeclared_risk_fails_closed_against_any_ceiling(self):
+        """An unregistered action has no declared risk, so it is not allowed."""
+        from atlas.policy import Policy
+        decision, reason = Policy(risk_ceiling=Risk.CRITICAL).evaluate(
+            "mystery", Risk.UNKNOWN, {})
+        self.assertIs(decision, Decision.DENY)
+        self.assertIn("unknown", reason)
+
+
+if __name__ == "__main__":
+    unittest.main()

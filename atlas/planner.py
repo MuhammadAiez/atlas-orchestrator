@@ -81,8 +81,40 @@ class LLMPlanner:
             f"Request: {request}\n\nReturn the JSON array."
         )
         raw = self._complete(user)
-        steps = parse_plan_text(raw)
-        return coerce_steps(steps)
+        steps = coerce_steps(parse_plan_text(raw))
+        self._reject_uncatalogued(steps)
+        return steps
+
+    def _reject_uncatalogued(self, steps: Sequence[Step]) -> None:
+        """Refuse a plan that invents capabilities or actions.
+
+        The model is told which capabilities and actions exist and is perfectly
+        capable of returning others. That reply is untrusted input, so it is
+        checked here, before anything runs, and the offending step is named.
+
+        Without this an invented action surfaced much later as an unroutable
+        dispatch - and because it never reached a worker, no policy check ever
+        saw it. Refusing early, by name, is the honest failure.
+
+        Skipped when no catalogue was supplied: there is then nothing to check
+        against, and inventing a restriction would be worse than none.
+        """
+        if not self.capabilities:
+            return
+        problems: list[str] = []
+        for index, step in enumerate(steps):
+            actions = self.capabilities.get(step.capability)
+            if actions is None:
+                problems.append(
+                    f"step {index} uses unknown capability {step.capability!r}")
+            elif step.action not in actions:
+                problems.append(
+                    f"step {index} uses action {step.action!r}, which "
+                    f"{step.capability!r} does not provide")
+        if problems:
+            raise PlanError(
+                "planner proposed steps outside the catalogue: "
+                + "; ".join(problems))
 
     def _complete(self, user: str) -> str:
         body = json.dumps({
@@ -103,6 +135,21 @@ class LLMPlanner:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            # HTTPError subclasses URLError, so without this clause a 401 or a
+            # 429 was reported as bare "HTTP Error 401: Unauthorized". The
+            # vendor's actual complaint - wrong key, unknown model, rate limit,
+            # unsupported parameter - is in the body, and it is the difference
+            # between a one-minute fix and an hour of guessing.
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", "replace").strip()
+            except (OSError, ValueError):  # pragma: no cover - body consumed
+                pass
+            suffix = f" - {detail[:500]}" if detail else ""
+            raise PlanError(
+                f"planner request failed: HTTP {exc.code} {exc.reason}{suffix}"
+            ) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise PlanError(f"planner request failed: {exc}") from exc
         except json.JSONDecodeError as exc:
@@ -110,7 +157,10 @@ class LLMPlanner:
         try:
             return data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise PlanError(f"unexpected planner response shape: {exc}") from exc
+            preview = json.dumps(data, default=str)[:300]
+            raise PlanError(
+                f"unexpected planner response shape ({exc}); got {preview}"
+            ) from exc
 
 
 def parse_plan_text(text: str) -> Any:
