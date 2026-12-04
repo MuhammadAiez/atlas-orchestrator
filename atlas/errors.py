@@ -43,6 +43,21 @@ class UnknownTool(AtlasError):
     """The requested action is not in the tool registry."""
 
 
+class InvalidArguments(AtlasError):
+    """The arguments do not fit the tool's signature.
+
+    Distinct from :class:`ToolFailed`, which means the tool ran and raised.
+    This call never ran and never can: no retry, no delay and no amount of
+    waiting changes whether a keyword argument exists. It is the failure a
+    planner produces when it guesses argument names.
+    """
+
+    def __init__(self, action: str, reason: str):
+        self.action = action
+        self.reason = reason
+        super().__init__(f"cannot call {action!r}: {reason}")
+
+
 class ToolFailed(AtlasError):
     """A tool raised while executing."""
 

@@ -15,7 +15,7 @@ from .bus import EventBus
 from .errors import AtlasError, BudgetExceeded, PlanError, Timeout
 from .governor import Governor
 from .memory import MemoryStore
-from .model import AgentMessage, RunResult, StepResult, new_id
+from .model import AgentMessage, RunResult, StepResult, new_id, step_id
 from .planner import Planner
 from .verify import Verifier
 
@@ -56,6 +56,17 @@ class Orchestrator:
         try:
             steps = self.planner.plan(request, dict(context or {}))
         except AtlasError as exc:
+            # A rejected plan is a governance event, not just a failed call.
+            # When the planner is a model, this is where "it tried to do
+            # something it was never given" gets written down - the plan is
+            # refused before any step exists, so nothing downstream can record
+            # it. Reason carries the planner's own message, which names the
+            # offending capability or action.
+            if self.governor is not None:
+                self.governor.record_refusal(
+                    action="plan", actor=self.name, correlation_id=run_id,
+                    reason=f"planning failed: {exc}",
+                    detail=f"request: {request[:200]}")
             return RunResult(ok=False, request=request, results=[], run_id=run_id,
                              duration=time.monotonic() - started,
                              halted_reason=f"planning failed: {exc}")
@@ -75,26 +86,53 @@ class Orchestrator:
 
             target = self.routes.get(step.capability) or self.routes.get("*")
             if target is None:
+                # An action the system does not have. Usually a planner - most
+                # often an LLM - proposing a capability nobody registered. It
+                # never reaches a worker, so no policy check happens, so this
+                # is the only place it can be written down. Record it: a plan
+                # that was refused is evidence, and the trail used to be silent
+                # about it entirely.
+                reason = f"no route for capability {step.capability!r}"
+                correlation_id = step_id(run_id, index)
+                if self.governor is not None:
+                    self.governor.record_refusal(
+                        action=step.action or "(unnamed)",
+                        actor=self.name,
+                        correlation_id=correlation_id,
+                        reason=reason,
+                        detail=f"planned step {step.describe()} was never dispatched",
+                    )
                 results.append(StepResult(
-                    step=step, ok=False,
-                    error=f"no route for capability {step.capability!r}"))
+                    step=step, ok=False, error=reason,
+                    correlation_id=correlation_id))
                 if self.halt_on_error:
                     halted = f"unroutable capability {step.capability!r}"
                     break
                 continue
 
+            correlation_id = step_id(run_id, index)
             try:
                 args = _resolve(step.args, outputs)
             except AtlasError as exc:
-                results.append(StepResult(step=step, ok=False,
-                                          error=f"argument resolution: {exc}"))
+                # A step refused before dispatch. No worker saw it, so no
+                # policy check did either, which is precisely why it has to
+                # be written down here - the same reason an unroutable step is.
+                if self.governor is not None:
+                    self.governor.record_refusal(
+                        action=step.action or "(unnamed)", actor=self.name,
+                        correlation_id=correlation_id,
+                        reason=f"argument resolution: {exc}",
+                        detail=f"planned step {step.describe()} was never dispatched",
+                    )
+                results.append(StepResult(
+                    step=step, ok=False, error=f"argument resolution: {exc}",
+                    correlation_id=correlation_id))
                 if self.halt_on_error:
                     halted = f"argument resolution failed for {step.describe()}"
                     break
                 continue
 
             step_started = time.monotonic()
-            correlation_id = new_id()
             message = AgentMessage(
                 kind="task", sender=self.name, recipient=target,
                 correlation_id=correlation_id,

@@ -69,6 +69,49 @@ class TestVerify(unittest.TestCase):
         self.assertTrue(rule(step, [1, 2, 3])[0])
         self.assertFalse(rule(step, [1])[0])
 
+    def test_scoped_rule_only_checks_its_own_step(self):
+        """A postcondition about one action must not fail the others.
+
+        Regression: rules applied to every step, so ``has_keys("count")`` -
+        exactly what the README's tour registers - failed the later write step
+        whose output has no ``count`` key, and the whole run halted.
+        """
+        v = Verifier()
+        v.add(has_keys("count"), action="count_words")
+        counted = Step("analysis", "count_words", {}, label="counts")
+        wrote = Step("writing", "write_note", {}, label="note")
+
+        ok, _ = v.verify(counted, {"count": 4})
+        self.assertTrue(ok)
+        ok, reason = v.verify(counted, {"nope": 1})
+        self.assertFalse(ok)
+        self.assertIn("count", reason)
+        ok, _ = v.verify(wrote, {"wrote": "notes.md"})
+        self.assertTrue(ok, "a rule scoped to count_words must skip write_note")
+
+    def test_scope_by_capability_and_label(self):
+        step = Step("writing", "write_note", {}, label="note")
+        other = Step("analysis", "count_words", {}, label="counts")
+
+        by_capability = Verifier().add(has_keys("wrote"), capability="writing")
+        self.assertFalse(by_capability.verify(step, {})[0])
+        self.assertTrue(by_capability.verify(other, {})[0])
+
+        by_label = Verifier().add(has_keys("wrote"), label="note")
+        self.assertFalse(by_label.verify(step, {})[0])
+        self.assertTrue(by_label.verify(other, {})[0])
+
+    def test_unscoped_rules_still_apply_everywhere(self):
+        v = Verifier([not_empty])
+        self.assertFalse(v.verify(Step("a", "x", {}), None)[0])
+        self.assertFalse(v.verify(Step("b", "y", {}), {})[0])
+        self.assertTrue(v.verify(Step("b", "y", {}), {"k": 1})[0])
+
+    def test_rules_property_is_preserved(self):
+        v = Verifier([not_empty]).add(has_keys("count"), action="count_words")
+        self.assertEqual(len(v.rules), 2)
+        self.assertIn(not_empty, v.rules)
+
     def test_verifier_combines_rules(self):
         v = Verifier([not_empty, has_keys("value")])
         step = Step("c", "a")

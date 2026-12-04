@@ -12,7 +12,8 @@ from typing import Any, Mapping
 
 from .budget import Budget, CircuitBreaker
 from .bus import EventBus
-from .errors import ApprovalRejected, AtlasError, CircuitOpen, PolicyDenied
+from .errors import (ApprovalRejected, AtlasError, CircuitOpen, InvalidArguments,
+                     PolicyDenied)
 from .governor import Governor
 from .memory import MemoryStore
 from .model import AgentMessage, Risk, new_id
@@ -136,6 +137,7 @@ class Worker(BaseAgent):
                     action, args, actor=self.name,
                     correlation_id=message.correlation_id,
                     governor=self.governor, budget=self.budget,
+                    capability=self.capability,
                 )
                 self.tool_calls += 1
                 self.breaker.record_success()
@@ -149,9 +151,11 @@ class Worker(BaseAgent):
                     payload={"output": output, "action": action,
                              "attempts": attempts, "worker": self.name})
 
-            except (PolicyDenied, ApprovalRejected) as exc:
+            except (PolicyDenied, ApprovalRejected, InvalidArguments) as exc:
                 # Deterministic refusals. Retrying cannot change the answer,
-                # and retrying would double-log the denial.
+                # and retrying would double-log the denial. Arguments that do
+                # not fit the signature belong here for the same reason: the
+                # call was never made, and making it again fails identically.
                 self.breaker.record_failure()
                 return self._reply(
                     message, reply_to, kind="error",

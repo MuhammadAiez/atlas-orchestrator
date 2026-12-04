@@ -1,0 +1,75 @@
+name: publish
+
+# Publishes to PyPI when a GitHub release is published.
+#
+# Authentication is PyPI Trusted Publishing (OIDC): GitHub proves this
+# workflow's identity to PyPI directly, so there is no API token to create,
+# paste into repository secrets, or rotate. The one-time PyPI setup is in
+# RELEASING.md.
+#
+# Nothing is uploaded unless the tests pass, the metadata validates, and the
+# release tag matches the version in pyproject.toml.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:          # build and check only; no upload
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tooling
+        run: python -m pip install --upgrade build twine
+
+      - name: Run the test suite
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Build sdist and wheel
+        run: python -m build
+
+      - name: Validate the metadata
+        run: python -m twine check dist/*
+
+      - name: Check the tag matches the packaged version
+        if: github.event_name == 'release'
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(python -c 'import tomllib,pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
+          if [ "$tag" != "$version" ]; then
+            echo "release tag '$tag' does not match pyproject version '$version'" >&2
+            exit 1
+          fi
+          echo "tag and version agree: $version"
+
+      - name: Confirm the sdist is self-contained
+        run: |
+          mkdir -p /tmp/sdist && tar xzf dist/*.tar.gz -C /tmp/sdist
+          cd /tmp/sdist/*/ && python -m unittest discover -s tests -t .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    # Must match the environment named in the PyPI publisher config.
+    environment: pypi
+    permissions:
+      id-token: write           # required for Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

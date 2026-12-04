@@ -1,20 +1,26 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "atlas-orchestrator"
+name = "atlas-governed"
 version = "0.1.0"
 description = "A governed, dependency-free agent orchestrator: L0/L1/L2 hierarchy, policy gate, audit trail, tiered memory."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "MuhammadAiez" }]
 keywords = ["agents", "orchestration", "llm", "governance", "audit", "multi-agent"]
 classifiers = [
-    "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
     "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Libraries",
 ]
 dependencies = []
@@ -27,6 +33,8 @@ atlas = "atlas.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/MuhammadAiez/atlas-orchestrator"
+Source = "https://github.com/MuhammadAiez/atlas-orchestrator"
+Issues = "https://github.com/MuhammadAiez/atlas-orchestrator/issues"
 
 [tool.setuptools.packages.find]
 include = ["atlas*"]

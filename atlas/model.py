@@ -20,6 +20,11 @@ class Risk(str, Enum):
     MEDIUM = "medium"
     HIGH = "high"
     CRITICAL = "critical"
+    #: The action is not registered, so its author never declared a risk.
+    #: Sorts above ``CRITICAL`` so that anything undeclared fails closed if it
+    #: is ever measured against a ceiling. Never guess a level for it: guessing
+    #: is what made ``needs_approval`` refuse instead of ask.
+    UNKNOWN = "unknown"
 
     @property
     def level(self) -> int:
@@ -32,7 +37,7 @@ class Risk(str, Enum):
         return self.level > other.level
 
 
-_RISK_LEVEL = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+_RISK_LEVEL = {"low": 0, "medium": 1, "high": 2, "critical": 3, "unknown": 4}
 
 
 class Decision(str, Enum):
@@ -45,6 +50,19 @@ class Decision(str, Enum):
 
 def new_id() -> str:
     return uuid.uuid4().hex
+
+
+def step_id(run_id: str, index: int) -> str:
+    """The correlation id for one step of a run: ``<run_id>.<index>``.
+
+    Each step needs its own id - the bus matches a worker's reply by
+    correlation id, so two steps sharing one would cross-match. But an id
+    drawn fresh from :func:`new_id` has nothing in it that ties it back to
+    the run, which left ``audit.for_run`` with no way to find a run's rows:
+    every step was filed under an identifier the caller never saw. Deriving
+    it keeps the steps distinct and the run recoverable.
+    """
+    return f"{run_id}.{index}"
 
 
 @dataclass(frozen=True)

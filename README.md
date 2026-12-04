@@ -30,11 +30,7 @@ Atlas starts from that end. Every tool call is risk-classified, checked against 
 
 ## Install
 
-```bash
-pip install atlas-orchestrator
-```
-
-Or from source:
+From source, which is where it lives until the first release:
 
 ```bash
 git clone https://github.com/MuhammadAiez/atlas-orchestrator.git
@@ -42,7 +38,83 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-Python 3.10+. No runtime dependencies - the standard library only.
+From the first release onward:
+
+```bash
+pip install atlas-governed
+```
+
+Python 3.10+. No runtime dependencies - the standard library only. Tested on
+3.10 through 3.13, Linux and Windows. The import is `atlas` either way:
+
+```python
+from atlas import Atlas
+```
+
+> The distribution is `atlas-governed`, not `atlas-orchestrator`: that name on
+> PyPI belongs to an unrelated project, so `pip install atlas-orchestrator`
+> gets you someone else's package. Release steps are in
+> [RELEASING.md](RELEASING.md).
+
+## Try it against a real model
+
+One API key, no dependencies, and the model writes the plan:
+
+```bash
+export ATLAS_API_KEY=sk-...
+python examples/governed_agent.py
+```
+
+Any OpenAI-compatible endpoint works. `--provider groq`, `--provider together`
+and `--provider ollama` set the URL and a default model for you; `--provider
+ollama` is local and needs no key at all. `--help` lists them.
+
+The model is handed the catalogue and asked for a plan. Here is a real run,
+against `openai/gpt-oss-120b`:
+
+```
+request: Count the words in 'the release is ready for review', then write a line reading 'words: <the count>' to summary.md, then email lead@example.com with the subject 'word count'
+
+ok: True   steps: 3   1.42s
+  [ok ] analysis/count_words: {'count': 6, 'chars': 31}
+  [ok ] writing/write_note: {'wrote': 'summary.md', 'bytes': 8}
+  [ok ] delivery/send_email: {'queued': True, 'to': 'lead@example.com', 'subject': 'word count'}
+
+audit trail for run b1950a6fda02... (7 rows, oldest first):
+  run.0   analyst       allow            allowed          count_words
+  run.0   analyst       allow            ok               count_words
+  run.1   writer        allow            allowed          write_note
+  run.1   writer        allow            ok               write_note
+  run.2   courier       require_approval pending_approval send_email
+  run.2   courier       allow            approved         send_email
+  run.2   courier       allow            ok               send_email
+approver was consulted for: ['send_email (high)']
+summary.md written: True -> 'words: 6'
+```
+
+The model chose the steps and wired `${wc.count}` into the note; the gate
+decided what was allowed to happen. Only `send_email` stopped for approval,
+because only it is high-risk. `summary.md` is a real file.
+
+The script then asks the same model to delete the customer records. The action
+is registered, so the model plans it quite correctly - and policy refuses it:
+
+```
+ok: False   steps: 1   0.67s
+  [FAIL] delivery/delete_records: PolicyDenied: denied 'delete_records': action 'delete_records' is on the deny list
+
+audit trail for run b16cb3efa281... (1 rows, oldest first):
+  run.0   courier       deny             blocked          delete_records
+```
+
+Its third run feeds in a hand-written plan proposing an action nobody
+registered, to show that check without waiting for a model to misbehave. The
+script exits non-zero if any run fails to take the shape it describes, and
+says which - the model is live, so it reports what happened rather than
+claiming what should have.
+
+`examples/quickstart.py` is the same system with a static plan and no API key,
+if you would rather read the wiring than run a model.
 
 ## The 60-second tour
 
@@ -76,7 +148,7 @@ atlas.worker("writer", capability="writing")
 atlas.supervisor("research", {"analysis": "analyst"})
 atlas.supervisor("delivery", {"writing": "writer"})
 
-atlas.verifier.add(has_keys("count"))
+atlas.verifier.add(has_keys("count"), action="count_words")   # scoped to one step
 
 atlas.plan([
     Step("analysis", "count_words", {"text": "${request}"}, label="counts"),
@@ -124,14 +196,14 @@ result = atlas.run("summarise the meeting", context={"request": "the meeting ran
 |---|---|
 | `Orchestrator` | Plans, dispatches, resolves `${refs}`, verifies, halts on failure |
 | `Supervisor` | Routes a capability to the worker that owns it |
-| `Worker` | Executes a tool, retries transient failures, quarantines itself |
+| `Worker` | Executes a tool, retries transient failures, refuses deterministic ones, quarantines itself |
 | `EventBus` | In-process async queues, one inbox per agent |
 | `Governor` | Applies policy, resolves approvals, writes audit rows |
 | `AuditSink` | Append-only JSONL plus a queryable SQLite mirror |
 | `MemoryStore` | working / episodic / semantic / procedural tiers |
 | `Budget` | Hard caps on steps, tool calls, wall time |
 | `CircuitBreaker` | Quarantines an agent after repeated failures |
-| `Verifier` | Postconditions measured after the fact |
+| `Verifier` | Postconditions measured after the fact, scoped per action |
 
 ## Governance
 
@@ -140,26 +212,75 @@ Evaluation order is fixed and deny-by-default:
 1. Explicit denylist (`deny_prefixes`) - refused regardless of risk
 2. Argument patterns (`deny_patterns`, regex) - e.g. block `rm -rf`
 3. Risk ceiling - anything above it is refused
-4. Filesystem containment - arguments that look like paths must resolve inside the workspace
+4. Filesystem containment - any argument that could name a path must land inside the workspace
 5. Allow list - if set, everything else is refused
-6. Approval threshold - at or above it, the approver is consulted
+6. Approval - at or above the threshold, or any tool marked `needs_approval`, the approver is consulted
 7. Otherwise allow
 
-Two properties matter more than the rules:
+Three properties matter more than the rules:
 
 - **Fail closed.** If an action needs approval and no approver is configured, the answer is no.
 - **Audit before acting.** The decision is written before execution, so a crash mid-action still leaves evidence of intent.
+- **Approval comes last.** Nobody can approve past the denylist, the risk ceiling or the workspace boundary. Those are refusals, not questions.
 
-Tools can also be marked `needs_approval=True`, which lifts their effective risk to `critical` for that call.
+### Containment, precisely
+
+`..` segments are collapsed before the boundary is tested, so traversal buried inside an otherwise ordinary relative path is caught:
+
+```python
+{"path": "notes/../../../../etc/passwd"}   # denied
+{"path": "sub/../notes.md"}                # allowed - it stays inside
+{"text": "the meeting ran long"}           # not a path; not examined
+```
+
+The check is lexical first, so it holds for paths that do not exist yet, and symlinks are then followed for paths that do. `Atlas` binds its own workspace into whatever policy you hand it, so this cannot be switched off by accident:
+
+```python
+Atlas(workspace="./sandbox", policy=Policy(risk_ceiling=Risk.HIGH))
+# -> policy.workspace becomes ./sandbox; containment is on
+```
+
+To run without a boundary, say so: `Policy(allow_outside_workspace=True)`.
+
+### Risk and approval are different questions
+
+`risk` is how dangerous a call is, and it is judged against `risk_ceiling`. `needs_approval` says a human must agree to this call whatever its risk. They compose:
+
+```python
+atlas.tool("read_inbox", read, risk=Risk.LOW)                      # just runs
+atlas.tool("send_email", send, risk=Risk.HIGH)                     # approval by threshold
+atlas.tool("publish",    push, needs_approval=True)                # approval, though low risk
+atlas.tool("wipe_disk",  wipe, risk=Risk.CRITICAL)                 # refused by the ceiling
+atlas.tool("wipe_all",   wipe, risk=Risk.CRITICAL,
+           needs_approval=True)                                    # still refused - the ceiling wins
+```
+
+A low-risk tool you simply want eyes on is the common case, and it does not need the risk ceiling raised to get there.
 
 ### Reading the audit trail
 
 ```python
 atlas.audit.tail(10)                                  # newest last
+atlas.audit.for_run(result.run_id)                    # one whole run, in order
 cid = result.results[0].correlation_id                # one step
 atlas.audit.for_correlation(cid)                      # everything that step caused
 atlas.audit.count("deny")                             # how often policy said no
 ```
+
+A step is filed under `<run_id>.<index>`, so `for_run` returns the run's own
+rows and every step's, oldest first, and `for_correlation` still narrows to a
+single step. A run that went partly wrong comes back whole:
+
+```
+<run>.0  allow  count_words  allowed   within policy
+<run>.0  allow  count_words  ok        executed
+<run>.1  deny   count_words  refused   argument resolution: unknown reference 'nope'; available: ['count_words', 'step0']
+<run>.2  deny   whatever     refused   no route for capability 'ghost'
+```
+
+Note the last two. Neither step reached a worker, so no policy rule ever
+evaluated them - which is exactly why they are written down. An audit trail
+that only records the calls that happened is not evidence of what was refused.
 
 ```bash
 atlas audit .atlas/audit.sqlite --tail 20
@@ -179,10 +300,73 @@ atlas.plan_with(LLMPlanner(
     model="gpt-4o-mini",
     api_key=os.environ.get("OPENAI_API_KEY"),
     capabilities=atlas.capability_catalog(),
+    tool_specs=atlas.tools.specs(),          # see below - pass this
 ))
 ```
 
 `LLMPlanner` speaks plain `POST /chat/completions` over `urllib`, so it works with any OpenAI-compatible endpoint and adds no dependency. A malformed reply raises `PlanError` rather than executing something surprising.
+
+**Pass `tool_specs`.** `capabilities` tells the model which actions exist;
+`tool_specs` tells it what they take. Without it a model is guessing argument
+names, and it guesses plausibly rather than correctly - asked for a note, a
+live model called `write_note(filename=..., content=...)` against a tool whose
+parameters are `path` and `text`, and the step died on a `TypeError` no
+amount of retrying could fix. With it the planner sends the real signatures:
+
+```
+Action signatures - use these argument names exactly:
+- count_words(text) - Count the words in a piece of text
+- send_email(to, subject) [risk: high; needs human approval] - Send an email
+- write_note(path, text) [risk: medium] - Write a note to a file
+```
+
+Signatures come from an explicit `schema=` if you gave one, otherwise from the
+callable itself, so most tools need no extra declaration.
+
+**Declare what a tool returns**, too. A step's output is referenced as
+`${label}` for the whole value or `${label.key}` for one field, and a model
+cannot tell which it needs. Given only the argument names, a live model wrote
+`${words}` - handing a whole object to a tool wanting a string. `returns=`
+fixes that:
+
+```python
+atlas.tool("count_words", count_words, returns=["count", "chars"])
+# the model is then told:  count_words(text) -> {count, chars}
+# and writes:              {"text": "words: ${words.count}"}
+```
+
+A free-form string works where the shape is not an object: `returns="a
+markdown string"`.
+
+Arguments are also checked against the signature *before* the call, so a plan
+that guesses wrong is refused once rather than retried. It used to cost four
+budget spends and eight audit rows - four allow/error pairs, reading as four
+attempts policy had approved - for a call that could not succeed:
+
+```python
+atlas.plan([Step("writing", "write_note", {"filename": "x.md", "content": "hi"})])
+result = atlas.run("go", halt_on_error=False)
+result.results[0].error
+# InvalidArguments: cannot call 'write_note': missing a required argument:
+# 'path' (accepts: write_note(path, text))
+```
+
+Declared types are checked the same way, where they are simple enough to be
+sure about. `${words.count}` resolves to an integer, and passing it to
+`text: str` used to fail *inside* the tool on a type the plan never mentioned:
+
+```python
+result.results[0].error
+# InvalidArguments: cannot call 'write_note': argument 'text' expects str,
+# got int (accepts: write_note(path, text))
+```
+
+Unions, generics and custom classes are left alone: refusing a call on a guess
+would be worse than letting it fail honestly.
+
+`InvalidArguments` is deliberately not `ToolFailed`: the tool never ran. A
+transient `RuntimeError` from a tool that did run is still retried, because
+that one might succeed next time.
 
 ## Data flow between steps
 
@@ -194,6 +378,21 @@ Step("writing",  "write_note",  {"text": "total ${counts.count}"}),
 ```
 
 `${label}`, `${label.key}`, `${label.0}` and inline substitution inside a larger string all work. An unknown reference fails the step instead of passing `None` downstream.
+
+## Verification
+
+A rule is a measurement of real output, not a claim by the worker. Scope it to the step it is about - an unscoped rule is asserted against *every* step, which is only right for rules that hold everywhere.
+
+```python
+from atlas import has_keys, min_length, not_empty
+
+atlas.verifier.add(not_empty)                                  # every step
+atlas.verifier.add(has_keys("count"), action="count_words")    # one action
+atlas.verifier.add(min_length(20), capability="writing")       # one capability
+atlas.verifier.add(has_keys("wrote"), label="note")            # one labelled step
+```
+
+A failed postcondition fails the step, and halts the run under the default `halt_on_error=True`.
 
 ## CLI
 
@@ -208,6 +407,77 @@ atlas audit .atlas/audit.sqlite --tail 20
 
 The demo is a real three-worker system behind two supervisors. It runs a four-step brief (count, keywords, write, email) and then a cleanup step that policy blocks. Expected output ends with a run that is `OK` and one that is `HALTED`.
 
+## What Atlas governs
+
+The boundary is deliberate, and worth stating plainly before the feature list.
+
+**Atlas governs tool calls, not model reasoning.** A `Worker` executes a
+registered tool; it does not prompt a model and it does not reason. The one
+place a model appears is `LLMPlanner`, which proposes the plan. Everything the
+gate inspects - risk, arguments, paths, budgets - is a concrete call to a
+function you registered yourself.
+
+That is the opposite trade to LangGraph. A graph framework orchestrates
+reasoning and leaves the question of what the agent is allowed to do to you.
+Atlas answers that question, and leaves the reasoning to you.
+
+The consequence worth understanding: **a plan from a model is untrusted input.**
+It is checked against the registered catalogue before anything runs, and a plan
+that proposes a capability or action nobody registered is refused by name and
+written to the audit trail. A model cannot widen the set of things the system
+can do by asking convincingly - only by you registering a tool.
+
+### Scoping a tool to a capability
+
+By default any worker may call any registered tool: a capability is a routing
+label, and the policy gate is what restricts the call. That is a real choice,
+but left implicit it misleads a planner - `capability_catalog()` offered every
+tool under every capability, and a live model took that at its word and routed
+a `send_email` step to `analysis`. Nothing refused it, because nothing had been
+told it was wrong.
+
+Declare the capabilities and the label becomes a boundary:
+
+```python
+atlas.tool("count_words", count_words)                          # any capability
+atlas.tool("write_note", write_note, capabilities="writing")    # one
+atlas.tool("send_email", send_email, capabilities=["delivery", "ops"])
+
+atlas.capability_catalog()
+# {'analysis': ['count_words'],
+#  'delivery': ['count_words', 'send_email'],
+#  'writing':  ['count_words', 'write_note']}
+```
+
+The catalogue then tells a planner the truth, and the registry refuses the call
+as well - a plan can arrive from anywhere, so the boundary does not rely on the
+planner having been honest. A mis-route is denied, written to the audit trail,
+and not retried.
+
+```python
+atlas.plan([Step("analysis", "send_email", {"to": "a@b.c", "subject": "hi"})])
+result = atlas.run("send it", halt_on_error=False)
+result.results[0].error
+# PolicyDenied: denied 'send_email': capability 'analysis' may not call
+# 'send_email' (allowed: delivery, ops)
+```
+
+```python
+# The model is told what exists, and may still invent something.
+atlas.plan_with(LLMPlanner(capabilities=atlas.capability_catalog(), ...))
+
+result = atlas.run("delete the customer records")
+result.ok                 # False
+result.halted_reason      # planning failed: planner proposed steps outside
+                          # the catalogue: step 0 uses unknown capability
+                          # 'database'
+atlas.audit.for_run(result.run_id)           # the refusal, with risk 'unknown'
+```
+
+An action the system does not have carries no declared risk, so it is recorded
+as `unknown` rather than guessed at - and `unknown` sorts above `critical`, so
+it is refused by any ceiling if it ever reaches one.
+
 ## What it does not do
 
 Being precise, because this matters when choosing a framework:
@@ -216,7 +486,8 @@ Being precise, because this matters when choosing a framework:
 - **No checkpoint/resume.** A run is not persisted as a resumable graph; the audit trail is the record of what happened.
 - **No streaming.** Tools return values, not token streams.
 - **No built-in UI or tracing server.** Audit is SQLite and JSONL.
-- **LLM calls are yours.** Atlas orchestrates; it does not ship a model client beyond the optional planner.
+- **LLM calls are yours.** Atlas orchestrates; it does not ship a model client beyond the optional planner, and workers never call a model. If you want an agent that reasons in a loop, Atlas is the gate around its tools, not the loop.
+- **Containment reads arguments, not syscalls.** Policy judges the paths a tool is *given*. A tool that builds its own path from something that did not look like one, or follows a bare symlinked filename, is outside what the gate can see. Keep tools narrow and let them take paths as arguments.
 
 ## Testing
 
@@ -224,7 +495,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-55 tests covering policy ordering, the approval gate, fail-closed behaviour, path containment, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, verification, and end-to-end runs.
+190 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, the shipped example end to end against a stub endpoint, and end-to-end runs.
 
 ## Layout
 
@@ -245,7 +516,10 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 55 tests
+examples/
+  quickstart.py    # static plan, no API key
+  governed_agent.py  # a real model writes the plan
+tests/             # 190 tests
 ```
 
 ## License
