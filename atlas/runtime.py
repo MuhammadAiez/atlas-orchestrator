@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -56,7 +57,7 @@ class Atlas:
             sqlite_path=audit_root / "audit.sqlite",
             echo=echo,
         )
-        self.policy = policy or Policy(workspace=self.workspace)
+        self.policy = self._bind_policy(policy)
         self.governor = Governor(self.policy, self.audit, approver=approver, echo=echo)
         self.memory = MemoryStore(memory_path)
         self.verifier = Verifier()
@@ -66,6 +67,21 @@ class Atlas:
         self._supervisors: dict[str, Supervisor] = {}
         self._routes: dict[str, str] = {}
         self._orchestrator: Orchestrator | None = None
+
+    def _bind_policy(self, policy: Policy | None) -> Policy:
+        """Give the policy this runtime's workspace as its containment root.
+
+        A policy built without a ``workspace`` performs no containment at all.
+        Accepting one as given would mean ``Atlas(workspace=here, policy=mine)``
+        silently ran with the boundary switched off - failing open, in the one
+        place this library promises not to. The root is bound instead. To run
+        without containment, say so: ``allow_outside_workspace=True``.
+        """
+        if policy is None:
+            return Policy(workspace=self.workspace)
+        if policy.workspace is None and not policy.allow_outside_workspace:
+            return replace(policy, workspace=self.workspace)
+        return policy
 
     # -- registration --------------------------------------------------
     def tool(

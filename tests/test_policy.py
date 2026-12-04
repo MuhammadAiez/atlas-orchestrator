@@ -1,9 +1,11 @@
 """Unit tests for the policy engine."""
+import os
 import unittest
 from pathlib import Path
 
 from atlas.model import Decision, Risk
 from atlas.policy import Policy
+from tests.helpers import temp_workspace
 
 
 class TestPolicy(unittest.TestCase):
@@ -70,9 +72,97 @@ class TestPolicy(unittest.TestCase):
         self.assertIn("allow list", reason)
 
     def test_without_workspace_no_containment(self):
+        """A policy with no root has nothing to contain against.
+
+        This is only safe because ``Atlas`` binds its own workspace into any
+        policy that lacks one - see ``test_runtime.TestContainmentWiring``.
+        """
         policy = Policy()
         decision, _ = policy.evaluate("read", Risk.LOW, {"path": "/etc/passwd"})
         self.assertIs(decision, Decision.ALLOW)
+
+
+class TestPathContainment(unittest.TestCase):
+    """Traversal must be collapsed, not prefix-matched.
+
+    Regression: ``_looks_like_path`` once tested only the first characters of a
+    string, so any relative path carrying ``..`` in the middle
+    (``notes/../../../etc/passwd``) was never examined and policy returned
+    ALLOW for a write outside the workspace.
+    """
+
+    def setUp(self):
+        self._ctx = temp_workspace()
+        self.root = self._ctx.__enter__().resolve()
+        self.policy = Policy(workspace=self.root)
+
+    def tearDown(self):
+        self._ctx.__exit__(None, None, None)
+
+    def _decide(self, value):
+        return self.policy.evaluate("write_note", Risk.LOW, {"path": value})[0]
+
+    def test_embedded_traversal_is_denied(self):
+        for value in (
+            "notes/../../../../etc/passwd",
+            "a/b/../../../../../../etc/passwd",
+            "sub/../../outside.txt",
+            "./sub/../../outside.txt",
+            "deep/nested/dir/../../../../escape",
+        ):
+            with self.subTest(value=value):
+                self.assertIs(self._decide(value), Decision.DENY)
+
+    def test_leading_traversal_still_denied(self):
+        for value in ("../../etc/passwd", "/etc/passwd", ".."):
+            with self.subTest(value=value):
+                self.assertIs(self._decide(value), Decision.DENY)
+
+    def test_traversal_that_stays_inside_is_allowed(self):
+        for value in ("sub/../notes.md", "./notes.md", "a/b/../c.txt", "notes.md"):
+            with self.subTest(value=value):
+                self.assertIs(self._decide(value), Decision.ALLOW)
+
+    def test_nul_byte_is_denied(self):
+        self.assertIs(self._decide("notes\x00.md"), Decision.DENY)
+
+    def test_prose_is_not_mistaken_for_a_path(self):
+        """Containment must not deny ordinary arguments."""
+        for value in (
+            "the meeting ran long",
+            "hello there",
+            "wait... what",
+            "user@example.com",
+            "and/or",
+            "x" * 5000,
+        ):
+            with self.subTest(value=value):
+                decision, reason = self.policy.evaluate(
+                    "note", Risk.LOW, {"text": value})
+                self.assertIs(decision, Decision.ALLOW, reason)
+
+    def test_nested_arguments_are_walked(self):
+        decision, _ = self.policy.evaluate(
+            "write", Risk.LOW,
+            {"files": [{"path": "ok.md"}, {"path": "a/../../../escape"}]})
+        self.assertIs(decision, Decision.DENY)
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "symlinks unavailable")
+    def test_symlink_out_of_the_workspace_is_denied(self):
+        with temp_workspace() as outside:
+            link = self.root / "link"
+            try:
+                os.symlink(outside.resolve(), link)
+            except (OSError, NotImplementedError):
+                self.skipTest("cannot create symlinks here")
+            self.assertIs(self._decide("link/secret.txt"), Decision.DENY)
+
+    def test_workspace_accepts_a_string(self):
+        """``Policy(workspace=".")`` is what the README shows; it must work."""
+        policy = Policy(workspace=str(self.root))
+        self.assertEqual(policy.workspace, self.root)
+        decision, _ = policy.evaluate("read", Risk.LOW, {"path": "/etc/passwd"})
+        self.assertIs(decision, Decision.DENY)
 
 
 if __name__ == "__main__":

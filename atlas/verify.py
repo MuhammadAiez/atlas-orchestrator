@@ -2,9 +2,18 @@
 
 A worker saying "done" is a claim. A verifier is a measurement. Every rule here
 receives the step and the actual output and returns pass/fail with a reason.
+
+A rule may be scoped to the steps it is about::
+
+    verifier.add(has_keys("count"), action="count_words")
+
+An unscoped rule applies to every step, which is only what you want for rules
+that are true of all output (``not_empty``). A postcondition about one action -
+the common case - must say so, or it fails every other step in the plan.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
 from .errors import VerificationFailed
@@ -13,25 +22,58 @@ from .model import Step
 Rule = Callable[[Step, Any], "bool | tuple[bool, str]"]
 
 
+@dataclass(frozen=True)
+class ScopedRule:
+    """A rule plus the steps it speaks about. ``None`` means "any"."""
+
+    rule: Rule
+    action: str | None = None
+    capability: str | None = None
+    label: str | None = None
+
+    def applies_to(self, step: Step) -> bool:
+        return (
+            (self.action is None or step.action == self.action)
+            and (self.capability is None or step.capability == self.capability)
+            and (self.label is None or step.label == self.label)
+        )
+
+
 class Verifier:
     """Runs rules against step output. No rules means nothing is asserted."""
 
     def __init__(self, rules: Sequence[Rule] = ()):
-        self.rules = list(rules)
+        self._scoped: list[ScopedRule] = [ScopedRule(r) for r in rules]
 
-    def add(self, rule: Rule) -> "Verifier":
-        self.rules.append(rule)
+    @property
+    def rules(self) -> list[Rule]:
+        """Every registered rule, scope discarded."""
+        return [scoped.rule for scoped in self._scoped]
+
+    def add(
+        self,
+        rule: Rule,
+        *,
+        action: str | None = None,
+        capability: str | None = None,
+        label: str | None = None,
+    ) -> "Verifier":
+        """Register ``rule``. With no scope it applies to every step."""
+        self._scoped.append(ScopedRule(rule, action, capability, label))
         return self
 
     def verify(self, step: Step, output: Any) -> tuple[bool, str]:
-        for rule in self.rules:
-            result = rule(step, output)
+        for scoped in self._scoped:
+            if not scoped.applies_to(step):
+                continue
+            result = scoped.rule(step, output)
             if isinstance(result, tuple):
                 ok, reason = result
             else:
                 ok, reason = bool(result), ""
             if not ok:
-                return False, reason or f"rule {getattr(rule, '__name__', rule)!r} failed"
+                name = getattr(scoped.rule, "__name__", scoped.rule)
+                return False, reason or f"rule {name!r} failed"
         return True, ""
 
     def require(self, step: Step, output: Any) -> None:

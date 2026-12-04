@@ -76,7 +76,7 @@ atlas.worker("writer", capability="writing")
 atlas.supervisor("research", {"analysis": "analyst"})
 atlas.supervisor("delivery", {"writing": "writer"})
 
-atlas.verifier.add(has_keys("count"))
+atlas.verifier.add(has_keys("count"), action="count_words")   # scoped to one step
 
 atlas.plan([
     Step("analysis", "count_words", {"text": "${request}"}, label="counts"),
@@ -131,7 +131,7 @@ result = atlas.run("summarise the meeting", context={"request": "the meeting ran
 | `MemoryStore` | working / episodic / semantic / procedural tiers |
 | `Budget` | Hard caps on steps, tool calls, wall time |
 | `CircuitBreaker` | Quarantines an agent after repeated failures |
-| `Verifier` | Postconditions measured after the fact |
+| `Verifier` | Postconditions measured after the fact, scoped per action |
 
 ## Governance
 
@@ -140,7 +140,7 @@ Evaluation order is fixed and deny-by-default:
 1. Explicit denylist (`deny_prefixes`) - refused regardless of risk
 2. Argument patterns (`deny_patterns`, regex) - e.g. block `rm -rf`
 3. Risk ceiling - anything above it is refused
-4. Filesystem containment - arguments that look like paths must resolve inside the workspace
+4. Filesystem containment - any argument that could name a path must land inside the workspace
 5. Allow list - if set, everything else is refused
 6. Approval threshold - at or above it, the approver is consulted
 7. Otherwise allow
@@ -149,6 +149,25 @@ Two properties matter more than the rules:
 
 - **Fail closed.** If an action needs approval and no approver is configured, the answer is no.
 - **Audit before acting.** The decision is written before execution, so a crash mid-action still leaves evidence of intent.
+
+### Containment, precisely
+
+`..` segments are collapsed before the boundary is tested, so traversal buried inside an otherwise ordinary relative path is caught:
+
+```python
+{"path": "notes/../../../../etc/passwd"}   # denied
+{"path": "sub/../notes.md"}                # allowed - it stays inside
+{"text": "the meeting ran long"}           # not a path; not examined
+```
+
+The check is lexical first, so it holds for paths that do not exist yet, and symlinks are then followed for paths that do. `Atlas` binds its own workspace into whatever policy you hand it, so this cannot be switched off by accident:
+
+```python
+Atlas(workspace="./sandbox", policy=Policy(risk_ceiling=Risk.HIGH))
+# -> policy.workspace becomes ./sandbox; containment is on
+```
+
+To run without a boundary, say so: `Policy(allow_outside_workspace=True)`.
 
 Tools can also be marked `needs_approval=True`, which lifts their effective risk to `critical` for that call.
 
@@ -195,6 +214,21 @@ Step("writing",  "write_note",  {"text": "total ${counts.count}"}),
 
 `${label}`, `${label.key}`, `${label.0}` and inline substitution inside a larger string all work. An unknown reference fails the step instead of passing `None` downstream.
 
+## Verification
+
+A rule is a measurement of real output, not a claim by the worker. Scope it to the step it is about - an unscoped rule is asserted against *every* step, which is only right for rules that hold everywhere.
+
+```python
+from atlas import has_keys, min_length, not_empty
+
+atlas.verifier.add(not_empty)                                  # every step
+atlas.verifier.add(has_keys("count"), action="count_words")    # one action
+atlas.verifier.add(min_length(20), capability="writing")       # one capability
+atlas.verifier.add(has_keys("wrote"), label="note")            # one labelled step
+```
+
+A failed postcondition fails the step, and halts the run under the default `halt_on_error=True`.
+
 ## CLI
 
 ```bash
@@ -217,6 +251,7 @@ Being precise, because this matters when choosing a framework:
 - **No streaming.** Tools return values, not token streams.
 - **No built-in UI or tracing server.** Audit is SQLite and JSONL.
 - **LLM calls are yours.** Atlas orchestrates; it does not ship a model client beyond the optional planner.
+- **Containment reads arguments, not syscalls.** Policy judges the paths a tool is *given*. A tool that builds its own path from something that did not look like one, or follows a bare symlinked filename, is outside what the gate can see. Keep tools narrow and let them take paths as arguments.
 
 ## Testing
 
@@ -224,7 +259,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-55 tests covering policy ordering, the approval gate, fail-closed behaviour, path containment, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, verification, and end-to-end runs.
+71 tests covering policy ordering, the approval gate, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, and end-to-end runs.
 
 ## Layout
 
@@ -245,7 +280,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 55 tests
+tests/             # 71 tests
 ```
 
 ## License

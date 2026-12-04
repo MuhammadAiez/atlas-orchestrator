@@ -54,7 +54,7 @@ from .planner import (
 from .policy import Policy
 from .runtime import Atlas
 from .tools import Tool, ToolRegistry
-from .verify import Verifier, has_keys, min_length, not_empty
+from .verify import ScopedRule, Verifier, has_keys, min_length, not_empty
 
 __version__ = "0.1.0"
 
@@ -96,6 +96,7 @@ __all__ = [
     "UnknownRecipient",
     "UnknownTool",
     "VerificationFailed",
+    "ScopedRule",
     "Verifier",
     "Worker",
     "__version__",

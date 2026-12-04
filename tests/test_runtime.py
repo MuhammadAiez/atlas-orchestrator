@@ -252,6 +252,52 @@ class TestRuntime(unittest.TestCase):
         atlas.close()
 
 
+class TestContainmentWiring(unittest.TestCase):
+    """A hand-built policy must not silently lose its containment root.
+
+    Regression: ``Atlas(workspace=ws, policy=Policy(...))`` kept the policy
+    verbatim. A policy built without ``workspace=`` does no containment at all,
+    so the runtime ran with the filesystem boundary switched off and said
+    nothing - failing open.
+    """
+
+    def test_policy_without_workspace_inherits_the_runtime_workspace(self):
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp, policy=Policy(risk_ceiling=Risk.HIGH))
+            self.assertEqual(atlas.policy.workspace, atlas.workspace)
+            decision, reason = atlas.policy.evaluate(
+                "write", Risk.LOW, {"path": "/etc/passwd"})
+            self.assertIs(decision, Decision.DENY, reason)
+            atlas.close()
+
+    def test_explicit_workspace_on_the_policy_is_respected(self):
+        with temp_workspace() as tmp, temp_workspace() as other:
+            atlas = Atlas(workspace=tmp, policy=Policy(workspace=other))
+            self.assertEqual(atlas.policy.workspace, other)
+            atlas.close()
+
+    def test_opting_out_of_containment_is_honoured(self):
+        with temp_workspace() as tmp:
+            atlas = Atlas(
+                workspace=tmp,
+                policy=Policy(allow_outside_workspace=True),
+            )
+            self.assertIsNone(atlas.policy.workspace)
+            decision, _ = atlas.policy.evaluate(
+                "write", Risk.LOW, {"path": "/etc/passwd"})
+            self.assertIs(decision, Decision.ALLOW)
+            atlas.close()
+
+    def test_default_policy_still_contains(self):
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp)
+            self.assertEqual(atlas.policy.workspace, atlas.workspace)
+            decision, _ = atlas.policy.evaluate(
+                "write", Risk.LOW, {"path": "sub/../../escape.txt"})
+            self.assertIs(decision, Decision.DENY)
+            atlas.close()
+
+
 class TestIntrospection(unittest.TestCase):
     def test_summary_and_catalog(self):
         with temp_workspace() as tmp:
