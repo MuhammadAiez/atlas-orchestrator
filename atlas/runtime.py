@@ -94,11 +94,12 @@ class Atlas:
         schema: Mapping[str, Any] | None = None,
         needs_approval: bool = False,
         capabilities: Iterable[str] | str | None = None,
+        returns: Iterable[str] | str | None = None,
     ) -> Tool:
         return self.tools.register(
             name, fn, risk=Risk(risk) if isinstance(risk, str) else risk,
             description=description, schema=schema, needs_approval=needs_approval,
-            capabilities=capabilities,
+            capabilities=capabilities, returns=returns,
         )
 
     def worker(

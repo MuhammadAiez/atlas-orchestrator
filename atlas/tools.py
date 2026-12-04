@@ -22,6 +22,29 @@ from .governor import Governor
 from .model import Decision, Risk
 
 
+#: Annotations simple enough to check a value against. Anything else - a
+#: union, a generic, a custom class, a forward reference we cannot resolve -
+#: is skipped, because refusing a call on a guess is worse than letting it
+#: fail honestly.
+_CHECKABLE: Mapping[str, type | tuple[type, ...]] = {
+    "str": str, "int": int, "float": (int, float), "bool": bool,
+    "bytes": bytes, "list": list, "dict": dict, "tuple": tuple, "set": set,
+}
+
+
+def _annotation_name(annotation: Any) -> str:
+    """The annotation's bare name, whether it is a type or a string.
+
+    With ``from __future__ import annotations`` in the tool's module - which
+    most modern code has - annotations arrive as strings, so a check that
+    only understood real types would silently do nothing in exactly the
+    codebases most likely to rely on it.
+    """
+    if isinstance(annotation, str):
+        return annotation.strip()
+    return getattr(annotation, "__name__", "")
+
+
 def _is_json_schema(schema: Mapping[str, Any]) -> bool:
     """Distinguish a JSON Schema from a flat ``name -> type`` mapping.
 
@@ -42,6 +65,7 @@ class Tool:
     schema: dict[str, Any] = field(default_factory=dict)
     needs_approval: bool = False
     capabilities: frozenset[str] | None = None
+    returns: tuple[str, ...] | str | None = None
 
     def allows(self, capability: str | None) -> bool:
         """Whether a worker with this capability may call this tool.
@@ -97,14 +121,52 @@ class Tool:
         except (TypeError, ValueError):
             return ""   # not introspectable: nothing to check against
         try:
-            signature.bind(**args)
+            bound = signature.bind(**args)
         except TypeError as exc:
             return str(exc)
+
+        # Names and arity fit. Now the declared types, where they are simple
+        # enough to be sure about. A model that resolves ${words.count} to an
+        # integer and passes it to `text: str` produces a call that fails
+        # inside the tool, on a type the plan never mentioned; caught here it
+        # names the parameter, what was expected and what arrived.
+        for name, value in bound.arguments.items():
+            parameter = signature.parameters[name]
+            if parameter.kind in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD):
+                continue
+            expected = _CHECKABLE.get(_annotation_name(parameter.annotation))
+            if expected is None or isinstance(value, expected):
+                continue
+            wanted = _annotation_name(parameter.annotation)
+            return (f"argument {name!r} expects {wanted}, got "
+                    f"{type(value).__name__}")
         return ""
 
     def signature(self) -> str:
         """``write_note(path, text)`` - for prompts and the CLI."""
         return f"{self.name}({', '.join(self.parameters())})"
+
+    def returns_hint(self) -> str:
+        """How this tool's output is described to a planner, or ``""``.
+
+        Knowing the argument names is not enough to write a runnable plan.
+        A step's output is referenced as ``${label}`` for the whole value or
+        ``${label.key}`` for one field, and a model told only that
+        ``count_words`` exists cannot know which it needs: a live model wrote
+        ``${words}`` where the tool downstream wanted a string, passing it a
+        whole dict and failing on a type it never saw. Declaring the shape is
+        what lets it write ``${words.count}``.
+        """
+        if self.returns is None:
+            return ""
+        if isinstance(self.returns, str):
+            return self.returns
+        return "{" + ", ".join(self.returns) + "}"
+
+    def full_signature(self) -> str:
+        """``count_words(text) -> {count, chars}`` when the shape is known."""
+        hint = self.returns_hint()
+        return f"{self.signature()} -> {hint}" if hint else self.signature()
 
     def spec(self) -> dict[str, Any]:
         return {
@@ -117,6 +179,8 @@ class Tool:
             "signature": self.signature(),
             "capabilities": (None if self.capabilities is None
                              else sorted(self.capabilities)),
+            "returns": self.returns_hint() or None,
+            "full_signature": self.full_signature(),
         }
 
 
@@ -134,6 +198,7 @@ class ToolRegistry:
         schema: Mapping[str, Any] | None = None,
         needs_approval: bool = False,
         capabilities: Iterable[str] | str | None = None,
+        returns: Iterable[str] | str | None = None,
     ) -> Tool:
         if name in self._tools:
             raise ValueError(f"tool {name!r} is already registered")
@@ -143,6 +208,8 @@ class ToolRegistry:
             name=name, fn=fn, description=description, risk=risk,
             schema=dict(schema or {}), needs_approval=needs_approval,
             capabilities=None if capabilities is None else frozenset(capabilities),
+            returns=(returns if returns is None or isinstance(returns, str)
+                     else tuple(returns)),
         )
         self._tools[name] = tool
         return tool

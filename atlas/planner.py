@@ -92,8 +92,11 @@ class LLMPlanner:
         ) or "- (none registered)"
         sections = [f"Available capabilities and the actions they may call:\n{catalog}"]
         if self.tool_specs:
-            sections.append("Action signatures - use these argument names exactly:\n"
-                            + self._render_signatures())
+            sections.append(
+                "Action signatures. Use these argument names exactly. Where "
+                "an action shows\n'-> {a, b}' its output is an object with "
+                "those fields, so refer to one as\n${label.a}, not ${label}:\n"
+                + self._render_signatures())
         if context:
             sections.append("Values already available as ${name}: "
                             + ", ".join(sorted(str(k) for k in context)))
@@ -107,7 +110,8 @@ class LLMPlanner:
     def _render_signatures(self) -> str:
         lines = []
         for spec in self.tool_specs:
-            signature = spec.get("signature") or spec.get("name", "?")
+            signature = (spec.get("full_signature") or spec.get("signature")
+                         or spec.get("name", "?"))
             description = (spec.get("description") or "").strip()
             risk = spec.get("risk")
             notes = []

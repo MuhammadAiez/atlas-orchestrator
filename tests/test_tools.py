@@ -217,3 +217,121 @@ class TestArgumentChecking(unittest.TestCase):
             tool = Tool(name="opaque", fn=opaque)
             self.assertEqual(tool.argument_error({"anything": 1}), "")
             self.assertEqual(tool.parameters(), [])
+
+
+class TestDeclaredOutputShape(unittest.TestCase):
+    """What a tool returns is as planner-relevant as what it takes.
+
+    A step's output is referenced as ``${label}`` for the whole value or
+    ``${label.key}`` for one field. A live model told only that
+    ``count_words`` exists wrote ``${words}`` and handed a whole dict to a
+    tool wanting a string. Declaring the shape is what let it write
+    ``${words.count}`` instead.
+    """
+
+    def test_keys_render_as_an_object(self):
+        tool = Tool(name="count_words", fn=lambda text: None,
+                    returns=("count", "chars"))
+        self.assertEqual(tool.returns_hint(), "{count, chars}")
+        self.assertEqual(tool.full_signature(),
+                         "count_words(text) -> {count, chars}")
+
+    def test_a_free_form_description_is_passed_through(self):
+        tool = Tool(name="render", fn=lambda x: None, returns="a markdown string")
+        self.assertEqual(tool.full_signature(),
+                         "render(x) -> a markdown string")
+
+    def test_an_undeclared_shape_adds_nothing(self):
+        tool = Tool(name="ping", fn=lambda: None)
+        self.assertEqual(tool.returns_hint(), "")
+        self.assertEqual(tool.full_signature(), "ping()")
+
+    def test_registration_accepts_a_sequence_or_a_string(self):
+        registry = ToolRegistry()
+        registry.register("a", lambda: None, returns=["x", "y"])
+        registry.register("b", lambda: None, returns="a number")
+        self.assertEqual(registry.get("a").returns, ("x", "y"))
+        self.assertEqual(registry.get("b").returns, "a number")
+
+    def test_the_spec_carries_it_to_the_planner(self):
+        registry = ToolRegistry()
+        registry.register("count_words", lambda text: None,
+                          returns=["count", "chars"])
+        spec, = registry.specs()
+        self.assertEqual(spec["returns"], "{count, chars}")
+        self.assertEqual(spec["full_signature"],
+                         "count_words(text) -> {count, chars}")
+
+    def test_an_undeclared_shape_is_none_in_the_spec(self):
+        registry = ToolRegistry()
+        registry.register("ping", lambda: None)
+        spec, = registry.specs()
+        self.assertIsNone(spec["returns"])
+
+
+class TestDeclaredTypesAreChecked(unittest.TestCase):
+    """A declared type is a promise the framework can keep.
+
+    ``${words.count}`` resolves to an integer. Passed to ``text: str`` it
+    produced a failure *inside* the tool, on a type the plan never mentioned
+    - and because the tool had run, the worker treated it as transient and
+    retried it. Checked against the signature first, it is one clear refusal.
+    """
+
+    def tool(self):
+        def write_note(path: str, text: str):
+            return {"wrote": path}
+        return Tool(name="write_note", fn=write_note)
+
+    def test_correct_types_pass(self):
+        self.assertEqual(
+            self.tool().argument_error({"path": "a.md", "text": "hi"}), "")
+
+    def test_an_int_where_a_string_is_declared_is_named(self):
+        problem = self.tool().argument_error({"path": "a.md", "text": 6})
+        self.assertIn("'text'", problem)
+        self.assertIn("expects str", problem)
+        self.assertIn("got int", problem)
+
+    def test_a_whole_object_where_a_string_is_declared_is_named(self):
+        problem = self.tool().argument_error(
+            {"path": "a.md", "text": {"count": 6}})
+        self.assertIn("got dict", problem)
+
+    def test_an_int_satisfies_float(self):
+        self.assertEqual(
+            Tool(name="n", fn=lambda x: x).argument_error({"x": 3}), "")
+        def scale(factor: float):
+            return factor
+        self.assertEqual(Tool(name="scale", fn=scale).argument_error({"factor": 3}), "")
+
+    def test_string_annotations_are_checked_too(self):
+        """Modules with ``from __future__ import annotations`` are the norm."""
+        namespace: dict = {}
+        exec(compile("from __future__ import annotations\n"
+                     "def f(a: str, b: int): return 1\n", "m", "exec"), namespace)
+        problem = Tool(name="f", fn=namespace["f"]).argument_error({"a": 1, "b": 2})
+        self.assertIn("expects str", problem)
+
+    def test_an_unannotated_parameter_is_not_second_guessed(self):
+        self.assertEqual(
+            Tool(name="f", fn=lambda a: a).argument_error({"a": object()}), "")
+
+    def test_a_union_is_left_alone(self):
+        """Refusing on a guess is worse than letting the call fail."""
+        def f(a: str | None):
+            return a
+        self.assertEqual(Tool(name="f", fn=f).argument_error({"a": 3}), "")
+
+    def test_a_custom_class_is_left_alone(self):
+        class Widget:
+            pass
+
+        def f(a: Widget):
+            return a
+        self.assertEqual(Tool(name="f", fn=f).argument_error({"a": 3}), "")
+
+    def test_kwargs_are_not_type_checked(self):
+        def f(**kw: str):
+            return kw
+        self.assertEqual(Tool(name="f", fn=f).argument_error({"a": 3}), "")

@@ -206,6 +206,24 @@ class TestLLMPlannerOverHTTP(unittest.TestCase):
         self.assertNotIn("risk: low", prompt)   # noise, and the default
         self.assertIn("needs human approval", prompt)
 
+    def test_output_shapes_reach_the_model(self):
+        """Argument names are half of a runnable plan; the shape is the rest."""
+        specs = [{"name": "count_words", "signature": "count_words(text)",
+                  "full_signature": "count_words(text) -> {count, chars}",
+                  "returns": "{count, chars}", "description": "Count words",
+                  "risk": "low", "needs_approval": False}]
+        _, endpoint = self.plan_with(ok(REPLY_BARE), tool_specs=specs)
+        prompt = endpoint.request["messages"][1]["content"]
+        self.assertIn("count_words(text) -> {count, chars}", prompt)
+        self.assertIn("${label.a}", prompt)
+
+    def test_a_tool_with_no_declared_shape_still_shows_its_arguments(self):
+        specs = [{"name": "ping", "signature": "ping()",
+                  "full_signature": "ping()", "returns": None,
+                  "description": "", "risk": "low", "needs_approval": False}]
+        _, endpoint = self.plan_with(ok(REPLY_BARE), tool_specs=specs)
+        self.assertIn("- ping()", endpoint.request["messages"][1]["content"])
+
     def test_the_rules_name_the_reference_syntax(self):
         """The same live run also wrote ``{{count}}``, which never resolves."""
         _, endpoint = self.plan_with(ok(REPLY_BARE))

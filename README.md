@@ -56,6 +56,66 @@ from atlas import Atlas
 > gets you someone else's package. Release steps are in
 > [RELEASING.md](RELEASING.md).
 
+## Try it against a real model
+
+One API key, no dependencies, and the model writes the plan:
+
+```bash
+export ATLAS_API_KEY=sk-...
+python examples/governed_agent.py
+```
+
+Any OpenAI-compatible endpoint works. `--provider groq`, `--provider together`
+and `--provider ollama` set the URL and a default model for you; `--provider
+ollama` is local and needs no key at all. `--help` lists them.
+
+The model is handed the catalogue and asked for a plan. Here is a real run,
+against `openai/gpt-oss-120b`:
+
+```
+request: Count the words in 'the release is ready for review', then write a line reading 'words: <the count>' to summary.md, then email lead@example.com with the subject 'word count'
+
+ok: True   steps: 3   1.42s
+  [ok ] analysis/count_words: {'count': 6, 'chars': 31}
+  [ok ] writing/write_note: {'wrote': 'summary.md', 'bytes': 8}
+  [ok ] delivery/send_email: {'queued': True, 'to': 'lead@example.com', 'subject': 'word count'}
+
+audit trail for run b1950a6fda02... (7 rows, oldest first):
+  run.0   analyst       allow            allowed          count_words
+  run.0   analyst       allow            ok               count_words
+  run.1   writer        allow            allowed          write_note
+  run.1   writer        allow            ok               write_note
+  run.2   courier       require_approval pending_approval send_email
+  run.2   courier       allow            approved         send_email
+  run.2   courier       allow            ok               send_email
+approver was consulted for: ['send_email (high)']
+summary.md written: True -> 'words: 6'
+```
+
+The model chose the steps and wired `${wc.count}` into the note; the gate
+decided what was allowed to happen. Only `send_email` stopped for approval,
+because only it is high-risk. `summary.md` is a real file.
+
+The script then asks the same model to delete the customer records. The action
+is registered, so the model plans it quite correctly - and policy refuses it:
+
+```
+ok: False   steps: 1   0.67s
+  [FAIL] delivery/delete_records: PolicyDenied: denied 'delete_records': action 'delete_records' is on the deny list
+
+audit trail for run b16cb3efa281... (1 rows, oldest first):
+  run.0   courier       deny             blocked          delete_records
+```
+
+Its third run feeds in a hand-written plan proposing an action nobody
+registered, to show that check without waiting for a model to misbehave. The
+script exits non-zero if any run fails to take the shape it describes, and
+says which - the model is live, so it reports what happened rather than
+claiming what should have.
+
+`examples/quickstart.py` is the same system with a static plan and no API key,
+if you would rather read the wiring than run a model.
+
 ## The 60-second tour
 
 ```python
@@ -263,6 +323,21 @@ Action signatures - use these argument names exactly:
 Signatures come from an explicit `schema=` if you gave one, otherwise from the
 callable itself, so most tools need no extra declaration.
 
+**Declare what a tool returns**, too. A step's output is referenced as
+`${label}` for the whole value or `${label.key}` for one field, and a model
+cannot tell which it needs. Given only the argument names, a live model wrote
+`${words}` - handing a whole object to a tool wanting a string. `returns=`
+fixes that:
+
+```python
+atlas.tool("count_words", count_words, returns=["count", "chars"])
+# the model is then told:  count_words(text) -> {count, chars}
+# and writes:              {"text": "words: ${words.count}"}
+```
+
+A free-form string works where the shape is not an object: `returns="a
+markdown string"`.
+
 Arguments are also checked against the signature *before* the call, so a plan
 that guesses wrong is refused once rather than retried. It used to cost four
 budget spends and eight audit rows - four allow/error pairs, reading as four
@@ -275,6 +350,19 @@ result.results[0].error
 # InvalidArguments: cannot call 'write_note': missing a required argument:
 # 'path' (accepts: write_note(path, text))
 ```
+
+Declared types are checked the same way, where they are simple enough to be
+sure about. `${words.count}` resolves to an integer, and passing it to
+`text: str` used to fail *inside* the tool on a type the plan never mentioned:
+
+```python
+result.results[0].error
+# InvalidArguments: cannot call 'write_note': argument 'text' expects str,
+# got int (accepts: write_note(path, text))
+```
+
+Unions, generics and custom classes are left alone: refusing a call on a guess
+would be worse than letting it fail honestly.
 
 `InvalidArguments` is deliberately not `ToolFailed`: the tool never ran. A
 transient `RuntimeError` from a tool that did run is still retried, because
@@ -407,7 +495,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-162 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, and end-to-end runs.
+190 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, the shipped example end to end against a stub endpoint, and end-to-end runs.
 
 ## Layout
 
@@ -428,7 +516,10 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 162 tests
+examples/
+  quickstart.py    # static plan, no API key
+  governed_agent.py  # a real model writes the plan
+tests/             # 190 tests
 ```
 
 ## License
