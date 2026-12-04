@@ -224,10 +224,28 @@ atlas.plan_with(LLMPlanner(
     model="gpt-4o-mini",
     api_key=os.environ.get("OPENAI_API_KEY"),
     capabilities=atlas.capability_catalog(),
+    tool_specs=atlas.tools.specs(),          # see below - pass this
 ))
 ```
 
 `LLMPlanner` speaks plain `POST /chat/completions` over `urllib`, so it works with any OpenAI-compatible endpoint and adds no dependency. A malformed reply raises `PlanError` rather than executing something surprising.
+
+**Pass `tool_specs`.** `capabilities` tells the model which actions exist;
+`tool_specs` tells it what they take. Without it a model is guessing argument
+names, and it guesses plausibly rather than correctly - asked for a note, a
+live model called `write_note(filename=..., content=...)` against a tool whose
+parameters are `path` and `text`, and the step died on a `TypeError` no
+amount of retrying could fix. With it the planner sends the real signatures:
+
+```
+Action signatures - use these argument names exactly:
+- count_words(text) - Count the words in a piece of text
+- send_email(to, subject) [risk: high; needs human approval] - Send an email
+- write_note(path, text) [risk: medium] - Write a note to a file
+```
+
+Signatures come from an explicit `schema=` if you gave one, otherwise from the
+callable itself, so most tools need no extra declaration.
 
 ## Data flow between steps
 
@@ -321,7 +339,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-102 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, the LLM planner over a real HTTP endpoint, and end-to-end runs.
+124 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, the LLM planner over a real HTTP endpoint, tool introspection, and end-to-end runs.
 
 ## Layout
 
@@ -342,7 +360,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 102 tests
+tests/             # 124 tests
 ```
 
 ## License

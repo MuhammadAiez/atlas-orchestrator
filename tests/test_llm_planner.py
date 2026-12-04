@@ -18,6 +18,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from atlas import Atlas, LLMPlanner, Step
+from atlas.planner import USER_AGENT
 from atlas.errors import PlanError
 from atlas.model import Decision, Risk
 from tests.helpers import temp_workspace
@@ -152,6 +153,82 @@ class TestLLMPlannerOverHTTP(unittest.TestCase):
             LLMPlanner(base_url=endpoint.base_url, api_key=None,
                        capabilities=CATALOG).plan("go", {})
             self.assertNotIn("Authorization", endpoint.server.last_headers)
+
+    def test_it_identifies_itself(self):
+        """Not cosmetic: the default ``Python-urllib/3.x`` is refused.
+
+        Groq's Cloudflare front end answered a planning call with
+        403 "error code: 1010" - a browser-signature block, not an auth
+        failure - so the planner could not reach an endpoint this project
+        claims to support. The header has to go out, and must not leak
+        anything about the user.
+        """
+        _, endpoint = self.plan_with(ok(REPLY_BARE))
+        sent = endpoint.server.last_headers.get("User-Agent")
+        self.assertEqual(sent, USER_AGENT)
+        self.assertNotIn("urllib", sent)
+        self.assertIn("atlas", sent.lower())
+        self.assertEqual(
+            endpoint.server.last_headers.get("Accept"), "application/json")
+
+    def test_a_caller_may_override_the_user_agent(self):
+        _, endpoint = self.plan_with(ok(REPLY_BARE), user_agent="my-app/2.0")
+        self.assertEqual(
+            endpoint.server.last_headers.get("User-Agent"), "my-app/2.0")
+
+    def test_signatures_reach_the_model(self):
+        """A plan is only runnable if the argument names are right.
+
+        A live model, given the action list but no signatures, called
+        ``write_note(filename=..., content=...)`` against a tool taking
+        ``path`` and ``text``. The step died on a ``TypeError``. Sending the
+        signatures is what fixed it, so the prompt must carry them.
+        """
+        specs = [{"name": "write_note", "signature": "write_note(path, text)",
+                  "accepts": ["path", "text"], "description": "Write a note",
+                  "risk": "medium", "needs_approval": False}]
+        _, endpoint = self.plan_with(ok(REPLY_BARE), tool_specs=specs)
+        prompt = endpoint.request["messages"][1]["content"]
+        self.assertIn("write_note(path, text)", prompt)
+        self.assertIn("Write a note", prompt)
+        self.assertIn("risk: medium", prompt)
+
+    def test_approval_and_low_risk_are_reported_honestly(self):
+        specs = [
+            {"name": "ping", "signature": "ping()", "risk": "low",
+             "needs_approval": False, "description": ""},
+            {"name": "wire", "signature": "wire(amount)", "risk": "high",
+             "needs_approval": True, "description": "Move money"},
+        ]
+        _, endpoint = self.plan_with(ok(REPLY_BARE), tool_specs=specs)
+        prompt = endpoint.request["messages"][1]["content"]
+        self.assertIn("- ping()", prompt)
+        self.assertNotIn("risk: low", prompt)   # noise, and the default
+        self.assertIn("needs human approval", prompt)
+
+    def test_the_rules_name_the_reference_syntax(self):
+        """The same live run also wrote ``{{count}}``, which never resolves."""
+        _, endpoint = self.plan_with(ok(REPLY_BARE))
+        system = endpoint.request["messages"][0]["content"]
+        self.assertIn("${label}", system)
+        self.assertIn("${label.key}", system)
+        self.assertIn("{{label}}", system)       # named as what does not work
+        self.assertIn("argument names", system)
+
+    def test_context_values_are_offered_as_references(self):
+        with StubEndpoint(ok(REPLY_BARE)) as endpoint:
+            LLMPlanner(base_url=endpoint.base_url, capabilities=CATALOG).plan(
+                "go", {"today": "2026-12-04", "owner": "ops"})
+            prompt = endpoint.server.last_headers and \
+                endpoint.request["messages"][1]["content"]
+        self.assertIn("${name}", prompt)
+        self.assertIn("owner", prompt)
+        self.assertIn("today", prompt)
+
+    def test_no_tool_specs_means_no_signature_section(self):
+        _, endpoint = self.plan_with(ok(REPLY_BARE))
+        prompt = endpoint.request["messages"][1]["content"]
+        self.assertNotIn("Action signatures", prompt)
 
     def test_a_reply_with_no_json_is_refused(self):
         with self.assertRaises(PlanError) as caught:

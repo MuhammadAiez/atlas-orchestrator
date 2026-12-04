@@ -15,6 +15,9 @@ from typing import Any, Callable, Mapping, Protocol, Sequence, runtime_checkable
 from .errors import PlanError
 from .model import Step
 
+#: Sent as User-Agent by :class:`LLMPlanner`. Generic on purpose.
+USER_AGENT = "atlas-governed/0.1.0 (+https://github.com/MuhammadAiez/atlas-orchestrator)"
+
 
 @runtime_checkable
 class Planner(Protocol):
@@ -52,8 +55,15 @@ class LLMPlanner:
     SYSTEM = (
         "You are a planner for an agent orchestrator. Reply with ONLY a JSON "
         "array of steps. Each step is an object with keys: capability (string), "
-        "action (string), args (object), label (string, optional). Use only the "
-        "capabilities and actions listed by the user."
+        "action (string), args (object), label (string, optional).\n"
+        "Rules:\n"
+        "1. Use only the capabilities and actions listed by the user. Inventing "
+        "either one makes the plan invalid.\n"
+        "2. Use exactly the argument names given in each action's signature. Do "
+        "not rename or invent arguments.\n"
+        "3. To use an earlier step's output, give that step a label and refer to "
+        "it as ${label} for the whole value, or ${label.key} for one field. "
+        "Those are the only reference forms; {{label}} and $label do not work."
     )
 
     def __init__(
@@ -62,28 +72,53 @@ class LLMPlanner:
         model: str = "gpt-4o-mini",
         api_key: str | None = None,
         capabilities: Mapping[str, Sequence[str]] | None = None,
+        tool_specs: Sequence[Mapping[str, Any]] | None = None,
         timeout: float = 30.0,
         max_tokens: int = 800,
+        user_agent: str = USER_AGENT,
     ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.capabilities = dict(capabilities or {})
+        self.tool_specs = list(tool_specs or ())
         self.timeout = timeout
         self.max_tokens = max_tokens
+        self.user_agent = user_agent
 
     def plan(self, request: str, context: Mapping[str, Any]) -> list[Step]:
         catalog = "\n".join(
             f"- {cap}: {', '.join(actions)}" for cap, actions in self.capabilities.items()
         ) or "- (none registered)"
-        user = (
-            f"Available capabilities and actions:\n{catalog}\n\n"
-            f"Request: {request}\n\nReturn the JSON array."
-        )
+        sections = [f"Available capabilities and the actions they may call:\n{catalog}"]
+        if self.tool_specs:
+            sections.append("Action signatures - use these argument names exactly:\n"
+                            + self._render_signatures())
+        if context:
+            sections.append("Values already available as ${name}: "
+                            + ", ".join(sorted(str(k) for k in context)))
+        sections.append(f"Request: {request}\n\nReturn the JSON array.")
+        user = "\n\n".join(sections)
         raw = self._complete(user)
         steps = coerce_steps(parse_plan_text(raw))
         self._reject_uncatalogued(steps)
         return steps
+
+    def _render_signatures(self) -> str:
+        lines = []
+        for spec in self.tool_specs:
+            signature = spec.get("signature") or spec.get("name", "?")
+            description = (spec.get("description") or "").strip()
+            risk = spec.get("risk")
+            notes = []
+            if risk and risk != "low":
+                notes.append(f"risk: {risk}")
+            if spec.get("needs_approval"):
+                notes.append("needs human approval")
+            suffix = f" [{'; '.join(notes)}]" if notes else ""
+            lines.append(
+                f"- {signature}{suffix}" + (f" - {description}" if description else ""))
+        return "\n".join(lines)
 
     def _reject_uncatalogued(self, steps: Sequence[Step]) -> None:
         """Refuse a plan that invents capabilities or actions.
@@ -126,7 +161,17 @@ class LLMPlanner:
                 {"role": "user", "content": user},
             ],
         }).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
+        # Identify the client. Without this urllib sends "Python-urllib/3.x",
+        # which Cloudflare-fronted endpoints reject outright: Groq answered
+        # 403 "error code: 1010" - a browser-signature block, not an auth
+        # failure - so the planner could not reach an endpoint this project
+        # claims to support. Deliberately generic: no user or project detail
+        # belongs in a header sent to a third party.
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": self.user_agent,
+            "Accept": "application/json",
+        }
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         req = urllib.request.Request(

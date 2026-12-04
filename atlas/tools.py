@@ -22,6 +22,17 @@ from .governor import Governor
 from .model import Decision, Risk
 
 
+def _is_json_schema(schema: Mapping[str, Any]) -> bool:
+    """Distinguish a JSON Schema from a flat ``name -> type`` mapping.
+
+    It matters: a JSON Schema's own keywords are not argument names. Reading
+    ``{"type": "object", "properties": {}}`` as a flat mapping would tell a
+    planner the tool accepts ``type`` and ``properties``, which is worse than
+    telling it nothing.
+    """
+    return "properties" in schema or schema.get("type") == "object"
+
+
 @dataclass
 class Tool:
     name: str
@@ -31,6 +42,37 @@ class Tool:
     schema: dict[str, Any] = field(default_factory=dict)
     needs_approval: bool = False
 
+    def parameters(self) -> list[str]:
+        """The argument names this tool accepts.
+
+        Taken from an explicit ``schema`` when one was given, otherwise read
+        off the callable itself. A planner that is told an action exists but
+        not what it takes will guess the argument names - a live model asked
+        for ``write_note(filename=..., content=...)`` against a tool that
+        takes ``path`` and ``text`` - so this is what makes the catalogue
+        usable rather than merely suggestive.
+        """
+        if _is_json_schema(self.schema):
+            properties = self.schema.get("properties")
+            if isinstance(properties, Mapping) and properties:
+                return list(properties)
+        elif self.schema:
+            # A flat mapping of name -> type, which is how most of these get
+            # written by hand. Keys beginning with "$" are schema metadata.
+            return [k for k in self.schema if not k.startswith("$")]
+        try:
+            signature = inspect.signature(self.fn)
+        except (TypeError, ValueError):  # builtins without introspection
+            return []
+        return [
+            name for name, param in signature.parameters.items()
+            if param.kind in (param.POSITIONAL_OR_KEYWORD, param.KEYWORD_ONLY)
+        ]
+
+    def signature(self) -> str:
+        """``write_note(path, text)`` - for prompts and the CLI."""
+        return f"{self.name}({', '.join(self.parameters())})"
+
     def spec(self) -> dict[str, Any]:
         return {
             "name": self.name,
@@ -38,6 +80,8 @@ class Tool:
             "risk": self.risk.value,
             "needs_approval": self.needs_approval,
             "parameters": self.schema,
+            "accepts": self.parameters(),
+            "signature": self.signature(),
         }
 
 
