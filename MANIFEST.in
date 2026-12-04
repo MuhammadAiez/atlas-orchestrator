@@ -1,0 +1,11 @@
+# The source distribution should be able to run its own tests. Without this,
+# setuptools picked up tests/test_*.py but not tests/__init__.py or
+# tests/helpers.py, so `python -m unittest discover -s tests -t .` failed from
+# an unpacked sdist with "Start directory is not importable".
+graft tests
+graft examples
+include LICENSE
+include README.md
+
+global-exclude __pycache__ *.py[cod] .DS_Store
+prune tests/.testtmp

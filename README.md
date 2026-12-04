@@ -30,11 +30,7 @@ Atlas starts from that end. Every tool call is risk-classified, checked against 
 
 ## Install
 
-```bash
-pip install atlas-governed
-```
-
-Or from source:
+From source, which is where it lives until the first release:
 
 ```bash
 git clone https://github.com/MuhammadAiez/atlas-orchestrator.git
@@ -42,16 +38,23 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-Python 3.10+. No runtime dependencies - the standard library only. The import
-is `atlas` either way:
+From the first release onward:
+
+```bash
+pip install atlas-governed
+```
+
+Python 3.10+. No runtime dependencies - the standard library only. Tested on
+3.10 through 3.13, Linux and Windows. The import is `atlas` either way:
 
 ```python
 from atlas import Atlas
 ```
 
-> The distribution is `atlas-governed`, not `atlas-orchestrator` - that name on
-> PyPI belongs to an unrelated project. Do not `pip install atlas-orchestrator`
-> expecting this one.
+> The distribution is `atlas-governed`, not `atlas-orchestrator`: that name on
+> PyPI belongs to an unrelated project, so `pip install atlas-orchestrator`
+> gets you someone else's package. Release steps are in
+> [RELEASING.md](RELEASING.md).
 
 ## The 60-second tour
 
