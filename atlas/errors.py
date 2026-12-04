@@ -5,6 +5,8 @@ than being swallowed. A system that hides its failures cannot be audited.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 
 class AtlasError(Exception):
     """Base class for everything raised by Atlas."""
@@ -72,3 +74,19 @@ class PlanError(AtlasError):
 
 class Timeout(AtlasError):
     """A reply did not arrive in time."""
+
+
+class UnknownSystem(AtlasError):
+    """No catalogued system has that slug.
+
+    Carries the near misses, because the slugs are long and the difference
+    between a typo and a system that was never catalogued matters.
+    """
+
+    def __init__(self, slug: str, close: Sequence[str] = ()):
+        self.slug = slug
+        self.close = tuple(close)
+        message = f"no catalogued system {slug!r}"
+        if self.close:
+            message += f" (did you mean: {', '.join(sorted(self.close))})"
+        super().__init__(message)

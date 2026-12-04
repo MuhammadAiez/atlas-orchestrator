@@ -5,6 +5,9 @@
 graft tests
 graft examples
 include LICENSE
+include atlas/py.typed
+recursive-include atlas/catalog_data *.json
+graft scripts
 include README.md
 
 global-exclude __pycache__ *.py[cod] .DS_Store

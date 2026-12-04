@@ -1,0 +1,2733 @@
+{
+ "schema": 1,
+ "source": {
+  "repository": "MuhammadAiez/agent-atlas",
+  "commit": "bfd97d01465e53521d37722bbf8456c49f886c80"
+ },
+ "systems": [
+  {
+   "slug": "aegis",
+   "name": "AEGIS",
+   "summary": "Anti-AI-abuse and exam-integrity stack that fuses a bot/CAPTCHA detector, an online-exam proctor, an AI-generated content detector, and a behavioral-biometrics/browser-environment engine under a central orchestrator that outputs a hardened risk score and policy action. Ships with FastAPI/Pydantic service code and a browser JavaScript signal-collection SDK.",
+   "category": "security",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "Anti-Bot Challenge Detector",
+     "role": "Detects automated or scripted clients and issues context-aware challenges (soft checkbox/timing through hard visual/audio/logic) using prior user input and assistant output; returns risk score, classification, top evidence, and recommended action.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Exam Integrity Proctor",
+     "role": "Detects AI assistance, remote helpers, second-device usage, deepfake impersonation, and contract cheating during online exams while protecting student privacy and minimizing unfair flags.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "AI-Generated Content Detector",
+     "role": "Detects text, code, and short answers produced or heavily assisted by large language models in educational and professional assessment contexts, including lightly edited or paraphrased output.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Behavioral Biometrics Engine",
+     "role": "Continuously determines whether a session is controlled by a real human on a genuine physical device or by an automated agent, remote controller, or virtualized/instrumented environment.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Central Orchestrator",
+     "role": "Receives scores and evidence from the specialized detectors (bot/CAPTCHA, proctoring, content, biometrics) and produces the final hardened policy decision.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "AEGIS",
+     "role": "Single persistent agent with its own memory, SPIM mind, skills, loops, hooks, semantic graph and harness; executes focused tasks centrally and can also coordinate in decentralized mode.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Layered detection pipeline with a central orchestrator: client SDK collects environment/behavior signals, session store tracks sessions and challenges, a weighted risk engine (weighted rules plus optional ML model) scores them, a challenge orchestrator issues progressive context-aware challenges, a policy engine maps risk to action, and an accessibility layer adjusts behavioral weights. Implemented with FastAPI, Pydantic, and a browser JavaScript SDK.",
+   "governance": [
+    "Hook bus consolidates subscriber decisions with priority-weighted deny-wins, so any denial blocks the action.",
+    "Hook bus fails closed by default and records every decision in an audit log.",
+    "Self-improvement runs through a governed skill-evolution pipeline (screen, confirm, mutate, blind-verify, persist) rather than unrestricted self-modification.",
+    "Skill evolution enforces per-cycle budget controls and hash-linked status transitions.",
+    "Failed skill-evolution cycles roll back to the last persisted version.",
+    "Decentralized broker coordination requires authenticated peer messages and advisory locks with TTL expiry and fencing tokens.",
+    "The harness supplies guardrails, safety verification loops, error handling and a dedicated policy module.",
+    "All tunable parameters sit in a central frozen configuration registry with AEGIS_<SECTION>_<KEY> environment overrides.",
+    "Client signals are never trusted alone; all signals are validated server-side.",
+    "Challenge types and nonces are rotated to prevent replay and pattern learning.",
+    "Rate limiting is applied by IP, session, and fingerprint.",
+    "Only minimum necessary data is collected: anonymized session IDs, timestamps, and aggregated behavioral features rather than raw biometric templates.",
+    "Evidence is logged for auditing, while sensitive raw biometrics are not stored longer than necessary.",
+    "Exact weights, thresholds, and model details are kept private.",
+    "A policy engine maps the risk score to a defined action.",
+    "False positives are monitored, especially for VPN, privacy browsers, and assistive technology."
+   ],
+   "sources": [
+    {
+     "conversation": "Aegis Agent Design",
+     "date": "2026-09-29"
+    },
+    {
+     "conversation": "Aegis Y",
+     "date": "2026-10-06"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "agent-engineering-concepts",
+   "name": "Agent Engineering Concepts",
+   "summary": "A reference framework describing modern AI agents as layered cognitive architectures built from seven engineering disciplines: prompt engineering (role scaffolding, CoT/ToT/ReAct), context engineering (RAG with HyDE, multi-query, reranking, contextual compression), harness engineering (structured output parsing, fallbacks, circuit breakers), loop engineering (termination conditions, Reflexion critic loops), graph engineering (DAG/state-machine workflows with conditional edges and shared state), skills (schema-defined callable tools with semantic descriptions and cost/retry metadata), and hooks (pre-LLM and post-LLM interceptor middleware). The chat then derives versioned 'skills vaults' of programming capabilities (v2.0.0 SDLC full stack across Python, Go, Java, C, C++, C#, Rust, JS; v3.0.0-enterprise with compiler/linker/runtime/observability domains and IDs like PG-PL-COM-100) as JSON skill registries with input/output schemas, execution policies, failure modes, and hook interactions.",
+   "category": "developer-tools",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "critic agent",
+     "role": "Evaluates the agent's generated output in a Reflexion double-call loop, injecting its critique back into the context and rerunning until the critic approves.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Seven-layer agent architecture (prompt, context, harness, loop, graph, skills, hooks) treating the agent workflow as a directed state machine/DAG with nodes, conditional edges, and persistent shared memory; JSON Schema / Pydantic structured-output validation; RAG with HyDE, multi-query retrieval, and reranking; Tree-sitter AST parsing; LangGraph named as the graph-framework popularizer; Redis result caching; versioned JSON skills registries (vault v2.0.0 SDLC, v3.0.0-enterprise) with skill_id schemas.",
+   "governance": [
+    "Pre-execution hook on the SQL skill rejects any query containing DROP or ALTER and refuses queries whose EXPLAIN row estimate exceeds 100k.",
+    "The SQL skill is restricted to SELECT-only reads of the production warehouse, with mutations explicitly forbidden in its description.",
+    "Every skill call carries an execution timeout (15000 ms) and a bounded ExponentialBackoff retry policy of at most 3 tries.",
+    "Per-call cost is tracked in the skill metadata (cost_per_call_usd) to meter spend.",
+    "Query hashes are logged for audit after each execution, and results are cached in Redis with a 300s TTL.",
+    "Pre-LLM hooks censor input, redact PII, and rewrite ambiguous user queries before they reach the API.",
+    "Post-LLM hooks parse and validate output for safety, sentiment, and policy compliance before release.",
+    "Harnesses use circuit breakers and fallback routing to a smaller model when a primary model fails or times out.",
+    "Termination conditions such as max_iterations and confidence thresholds bound agent loops.",
+    "Graph nodes can be human-in-the-loop approval screens, and the vault includes sandboxed/hypervisor execution and supply-chain policy enforcement domains."
+   ],
+   "sources": [
+    {
+     "conversation": "Agent Engineering Concepts",
+     "date": "2026-08-02"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "agent-signal-machine",
+   "name": "Agent Signal Machine",
+   "summary": "A Python/Click CLI and daemon that connects to web-based agents through YAML-configured HTTP connectors and 'defaults' (resets) their actions by sending DEFAULT, STOP, START, RESET or custom signals, including via OS signals such as SIGUSR1/SIGUSR2/SIGHUP mapped to agent actions.",
+   "category": "orchestration",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "weather-bot",
+     "role": "Example configured HTTP agent connector at http://localhost:8000/control that receives signals via a custom 'command' field.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "news-aggregator",
+     "role": "Example configured HTTP agent connector at http://localhost:8080/api/reset that receives signals via POST.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "recommendation-engine",
+     "role": "Example configured HTTP agent connector at http://localhost:9000/signal that receives signals via POST.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Custom Python CLI architecture: Click command group (list/send/default/daemon) over an abstract BaseAgent with an HttpAgent implementation, YAML config loading via PyYAML, requests for HTTP calls, and a daemon mode with OS signal mapping; installable package with setup.py.",
+   "governance": [
+    "STOP signal, also bound to SIGUSR2 in the daemon, acts as a kill switch that halts agent actions.",
+    "Only agents explicitly declared in the YAML config can be signaled; unknown agent types raise ValueError and are refused.",
+    "SIGHUP reloads the config and sends RESET, keeping the daemon aligned with the reviewed config file.",
+    "Outbound HTTP calls are bounded by a 5-second timeout and failures are returned as error dicts instead of raised."
+   ],
+   "sources": [
+    {
+     "conversation": "Agent Signal Machine Cli Tool",
+     "date": "2026-05-31"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "agentcommerce",
+   "name": "AgentCommerce",
+   "summary": "AgentCommerce is a hierarchical multi-agent e-commerce platform in which 53 named agents (Governance, Domain Supervisors, E-commerce Core, Lifestyle, and Supporting tiers) run as asyncio tasks that exchange AgentMessage objects over a Redis pub/sub message bus. Each agent implements async process(message) -> AgentResult and reports any digital_money_generated back to FinancingAgent; a Next.js frontend, FastAPI backend, PostgreSQL persistence, WebSocket real-time dashboard, and Docker Compose deployment wrap the agent layer. The stated goal is a sellable 'digital company' that fulfils real-time lifestyle demand (food, fashion, culture, media, productivity, futuristic, robotics).",
+   "category": "commerce",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "GovernanceAgent",
+     "role": "Level 0 governance and meta oversight; enforces policy",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "DreamingAgent",
+     "role": "Long-term strategy and opportunity discovery",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "CounselingAgent",
+     "role": "Advises other agents",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SelfImprovementAgent",
+     "role": "Reflects and updates agent prompts",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ErrorsRectificationAgent",
+     "role": "Detects and fixes runtime errors",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SecurityGapAgent",
+     "role": "Audits permissions and data leaks",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "FinancingAgent",
+     "role": "Manages the digital treasury and tokenomics; receives revenue reports",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "CommerceSupervisor",
+     "role": "Level 1 domain supervisor over commerce",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "LifestyleSupervisor",
+     "role": "Level 1 domain supervisor over lifestyle demand",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "MediaSupervisor",
+     "role": "Level 1 domain supervisor over media",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "FutureTechSupervisor",
+     "role": "Level 1 domain supervisor over future tech",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ProductAgent",
+     "role": "Catalogue and recommendations",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "OrderAgent",
+     "role": "Checkout and fulfilment",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "PaymentAgent",
+     "role": "Payment gateway and digital money logging",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "InventoryAgent",
+     "role": "Stock and supply",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "PricingAgent",
+     "role": "Dynamic pricing and discounts",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "CartAgent",
+     "role": "Abandoned cart recovery",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "FoodAgent",
+     "role": "Personalised recipes and meal plans",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "FashionAgent",
+     "role": "Outfit generator and trend prediction",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "CultureAgent",
+     "role": "Events and local experiences",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "MediaContentAgent",
+     "role": "Video and article recommendations",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ProductivityAgent",
+     "role": "Task lists and calendar optimisation",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "FuturisticAgent",
+     "role": "Tech gadget suggestions",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "RoboticAgent",
+     "role": "Home robot integration",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "UserProfilingAgent",
+     "role": "Supporting agent for user profiles",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SentimentAgent",
+     "role": "Sentiment analysis of reviews and social data",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "RealtimeDemandAgent",
+     "role": "Aggregates user intents",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "DigitalMoneyMinter",
+     "role": "Creates revenue opportunities",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ForecastingAgent",
+     "role": "Sales and trend forecasting",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "AnomalyDetectorAgent",
+     "role": "Detects anomalies",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "NotificationAgent",
+     "role": "Sends notifications",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "FeedbackLoopAgent",
+     "role": "Feedback loop handling",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ExperimentationAgent",
+     "role": "A/B testing",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ComplianceAgent",
+     "role": "GDPR and privacy compliance",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "DataAggregatorAgent",
+     "role": "Aggregates data (name truncated as 'DataAggregatorAgen' in source)",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hierarchical supervisor orchestration: Governance/Meta (Level 0) -> Domain Supervisors (Level 1) -> Specialised domain agents (Levels 2-4), with a common BaseAgent ABC and AgentMessage/AgentResult dataclasses; agents run as asyncio tasks communicating through a RedisMessageBus pub/sub wrapper (broadcast plus per-agent channels). Named stack/libraries: FastAPI, Next.js, Python asyncio, redis.asyncio, SQLAlchemy, Pydantic, PostgreSQL, WebSocket, Docker Compose.",
+   "governance": [
+    "GovernanceAgent provides oversight and policy enforcement at the top of the hierarchy.",
+    "SecurityGapAgent audits agent permissions and data leaks.",
+    "ComplianceAgent enforces GDPR and privacy requirements.",
+    "Every agent reports digital_money_generated to FinancingAgent via a revenue_report message, so revenue is centrally logged.",
+    "FinancingAgent manages the digital treasury and tokenomics.",
+    "The agents API endpoint exposes agent status, revenue, and control, giving operators a control surface.",
+    "AnomalyDetectorAgent is dedicated to detecting anomalies in platform activity."
+   ],
+   "sources": [
+    {
+     "conversation": "Agent Commerce Ecommerce Platform",
+     "date": "2026-05-13"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "agentgate",
+   "name": "AgentGate",
+   "summary": "AgentGate is a proposed local-first firewall, scanner, and tamper-evident audit log for MCP / AI-agent tool calls. The MVP is a TypeScript/Node CLI with five commands (scan, proxy, policy, report, test): it discovers Claude Desktop, Cursor, and VS Code MCP configs, labels risky tools and reachable secrets, and fronts MCP servers with a stdio JSON-RPC proxy that enforces deterministic YAML allow/deny/redact rules and writes a hash-chained JSONL audit log. It also generates a static HTML audit report and runs golden-fixture policy tests. The plan targets a one-command npx demo under 60 seconds and a launch vetting repository-of-the-day attention without claiming an official tag.",
+   "category": "security",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [],
+   "architecture": "Local-first Node/TypeScript CLI monorepo (pnpm workspaces) acting as a stdio JSON-RPC MCP proxy in front of child MCP servers, with a deterministic YAML policy engine, zod schema validation, secret redaction layer, hash-chained JSONL audit writer, and static HTML report generator; named libraries: commander, zod, yaml, vitest, tsup, Node 20+.",
+   "governance": [
+    "Default-deny policy with an explicit fail-closed option so unmatched tool calls are blocked rather than allowed.",
+    "Deterministic YAML rules by server/tool/resource with prioritized actions (allow, deny, redact, log) and stated reasons.",
+    "Deterministic policy fixture tests via `agentgate test policy.yaml` so decisions are reproducible golden cases.",
+    "Secret redaction before any disk write, so raw tokens are never logged.",
+    "Tamper-evident audit log using JSONL entries with prev_hash/hash chaining and a verify path.",
+    "Strict JSON-RPC validation with maximum message size and timeouts at the proxy framer.",
+    "No shell interpolation, safe path resolution, and symlink/path traversal checks.",
+    "Supply-chain hardening: dependency pinning, SBOM, npm audit/Dependabot, and signed release checksums.",
+    "Fuzz tests for the parser and policy engine plus cross-platform tests on macOS, Linux, and Windows.",
+    "Local-first with no telemetry and no cloud dependency."
+   ],
+   "sources": [
+    {
+     "conversation": "Agentgate Mvp Plan",
+     "date": "2026-11-08"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "agi-architecture-for-biological-instrument-departments",
+   "name": "AGI Architecture for Biological Instrument Departments",
+   "summary": "A recursive, real-time multi-agent AGI architecture for autonomously designing Biological Instrument Construction Departments (BICD): agents generate radical department-layout proposals, simulate them as digital twins, optimize workflows with reinforcement learning, and produce real-time digital gadgets, instruments, tools, digitalization workflows and monetization strategies. A Super Professional Intelligence Mind (SPIM) kernel orchestrates specialized agents over a publish-subscribe/blackboard bus, with dreamers creating proposals, futuristic productivity converting them into executable layouts and bills of materials, and cross-cutting governance, security, error-rectification, debugging, discovery and economics modules grounding the loop in literature, patents, markets and profit. The described deliverable is a GitHub-style Python repository (agi-biological-instrument-design) with agents package, message bus, tests and Docker CI.",
+   "category": "research",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "SPIM (Super Professional Intelligence Mind)",
+     "role": "Level 0 central orchestrator kernel: long-term memory, meta-learning, proposal selection against economic constraints, and self-upgrade of its own agent coordination code.",
+     "tools_text": "differentiable neural dictionary memory, publish-subscribe/blackboard bus, formal specification-based code rewriting",
+     "tools": [
+      "differentiable neural dictionary memory",
+      "publish-subscribe/blackboard bus",
+      "formal specification-based code rewriting"
+     ]
+    },
+    {
+     "name": "Dreamers",
+     "role": "Level 1 adversarial creativity agents (5 parallel, including combinatorial, analogical and counterfactual personalities) that each generate 10-20 radical department-layout and digital-gadget proposals and critique each other in debate.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Futuristic Productivity",
+     "role": "Level 2 agent that converts winning dreamer proposals into executable, latency-optimized workflows: floor plans, bill of materials, task scheduling and software architecture.",
+     "tools_text": "digital-twin 3D physics simulation, PPO reinforcement learning",
+     "tools": [
+      "digital-twin 3D physics simulation",
+      "PPO reinforcement learning"
+     ]
+    },
+    {
+     "name": "Self-Improvement",
+     "role": "Level 3 agent that monitors agent accuracy, RL convergence speed and profit-prediction error, then triggers weighted retraining, suggests structural changes and rolls back regressions.",
+     "tools_text": "replay buffer, evolutionary algorithms, configuration leaderboard",
+     "tools": [
+      "replay buffer",
+      "evolutionary algorithms",
+      "configuration leaderboard"
+     ]
+    },
+    {
+     "name": "Self-Consultancy",
+     "role": "Cross-cutting self-consultancy agent in the agent roster.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Governess",
+     "role": "Approval gate that must approve a proposed layout before it can be deployed.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Error Rectification",
+     "role": "Monitors deployed layouts for errors after deployment.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Security Gap Analyzer",
+     "role": "Scans proposed layouts for security gaps, returning a score gated before deployment.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Debugger",
+     "role": "Traces deployed systems for faults.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Real-time Discovery Engine",
+     "role": "Continuously polls discovery streams of bio-preprints, patent databases and market reports that seed dreamer proposals.",
+     "tools_text": "bio-preprint scraping, patent databases, market reports",
+     "tools": [
+      "bio-preprint scraping",
+      "patent databases",
+      "market reports"
+     ]
+    },
+    {
+     "name": "Economics Resolution Module",
+     "role": "Provides dynamic pricing, cost modelling, ROI calculators and tokenomics for digital assets, and measures profit of deployed designs.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hierarchical multi-level agent architecture (Levels 0-3: SPIM kernel, Dreamers, Futuristic Productivity, Self-Improvement) with cross-cutting agents, async publish-subscribe message bus plus blackboard coordination, and a differentiable neural-dictionary memory; SPIM is a sparse Mixture-of-Experts transformer (1.2T parameters, 128 experts, 4 active per token) with continual learning, causal reasoning and meta-cognition; digital-twin physics simulation and PPO reinforcement learning for layout/cycle-time optimization; evolutionary algorithms for structural self-modification. Python with asyncio, numpy, scikit-learn, pydantic; Docker and GitHub Actions CI.",
+   "governance": [
+    "Governess agent must approve a proposed layout before deployment.",
+    "Security Gap Analyzer must return a score below 0.05 before a layout is deployed.",
+    "A configured USD 1,000,000 budget and a 20% minimum ROI constrain proposals via the economics module.",
+    "SIMULATION_MODE flag keeps deployment in simulation so no real hardware is actuated.",
+    "Self-Improvement keeps a leaderboard of past agent configurations and rolls back when regression is detected.",
+    "System activity is written to a configured log file and stream logger."
+   ],
+   "sources": [
+    {
+     "conversation": "Agi Architecture For Biological Instrument Depar",
+     "date": "2026-06-12"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "ai-care-companion",
+   "name": "AI Care Companion",
+   "summary": "Privacy-first, hybrid edge-cloud agentic care companion for aging-in-place. An edge hub (Raspberry Pi 5 / Jetson Orin Nano) fuses mmWave radar, mic/speaker and optional BLE wearable for local fall/inactivity detection, wake word and offline alarm, while the cloud layer runs a LangGraph orchestrator of five care agents over NATS/TimescaleDB/Qdrant with consent, audit and alert services. Detection stays on-device; raw audio is discarded after STT unless consented.",
+   "category": "personal",
+   "maturity": "partial",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "Companion Agent",
+     "role": "Voice companion that runs proactive check-ins, reminders and long-term-memory conversation with the older adult.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Risk/Anomaly Agent",
+     "role": "Predictive anomaly detection over fused sensor state; triggers proactive companion check-ins on inactivity and escalates fall/inactivity risk.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Medication Agent",
+     "role": "Reminds the user to take medication at scheduled times, confirms adherence, and offers to notify a caregiver on side effects or interaction questions while stating it is not a doctor.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Caregiver Summary Agent",
+     "role": "Answers caregiver dashboard queries with a concise 3-bullet context summary and no raw audio.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Escalation Agent",
+     "role": "Handles human escalation, routing alerts to caregivers via SMS, push or voice call when risk or fall events occur.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hybrid edge-cloud, event-driven architecture: local edge inference with MQTT store-and-forward into a cloud platform, with a LangGraph agent orchestrator and LLM Gateway; named stack includes NATS/Kafka, TimescaleDB, Qdrant/pgvector, MQTT, ONNX Runtime/TensorFlow Lite/llama.cpp/MLC for local models, and a docker-compose deployment.",
+   "governance": [
+    "Granular, revocable consent is enforced by a dedicated Consent Service and recorded in the audit log.",
+    "Cloud platform actions are written to an audit log.",
+    "Human approval is required for any refill or medication order action.",
+    "Human escalation to a caregiver is a non-negotiable on risk/fall events, with caregiver acknowledgement of alerts.",
+    "The medication agent may only use the approved medication database.",
+    "Raw audio is discarded after speech-to-text unless the user opts in to keep a specific clip.",
+    "Raw radar data is retained only as features, not waveforms, after 72 hours.",
+    "Edge-side encryption and a consent cache protect data at rest, with encrypted summaries in object storage."
+   ],
+   "sources": [
+    {
+     "conversation": "Ai Care Companion Architecture",
+     "date": "2026-10-04"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "aion-end-to-end-ai-system",
+   "name": "AION End-to-End AI System",
+   "summary": "AION (Autonomous Intelligence Observation & Navigation) is a multi-layer Python platform that chains reverse-engineering of undocumented systems and opaque AI behavior into forward-deployment engineering and deployment, tied together by an event-driven orchestration layer hosting a multi-agent (A2A protocol) system. The archive shows the full architecture, an src-layout repository tree and packaging/config (pyproject.toml, Docker, docker-compose, pre-commit) plus governance and use-limitation text, but the dump is truncated before the implementation modules.",
+   "category": "orchestration",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Agent A",
+     "role": "Unnamed agent slot in the orchestration layer (role not specified in file)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Agent B",
+     "role": "Unnamed agent slot in the orchestration layer (role not specified in file)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Agent C",
+     "role": "Unnamed agent slot in the orchestration layer (role not specified in file)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Agent D",
+     "role": "Unnamed agent slot in the orchestration layer (role not specified in file)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Agent E",
+     "role": "Unnamed agent slot in the orchestration layer (role not specified in file)",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Four-stage pipeline architecture (Ingestion Layer -> Reverse Engineering Layer -> Forward Engineering Layer -> Deployment Layer) over an event-driven pub/sub Orchestration Layer with hierarchical L1/L2/L3 memory, distributed tracing and an audit trail; multi-agent system using the A2A protocol plus RAG pipeline, built with FastAPI, PyTorch, TransformerLens, LangGraph, pydantic-ai, Redis, PostgreSQL/pgvector, Kafka, OpenTelemetry/Prometheus, Capstone, LLVM and Frida.",
+   "governance": [
+    "Human-in-the-Loop layer routes high-risk actions to named approvers before execution.",
+    "Policy & Risk Engine screens prompts for prompt injection and controls secret exfiltration.",
+    "Evaluation gates require golden-set and adversarial testing to pass before deployment.",
+    "Hash-chained, append-only JSONL audit events record orchestration activity.",
+    "Secrets are kept out of the repo via .env.example templates with no secrets checked in.",
+    "Pre-commit hooks enforce code hygiene such as blocking debug statements.",
+    "Use limitations restrict the software to research, educational and lawful commercial purposes and forbid unauthorized reverse engineering or circumvention of security controls."
+   ],
+   "sources": [
+    {
+     "conversation": "Aion End To End Ai System",
+     "date": "2026-08-26"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "aurgus-control-plane",
+   "name": "AURGUS Control Plane",
+   "summary": "A governed agent control plane for self-evolving skills: skills are generated from traces, sandboxed-evaluated, gated by policy and human review, promoted with evidence, then canaried and rolled back on regression. Architecture spans a frozen L0 core through runtime sandboxes, self-reverse-engineering (MIRROR), probabilistic foresight (ORACLE), a harness loop, a control-plane server (NEXUS), an ecosystem layer, and CLI/GUI/Desktop/API/Embedded surfaces. Work is organized by explicit role tags (Architect, Auditor, Observer, Orchestrator, Steward, etc.), each skill paired with a safety/audit companion and an artifact plus guardrail.",
+   "category": "infrastructure",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Architect",
+     "role": "Structure: boundary sketching and separating purpose from mechanism.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Builder",
+     "role": "Implementation of skills and primitives.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Operator",
+     "role": "Runtime operation of the system.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Observer",
+     "role": "Sensing; marks where the system over-hardens via a rigidity heatmap.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Steward",
+     "role": "Governance of roles, context preferences, and resource allocation.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Auditor",
+     "role": "Assurance and guardrail enforcement; finds hidden rules during live use.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Facilitator",
+     "role": "Coordination; captures goals, constraints, and conflicts live.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Researcher",
+     "role": "Modeling of primitives and outcomes.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Orchestrator",
+     "role": "Allocation of resources across skills and roles.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "User-Advocate",
+     "role": "Context and experience; tags affected parties and power in the stakeholder map.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Warden",
+     "role": "Companion safety role paired with every de-hardening skill alongside the Auditor.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Curator agent",
+     "role": "Reads new traces and writes skill proposals with evidence into skills/_proposals/ for the promotion gate.",
+     "tools_text": "skill-repo MCP (read-only); writes to skills/_proposals/",
+     "tools": [
+      "skill-repo MCP (read-only)",
+      "writes to skills/_proposals/"
+     ]
+    }
+   ],
+   "architecture": "Layered control-plane architecture (L0 frozen core, L1 runtime with CELL sandboxes/capability kernel/policy engine/audit log, L2 MIRROR reverse-engineering, L3 ORACLE foresight, L4 harness loop, L5 NEXUS control plane, L6 FORGE registry/KEEP vaults, L7 surfaces) driven by the six-stage loop MEDIATE -> PREDICT -> GATE -> ACT -> RECORD -> LEARN; MCP servers (skill-repo, eval-harness, governance-audit), Obsidian vault as skill source, GitHub Actions for scheduled and dispatched self-evolution workflows, and a REST control plane (/v1/sessions, /v1/tools, /v1/skills, /v1/rollback, /v1/audit).",
+   "governance": [
+    "Sessions are created with an explicit capability set and the tool list is filtered by capability, enforcing least privilege.",
+    "A policy engine gates every action with allow / ask / refuse before execution.",
+    "Execute only inside CELL sandboxes with scoped capability.",
+    "Every call produces a trace, DAG edge, and immutable audit entry retrievable via the audit endpoint.",
+    "Human approval plus a promotion-request artifact is required before a skill is promoted (Gate 3).",
+    "L1 skills require oracle or second-model review; L0-adjacent proposals are blocked and routed to governance-audit MCP for manual review.",
+    "The L0 frozen core (constitution, keys, audit root, disclosure protocol) never evolves; L0 violations block promotion.",
+    "Candidates must pass sandboxed evals on a held-out task set with a positive score delta and a blast-radius classification before promotion.",
+    "Per-plugin budgets cap tokens per day and wallclock per run, resolved during MEDIATE.",
+    "Rollback to any prior version is always available, and regression in canary triggers auto-rollback plus a negative-evidence PR.",
+    "The curator agent runs read-only except writing to _proposals/, and a threat-detection job scans all proposals.",
+    "Human-override controls, consent, data minimization, redaction, rate limits, bias check, explainability, and incident disclosure are mandatory guardrails."
+   ],
+   "sources": [
+    {
+     "conversation": "Aurgus Control Plan",
+     "date": "2026-11-06"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "aurora-x1-command-os",
+   "name": "AURORA-X1 Command OS",
+   "summary": "A single-file, interactive 'Spaceship Command Center' web app presented as an in-browser OS, with a 3D scene, live ship telemetry panels, an AI Core agent hub for chatting with three ship agents, and a floating AI Copilot orb. Built as a demo aimed at CTOs, investors and AI engineers to showcase MCP plus AI agents.",
+   "category": "other",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "AuditAgent",
+     "role": "Systems audit persona in the AI Core Agent Hub; reports ship status, power distribution, shield integrity, life support and comms health.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "NavAgent",
+     "role": "Navigation persona in the AI Core Agent Hub; reports course plots, position and drift, and delta-v budget.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "EngineAgent",
+     "role": "Engine persona in the AI Core Agent Hub; reports engine core stability.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Single-file HTML/CSS/JavaScript WebGL app (inline PWA manifest, .glb 3D model, view-timeline/anchor-positioning/@scope/container CSS) with a hand-written 'Zustand-lite' state store; the Agent Hub is driven by per-agent canned response arrays and a chat UI rather than a real model backend.",
+   "governance": [],
+   "sources": [
+    {
+     "conversation": "Aurora X1 Command Os V3 0",
+     "date": "2026-07-20"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "bakra-eid-eidcoin-agent-system",
+   "name": "Bakra Eid EidCoin agent system",
+   "summary": "A 36-agent hierarchical multi-agent architecture for real-time processing of Bakra Eid (Eid al-Adha) livestock market data to generate 'digitalized money' called EidCoin, a utility token convertible to fiat through Stripe/crypto payment gateways. Agents are arranged in seven categories under a top-down 'governess hierarchy' with feedback loops and communicate over a Redis Pub/Sub event bus (channels for market, decisions, errors, dreams, profit); each is described as backed by a shared LLMClient (OpenAI GPT-4 or a local LLM) for its 'super-professional general intelligence'. A MoneyLedger mints and transfers EidCoin between agents and an initial system reserve of 100,000 coins, with the design packaged as a deployable, sellable asset including Docker, Kubernetes, API spec and business model.",
+   "category": "trading",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "SI_LearningEngine",
+     "role": "Self-Improvement agent that analyzes past trades and updates agent prompt libraries.",
+     "tools_text": "LLMClient (GPT-4 or local LLM); Redis Pub/Sub channels",
+     "tools": [
+      "LLMClient (GPT-4 or local LLM)",
+      "Redis Pub/Sub channels"
+     ]
+    },
+    {
+     "name": "SI_PerformanceScorer",
+     "role": "Self-Improvement agent that scores each agent's contribution and rewards it with EidCoin.",
+     "tools_text": "LLMClient (GPT-4 or local LLM); Redis Pub/Sub channels",
+     "tools": [
+      "LLMClient (GPT-4 or local LLM)",
+      "Redis Pub/Sub channels"
+     ]
+    }
+   ],
+   "architecture": "Hierarchical 'governess' multi-agent pattern (7 categories, top-down control with feedback loops) over a Redis Pub/Sub message bus; Python 3.10+ with asyncio, FastAPI orchestrator, OpenAI GPT-4 or local LLM via a shared LLMClient with async caching and mock mode, Redis persistence, and Docker/docker-compose/Kubernetes deployment.",
+   "governance": [
+    "A governess hierarchy imposes top-down control with feedback loops across all seven agent categories.",
+    "The MoneyLedger records every mint and transfer as a transaction persisted in Redis, forming an audit trail.",
+    "A transfer is rejected when the sending agent's EidCoin balance is insufficient, enforcing funds limits.",
+    "The Governess Hierarchy agents are the only category wired directly to the EidCoin ledger.",
+    "EidCoin is minted only through explicit MoneyLedger.mint calls carrying a stated reason."
+   ],
+   "sources": [
+    {
+     "conversation": "Multiagentsystembakraeidmoney",
+     "date": "2026-05-17"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "books-to-board",
+   "name": "Books to Board",
+   "summary": "A monorepo scaffold for an autonomous finance-operations platform that unifies month-end close, reconciliation, accruals, cash flow, FP&A, audit readiness and board reporting in one dashboard, offered as CLI + GUI + cloud with multi-tenant RBAC, an agent runtime and a plugin SDK. The digest captures the repo tree, pyproject dependencies, SQLAlchemy models for tenants/workspaces/users/agent runs, and JWT/bcrypt security helpers, alongside the earlier list of 52 AI-CFO naming ideas.",
+   "category": "commerce",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "close_agent",
+     "role": "Month-end close agent module in the packages/agents runtime, corresponding to the month-end close capability of the platform.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "recon_agent",
+     "role": "Reconciliation agent module in the packages/agents runtime.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "accrual_agent",
+     "role": "Accruals agent module in the packages/agents runtime.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "cashflow_agent",
+     "role": "Cash-flow agent module in the packages/agents runtime.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "audit_agent",
+     "role": "Audit-readiness agent module in the packages/agents runtime.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "fpa_agent",
+     "role": "FP&A agent module in the packages/agents runtime.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "board_report_agent",
+     "role": "Board-reporting agent module in the packages/agents runtime.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Monorepo scaffold with a plugin-based agent runtime (packages/agents: base.py, registry.py, runner.py plus per-domain agent modules) and a plugin SDK/loader (packages/plugins/sdk); FastAPI + Uvicorn API, async SQLAlchemy 2.0 with asyncpg/PostgreSQL and Alembic migrations, Redis + arq worker queue, Typer CLI (b2b entrypoint), pydantic/pydantic-settings, python-jose JWT and passlib/bcrypt, litellm for model access, hatchling packaging, Docker Compose, Helm/Terraform enterprise deploy templates and GitHub Actions CI/release workflows.",
+   "governance": [
+    "Multi-tenant RBAC scopes every user to a tenant and workspace with roles owner|admin|manager|employee|viewer|service.",
+    "JWT access tokens carry sub, tenant_id and role and expire after 12 hours; passwords are stored bcrypt-hashed.",
+    "Every agent execution is recorded as an AgentRun row with agent_name, status, input, output, a JSON log list, and started/finished timestamps.",
+    "A SECURITY.md policy routes vulnerabilities privately to [email redacted] with a 72h response target and forbids public security issues.",
+    "CI must pass and one maintainer approval is required before a PR is squash-merged into main."
+   ],
+   "sources": [
+    {
+     "conversation": "List Of Ai Cfo Names",
+     "date": "2026-11-03"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "build-dev-platform",
+   "name": "Build Dev Platform",
+   "summary": "Blueprint for an open-source, community-driven developer platform to build, share, deploy and monetize AI agents, models, datasets, tools and plugins, positioned as a rival to GitHub, Vercel and Hugging Face. It combines Git-native 'everything as code' asset management with YAML manifests, a Backstage-powered unified catalog, a plugin ecosystem, microservices, a five-plane architecture, and an agent tokenization economy with decentralized identity. Delivery is staged: MVP asset upload/discovery, then collaboration and plugin ecosystem, then agent economy and scale.",
+   "category": "developer-tools",
+   "maturity": "concept",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Experience Plane",
+     "role": "Developer portal and primary UI/UX surface for a unified developer experience",
+     "tools_text": "Backstage, Next.js, React",
+     "tools": [
+      "Backstage",
+      "Next.js",
+      "React"
+     ]
+    },
+    {
+     "name": "Control Plane",
+     "role": "The brain: receives developer intents such as deploy a new service and translates them into orchestration, policy and state",
+     "tools_text": "Go / TypeScript microservices, Kubernetes operators",
+     "tools": [
+      "Go / TypeScript microservices",
+      "Kubernetes operators"
+     ]
+    },
+    {
+     "name": "Data Plane",
+     "role": "Workload execution layer for running platform workloads",
+     "tools_text": "Kubernetes (multi-tenant), serverless runtimes",
+     "tools": [
+      "Kubernetes (multi-tenant)",
+      "serverless runtimes"
+     ]
+    },
+    {
+     "name": "CI/CD Plane",
+     "role": "Build, test and deploy pipelines",
+     "tools_text": "Dagger, ArgoCD, GitHub Actions",
+     "tools": [
+      "Dagger",
+      "ArgoCD",
+      "GitHub Actions"
+     ]
+    },
+    {
+     "name": "Observability Plane",
+     "role": "Platform logging, metrics and tracing",
+     "tools_text": "Prometheus, Grafana, OpenTelemetry, Loki",
+     "tools": [
+      "Prometheus",
+      "Grafana",
+      "OpenTelemetry",
+      "Loki"
+     ]
+    }
+   ],
+   "architecture": "Five-plane architecture (Experience, Control, Data, CI/CD, Observability) over a microservices decomposition with a plugin ecosystem and GitOps delivery; named technologies and projects include Backstage, Next.js, React, Go/TypeScript microservices, Kubernetes (multi-tenant) and Kubernetes operators, serverless runtimes, Dagger, ArgoCD, GitHub Actions, Prometheus, Grafana, OpenTelemetry, Loki, Elasticsearch/Algolia, MCP (Model Context Protocol), CSGHub, Nostr/DID, agent-launch-toolkit, ToolBox and Block's Buzz.",
+   "governance": [
+    "The Control Plane centralises orchestration and policy for developer intents before execution.",
+    "Workloads run on multi-tenant Kubernetes, and Playground runs spawn an ephemeral sandbox.",
+    "Git-based version control keeps every asset trackable, revertible and branchable.",
+    "Teams and organizations can group assets and set permissions on them.",
+    "The Observability Plane provides logging, metrics and tracing across the platform.",
+    "Nostr or DID cryptographic identities make each agent's and contributor's activity traceable and verifiable."
+   ],
+   "sources": [
+    {
+     "conversation": "Build Dev Platform Blueprint",
+     "date": "2026-08-28"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "c-finance-ai-skills",
+   "name": "C++ Finance AI Skills",
+   "summary": "A 150-skill taxonomy at the intersection of C++ acceleration and financial engineering, packaged as self-contained, copy-pasteable skill.md blocks for AI agent task flows. Each skill follows a uniform schema (frontmatter with version, category, complexity, dependencies and tags, plus description, context, instructions, suggestions, prompt layout/core/structure/architecture, components, features, skeleton, functions, output_contract, validation and examples) and pairs a concrete C++ engineering task with the AI-automated action that performs it, ranging from modernization and concurrency through numerical pricing, RL-based portfolio and execution agents, testing/fuzzing, and production operations.",
+   "category": "developer-tools",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "C++ modernization agent",
+     "role": "Persona defined in the skill prompt core: refactors a given file to C++20 idioms while preserving semantics, following parse AST -> detect legacy pattern -> apply transformation rule -> rebuild and test -> report.",
+     "tools_text": "AST parser, pattern matcher/transformer, build-and-test pipeline, benchmark baseline",
+     "tools": [
+      "AST parser",
+      "pattern matcher/transformer",
+      "build-and-test pipeline",
+      "benchmark baseline"
+     ]
+    },
+    {
+     "name": "ByteAsk",
+     "role": "C++-specialized AI pair-programming agent that builds, tests and debugs C++ changes.",
+     "tools_text": "real C++ toolchain (build, test, debug) until compiler passes",
+     "tools": [
+      "real C++ toolchain (build, test, debug) until compiler passes"
+     ]
+    },
+    {
+     "name": "Copilot",
+     "role": "C++-specialized AI pair-programming agent used alongside ByteAsk for agentic code changes.",
+     "tools_text": "real C++ toolchain (build, test, debug) until compiler passes",
+     "tools": [
+      "real C++ toolchain (build, test, debug) until compiler passes"
+     ]
+    }
+   ],
+   "architecture": "Skill-library pattern: 150 numbered skill.md markdown blocks sharing one uniform agent-task schema (YAML-style frontmatter: version, category, complexity, dependencies, tags; sections: description, context, instructions, suggestions, prompt layout/core/structure/architecture, components, features, skeleton, functions, output_contract, validation, examples). Individual skills describe pipelines, e.g. Parser -> Pattern Matcher -> Transformer -> Rebuild+Test -> Report for modernization and Integration toolkit / RL pipeline / RL executor architectures. Named libraries and tooling referenced: Google Test, Catch2, QuickCheck-style property tests, libFuzzer, TSAN, taskset/CPU pinning, OpenTelemetry, Prometheus/Grafana, std::ranges, std::concepts, std::atomic, hazard pointers.",
+   "governance": [
+    "Refactoring and modernization work must pass a compiler/rebuild gate until the build compiles before changes are accepted.",
+    "Generated pricing and numerical code is gated by unit tests (Google Test/Catch2) with golden-value regression against a baseline.",
+    "Property-based tests enforce numerical invariants such as put-call parity and monotonicity, and market-data parsers are fuzzed with libFuzzer harnesses.",
+    "Changes are benchmarked against a baseline and reported with a performance delta before approval.",
+    "ABI stability must be preserved when the library is externally consumed.",
+    "RL training loops enforce explicit risk constraints (reward = Sharpe - lambda*drawdown) rather than optimizing return alone.",
+    "Execution agents are validated against an acceptance threshold of implementation shortfall below VWAP on backtest.",
+    "Production skills add Prometheus/Grafana latency, throughput and PnL alerting plus OpenTelemetry tracing and correlated log aggregation for runtime oversight."
+   ],
+   "sources": [
+    {
+     "conversation": "C Finance Ai Skills",
+     "date": "2026-09-10"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "cli-hub-for-agents",
+   "name": "CLI Hub for Agents",
+   "summary": "A Python command-line hub, offered as an alternative to building an API, that dynamically discovers every subclass of a base Agent class in the agents/ package and exposes argparse subcommands to list, describe, and run them with agent-specific arguments. Ships with five sample agents (echo, time, file-reader, calc, weather) that demonstrate the interface; the weather agent is explicitly a mock.",
+   "category": "developer-tools",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "echo",
+     "role": "Sample EchoAgent that prints back an input message.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "time",
+     "role": "Sample TimeAgent that shows the current date and time, with a custom strftime --format option.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "file-reader",
+     "role": "Sample FileReaderAgent that reads and displays the content of a text file given a filepath.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "calc",
+     "role": "Sample CalculatorAgent that performs basic arithmetic (+, -, *, /) on two numbers.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "weather",
+     "role": "Sample mock WeatherAgent that reports randomized conditions and temperature for a city.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Python abstract base class (abc.ABC) plugin/registry pattern with dynamic plugin discovery via pkgutil.iter_modules and importlib.import_module; argparse-based CLI entry point with list/describe/run subcommands; per-agent argument injection through add_arguments(). Libraries: argparse, abc, importlib, pkgutil, os, datetime, random.",
+   "governance": [],
+   "sources": [
+    {
+     "conversation": "Cli Hub For Agents",
+     "date": "2026-06-01"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "creativekey-key-management-system",
+   "name": "CreativeKey Key Management System",
+   "summary": "An open-source key generation and validation system for creative environments, built as a C core library (license types, feature flags, time-based validation, hardware binding) plus a full-stack platform: a Node.js/Express REST API, a SQLite schema for agents, key sources, raw and processed keys, and metrics, a WebSocket feed, and a web dashboard. An agent network registers with the platform, sends heartbeats with collection metrics, and submits keys harvested from web/API/database/stream sources for validation and processing.",
+   "category": "developer-tools",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Agent Client",
+     "role": "Distributed client (C/Python agent network) that registers with the platform using an agent name/type/version, sends heartbeats with collected/validated/generated key metrics, and submits keys gathered from configured sources.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Full-stack agent-based architecture: C core library for key generation/validation (magic header, key version, feature bitmask, salt/hash) with a Node.js + Express backend, WebSocket (ws) real-time broadcast, and SQLite persistence; named libraries: express, cors, sqlite3, bcryptjs, jsonwebtoken, ws, crypto, axios, node-cron.",
+   "governance": [
+    "Agent and statistics API endpoints require JWT bearer authentication via authenticateToken middleware.",
+    "Each agent is issued a unique 32-byte random API key at registration (api_key column constrained UNIQUE).",
+    "Passwords are hashed with bcryptjs rather than stored in plaintext.",
+    "Unique key_hash constraints on raw_keys reject duplicate submitted keys.",
+    "Agent records carry a status field allowing an agent to be marked inactive and excluded from active-agent counts.",
+    "License keys use time-based validation and hardware binding to enforce feature entitlements."
+   ],
+   "sources": [
+    {
+     "conversation": "Open Source Creative Key System In C",
+     "date": "2026-06-01"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "digital-housing-enterprise-agent-system",
+   "name": "Digital Housing Enterprise Agent System",
+   "summary": "Blueprint for an autonomous agent ecosystem that runs a digital housing society enterprise end to end: real-time 3D house/society design and engineering, marketing, financing, digital payments, security, content and operations, plus continuous error rectification. It specifies a hybrid centralised/decentralised hierarchy of 59 specialised agents (1 L0 orchestrator, 7 L1 domain supervisors, L2 specialised worker agents, and L3 self-healing side-car monitors) where each agent is a containerised microservice talking over NATS/JetStream and gRPC, with Redis for ephemeral state and PostgreSQL for logs and audit. The document includes a repository tree (React + TypeScript + Three.js frontend, Node.js/Python backend, docker-compose and Kubernetes manifests), agent interaction diagrams, a security-gap remediation flow, and Python agent code (BaseAgent, ThreeDDesigner). Later prompts extend the same idea to GTA 6 game content and a phone battleground map money-generation platform, but the digest body details the housing enterprise system.",
+   "category": "orchestration",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Orchestrator (L0)",
+     "role": "Centralised root agent holding global state, global priority, task splitting/routing, inter-agent consensus and real-time SLA.",
+     "tools_text": "NestJS, NATS client",
+     "tools": [
+      "NestJS",
+      "NATS client"
+     ]
+    },
+    {
+     "name": "DesignSupervisor (L1)",
+     "role": "Domain supervisor managing the design agent pool and coordinating real-time 3D house design.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "EngineeringSupervisor (L1)",
+     "role": "Domain supervisor for the structural engineering agent pool.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "MarketingSupervisor (L1)",
+     "role": "Domain supervisor for the marketing agent pool.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "FinanceSupervisor (L1)",
+     "role": "Domain supervisor for the finance agent pool.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SecuritySupervisor (L1)",
+     "role": "Receives security.gap events from scanners and coordinates patching through the security agents.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "3DDesigner",
+     "role": "L2 worker with multiple replicas that generates the 3D house/society mesh and uploads the exported model.",
+     "tools_text": "trimesh, gRPC, MinIO, Three.js/Blender glTF exchange",
+     "tools": [
+      "trimesh",
+      "gRPC",
+      "MinIO",
+      "Three.js/Blender glTF exchange"
+     ]
+    },
+    {
+     "name": "LayoutGenerator",
+     "role": "L2 worker that generates building and society layouts.",
+     "tools_text": "trimesh, cadquery, Blender glTF exchange",
+     "tools": [
+      "trimesh",
+      "cadquery",
+      "Blender glTF exchange"
+     ]
+    },
+    {
+     "name": "EngineeringValidator",
+     "role": "L2 worker that validates 3D designs against engineering requirements.",
+     "tools_text": "trimesh, cadquery",
+     "tools": [
+      "trimesh",
+      "cadquery"
+     ]
+    },
+    {
+     "name": "RenderOptimiser",
+     "role": "L2 worker that optimises rendering; render shards are distributed among 8 render agents over the DHT mesh.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "StressAnalyzer",
+     "role": "L2 worker performing structural stress analysis.",
+     "tools_text": "OpenSeesPy, FEA microservice",
+     "tools": [
+      "OpenSeesPy",
+      "FEA microservice"
+     ]
+    },
+    {
+     "name": "MaterialOptimizer",
+     "role": "L2 worker optimising structural materials.",
+     "tools_text": "OpenSeesPy, FEA microservice",
+     "tools": [
+      "OpenSeesPy",
+      "FEA microservice"
+     ]
+    },
+    {
+     "name": "LeadGen Agent",
+     "role": "Marketing domain worker for lead generation and lead scoring.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Payment Rail",
+     "role": "Finance domain worker handling digital payments.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "AnomalyDetect",
+     "role": "Security domain worker detecting anomalies.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "VulnerabilityScanner",
+     "role": "Finds open ports inside the society network diagram and publishes security.gap events to the SecuritySupervisor.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "PatchRecommenderAgent",
+     "role": "Generates a fix for a reported security gap, such as an iptables rule.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "AnsibleAgent",
+     "role": "Applies the approved patch to the affected containers.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "VerifierAgent",
+     "role": "Re-scans after patching to close the security remediation loop.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Self-Healing Agents (L3)",
+     "role": "Side-car monitors that detect stalled tasks and reassign them to a replica worker, and verify security gaps to trigger the patching pipeline.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hybrid centralised/decentralised hierarchical multi-agent architecture: L0 centralised orchestrator (global state, task routing, inter-agent consensus, real-time SLA) -> 7 L1 domain supervisors (Design, Engineering, Marketing, Finance, Security, Content, Operations) -> L2 specialised worker agents that form a DHT-based mesh per domain -> L3 self-healing side-car monitors. Agents are Docker microservices communicating via NATS/JetStream message bus with gRPC endpoints for synchronous queries; Redis for ephemeral state and PostgreSQL for permanent logs/audit. Named stack: NestJS orchestrator with NATS client, FastAPI/gRPC Python workers, Express + Apollo GraphQL API gateway with WebSocket, React + TypeScript + Three.js frontend with Zustand and gRPC-web via Envoy, trimesh and cadquery, Blender glTF exchange, OpenSeesPy FEA microservice, MinIO object storage, Docker Compose and Kubernetes.",
+   "governance": [
+    "The centralised Orchestrator must approve critical changes before they are applied, such as patches from PatchRecommenderAgent.",
+    "Each agent acts only through its assigned domain supervisor subject and publishes results back to that supervisor.",
+    "PostgreSQL holds permanent logs and audit records alongside the Redis ephemeral state cluster.",
+    "L3 self-healing side-car monitors detect stalled tasks and reassign them to replica workers.",
+    "VerifierAgent re-scans after AnsibleAgent applies a patch to close the remediation loop.",
+    "Each agent runs as an isolated containerised microservice (Docker) with a lightweight control plane."
+   ],
+   "sources": [
+    {
+     "conversation": "Multi Agent System For Digital Housing Enterpris",
+     "date": "2026-05-06"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "dockerized-rag-records-agent",
+   "name": "Dockerized RAG Records Agent",
+   "summary": "A Docker-packaged records retrieval system that ingests messy public PDFs with a Camelot/pandas Python pipeline, loads the cleaned tables into a local SQLite database, and exposes an autonomous RAG chatbot agent through a Flask API. The agent follows the agentic-RAG 'LLM as function caller' pattern, exposing a single sql_query tool (llama_index FunctionAgent/FunctionTool) so user questions are mapped to SQL over the records database, with the article claiming retrieval time drops from 10-15 minutes to under a minute.",
+   "category": "research",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "RAG chatbot agent",
+     "role": "Autonomous agent that turns natural-language user questions into SQL queries against the SQLite records database and returns results through the /query endpoint.",
+     "tools_text": "sql_query (llama_index FunctionTool wrapping query_database); LLM API",
+     "tools": [
+      "sql_query (llama_index FunctionTool wrapping query_database)",
+      "LLM API"
+     ]
+    },
+    {
+     "name": "enterprise records query assistant",
+     "role": "System-prompt persona that instructs the LLM to convert user questions into SQL queries over the record tables.",
+     "tools_text": "sql_query (llama_index FunctionTool wrapping query_database)",
+     "tools": [
+      "sql_query (llama_index FunctionTool wrapping query_database)"
+     ]
+    }
+   ],
+   "architecture": "Agentic RAG with LLM-as-function-caller: llama_index FunctionAgent + FunctionTool over a Flask REST API and SQLite, Python PDF ingestion via camelot-py and pandas, packaged with Docker/docker-compose.",
+   "governance": [
+    "Read-only SQL enforcement: only SELECT statements are allowed, and INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE/REPLACE/ATTACH/DETACH keywords are rejected at the code layer rather than left to the LLM's judgment.",
+    "Row cap of 500 (max_rows) on returned rows to prevent memory blowup from generated queries.",
+    "SQL execution happens in the Python layer, so the LLM never generates directly executable SQL.",
+    "SQL syntax validation and result sanity checks are added inside the query_database tool to catch hallucinated SQL.",
+    "Deterministic code-layer routing of tool invocation, judging intent at the code layer and forcing the matching tool instead of relying on the LLM to decide."
+   ],
+   "sources": [
+    {
+     "conversation": "Pdf To Rag Docker",
+     "date": "2026-09-22"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "fde-reflex-arc-infrastructure",
+   "name": "FDE Reflex Arc Infrastructure",
+   "summary": "A hub-and-spoke Forward Deployment Engineering blueprint (repo 'fde-reflex-arc') in which edge 'Spokes' keep running without the central Hub by reconciling locally cached artifacts and enforcing policy on-site. A ReflexAgent samples host telemetry, evaluates invariants, and either autofixes locally or escalates events to a Hub FastAPI ingester backed by NATS and Redis, where a correlator turns repeated field violations into feedback for the golden-path registry.",
+   "category": "infrastructure",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "ReflexAgent",
+     "role": "Edge-side agent on each Spoke that samples host state (CPU, memory, disk, config hash, heartbeat), evaluates it against invariants, detects resource pressure and config drift, and decides whether to autofix locally or escalate to the Hub.",
+     "tools_text": "psutil, httpx, NATS Python client (nats.aio), hashlib, invariants.yaml, Rego policy policies/remediation.rego",
+     "tools": [
+      "psutil",
+      "httpx",
+      "NATS Python client (nats.aio)",
+      "hashlib",
+      "invariants.yaml",
+      "Rego policy policies/remediation.rego"
+     ]
+    },
+    {
+     "name": "Hub Controller",
+     "role": "Central FastAPI service that ingests Spoke events at POST /events, records them in Redis, dispatches remote remediation actions to a Spoke's /remote-action endpoint on escalation, and triggers correlation on successful autofixes.",
+     "tools_text": "FastAPI, Pydantic, Redis, httpx, JSON",
+     "tools": [
+      "FastAPI",
+      "Pydantic",
+      "Redis",
+      "httpx",
+      "JSON"
+     ]
+    },
+    {
+     "name": "Correlator",
+     "role": "Hub component that counts the same violation type across site event lists in the last five minutes and feeds the result into feedback compilation when a repeated pattern crosses threshold.",
+     "tools_text": "Redis",
+     "tools": [
+      "Redis"
+     ]
+    },
+    {
+     "name": "Field engineers",
+     "role": "Embedded FDE engineers who jointly assess with platform engineers whether a field signal indicates a genuine platform gap or a site-specific edge case.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Platform engineers",
+     "role": "Core platform team that pairs with embedded field engineers to interpret field signals and evolve the golden-path registry.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hub-and-spoke edge architecture where spokes are runtime-independent of the hub, using pull-based GitOps reconciliation, local artifact caching and local policy enforcement; implemented with Python (asyncio), FastAPI + Pydantic, NATS JetStream, Redis, httpx, psutil, Docker Compose, Telegraf/Prometheus, Fluent Bit, and Rego (OPA) policy-as-code.",
+   "governance": [
+    "Spokes must not depend on the Hub for runtime operation; the Hub governs and evolves but does not execute, so sites degrade gracefully instead of failing if it goes dark.",
+    "Every Spoke runs a pull-based GitOps reconciliation agent that fetches desired state on its own schedule.",
+    "Policy-as-code checks, static analysis, and vulnerability scanning gate every artifact before it enters the distribution channel.",
+    "Container images are signed and every artifact carries provenance metadata (source commit, build timestamp, dependency manifest).",
+    "Security policies, admission controls, and network segmentation rules are enforced locally at each Spoke rather than centrally.",
+    "Each Spoke keeps a local artifact cache and does not fetch images at runtime.",
+    "Remediation rules live as Rego policy files (policies/remediation.rego) alongside declarative invariants.yaml, with autofix gated on a local query.",
+    "Hub event storage is bounded per site via Redis ltrim to the newest 1,000 events, and logs are retained 30 days searchable / 1 year cold for audit and compliance."
+   ],
+   "sources": [
+    {
+     "conversation": "Fde Infrastructure Blueprint",
+     "date": "2026-09-22"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "financial-system-stack-agi",
+   "name": "Financial System Stack AGI",
+   "summary": "A blueprint for a layered, polyglot 'superintelligence' stack aimed at an integrated financial system, spanning hardware substrate through interface with a five-tier safety/governance ladder (G1 formal core to G5 meta-governance). The design pairs neural and symbolic reasoning behind a Rust policy gate, with formal TLA+/Lean specs, runtime enforcement, and an Elixir supervision tree over neural, symbolic, and memory workers.",
+   "category": "orchestration",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "NeuralWorker",
+     "role": "Supervised Elixir child process that runs neural inference for the reasoner.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SymbolicWorker",
+     "role": "Supervised Elixir child process that runs symbolic queries for the reasoner.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "MemoryWorker",
+     "role": "Supervised Elixir child process that owns memory/retrieval work for the reasoner.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Red-team kernel",
+     "role": "G4 self-evaluation component that tests whether the system is still safe.",
+     "tools_text": "drift detection, invariant probes",
+     "tools": [
+      "drift detection",
+      "invariant probes"
+     ]
+    },
+    {
+     "name": "Rust policy engine",
+     "role": "L6 safety/governance gate that decides Allow, Escalate, Quarantine or Deny before output is returned.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Layered L0-L7 architecture (substrate, kernels, inference runtime, learning, memory, reasoning, orchestration/agent bus, safety, interface) with interop via gRPC/Protobuf, Apache Arrow/Flight, C ABI/FFI and WebAssembly; Go gRPC service merging neural + symbolic engines, Elixir Supervisor supervision tree, Rust policy-engine verdict types, and a TLA+ Safety module plus Lean lemmas for the G1-G5 governance ladder.",
+   "governance": [
+    "G1 formal core proves claims with TLA+ specs, Lean lemmas, and refinement mapping.",
+    "TLA+ Safety invariant restricts actions to AllowedActions, keeps energy under Budget, and forbids unauthorized data flow.",
+    "G2 guardrails shape input, reasoning, output, memory, tool, and resource behavior.",
+    "G3 protocol execution enforces rather than advises, using runtime monitors, an action interceptor, and rollback.",
+    "G4 self-evaluation runs a red-team kernel, drift detection, and invariant probes.",
+    "G5 meta-governance tracks rule provenance, detects rule conflicts, and diffs rules.",
+    "A Rust policy gate rejects non-compliant merged answers with PermissionDenied before they reach the caller.",
+    "Verdicts carry policy_ids, auditable reasons, evidence pointers, and a TTL so approvals expire when context changes.",
+    "The verdict decision set includes Escalate(HumanRole), Quarantine, and Deny, giving a human escalation path.",
+    "Untrusted plugins run sandboxed in WebAssembly regardless of source language.",
+    "Security controls include mTLS, OAuth2, RBAC, KMS, encryption at rest and in transit, and secrets rotation.",
+    "Compliance scope covers KYC/AML, sanctions screening, PCI DSS, SOC 2, ISO 27001, GDPR, and local regulators.",
+    "Accounting and data integrity rely on an event store, ACID transactions, migrations, and an audit trail."
+   ],
+   "sources": [
+    {
+     "conversation": "Financial System Stack",
+     "date": "2026-09-15"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "hub-of-agents-data-integrity-layer",
+   "name": "Hub of Agents Data Integrity Layer",
+   "summary": "A C-language hub architecture in which a central Hub of Agents coordinates Swarm Hubs (libcurl web crawlers that scan webpages and extract repository references) and Particular Hubs (per-repository-type handlers such as Git, SQL and JSON) through a shared Charter interface of pull/validate/fix/push. Discovered repository data is discovered, delegated, pulled, validated (CRC32, schema, required fields), repaired if corrupt, and pushed into a central SQLite database of approved repositories, packaged for distribution as the 'hub-drop-kit'.",
+   "category": "orchestration",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "Hub of Agents",
+     "role": "Root coordinator that manages registration, scheduling, and conflict resolution among child hubs, and matches repository URLs to registered Particular Hubs.",
+     "tools_text": "scheduler, registry, logger; pthreads mutex (db_lock) around the central database",
+     "tools": [
+      "scheduler",
+      "registry",
+      "logger",
+      "pthreads mutex (db_lock) around the central database"
+     ]
+    },
+    {
+     "name": "Swarm Hub",
+     "role": "Distributed hub that parallel-scans webpages, pulls page content, extracts repository references, and delegates them to Particular Hubs.",
+     "tools_text": "libcurl (curl_easy_perform) HTTP GET web crawler; CRC32 checksum computation; optional validate/fix/retry of fetched HTML",
+     "tools": [
+      "libcurl (curl_easy_perform) HTTP GET web crawler",
+      "CRC32 checksum computation",
+      "optional validate/fix/retry of fetched HTML"
+     ]
+    },
+    {
+     "name": "Particular Hub",
+     "role": "Single-threaded hub responsible for one specific repository type, retrieving and fixing that repository's raw data and metadata.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Git Hub",
+     "role": "Particular Hub for Git repositories, integrating libgit2 to repair data such as missing commits.",
+     "tools_text": "libgit2",
+     "tools": [
+      "libgit2"
+     ]
+    },
+    {
+     "name": "SQL Hub",
+     "role": "Particular Hub that fixes SQLite dumps for SQL-type repositories.",
+     "tools_text": "SQLite (sqlite3)",
+     "tools": [
+      "SQLite (sqlite3)"
+     ]
+    },
+    {
+     "name": "JSON Hub",
+     "role": "Particular Hub that validates and fixes JSON schemas.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hub-of-Agents charter pattern: a Hub struct exposing a uniform pull/validate/fix/push function table implemented per hub type, with a root registry/scheduler coordinating swarm and particular hubs. Named libraries and build tooling: C, GCC/Makefile, pthreads, libcurl, libgit2, SQLite (sqlite3), zlib/CRC32, libxml2 or regex for parsing (mentioned as options).",
+   "governance": [
+    "Data must pass Charter validation (CRC32 checksum, schema, required fields) before it is pushed to storage.",
+    "Corrupt payloads are repaired through the fix stage (refetch, fill defaults, retry) prior to persistence.",
+    "Only repositories marked approved are stored in the central approved-repositories SQLite database.",
+    "A pthread mutex (db_lock) serializes access to the central database.",
+    "Every hub is constrained to the uniform pull/validate/fix/push Charter interface."
+   ],
+   "sources": [
+    {
+     "conversation": "Hub Of Agents Synthetic Feature In C",
+     "date": "2026-05-31"
+    }
+   ],
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/examples/hub_of_agents.py"
+  },
+  {
+   "slug": "multi-agent-financial-trading-system",
+   "name": "Multi-Agent Financial Trading System",
+   "summary": "A containerized, decentralized multi-agent mesh (project 'ultra_agents') in which four competing market-specialist agents ingest simulated real-time feeds for stocks, crypto, NFTs, and betting, filter spam ticks, elect local leaders by performance, and trade against a simulated balance while continuously retraining and self-correcting. A message bus plus registry connects the agents, and a FastAPI dashboard exposes monitoring. The user also asked for a GitHub-ready repo, a ZIP, and a sellable Gumroad product.",
+   "category": "trading",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "StockAgent",
+     "role": "Specialist agent for the stock market; predicts prices, trades, self-improves, and can be elected local leader among peers.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "CryptoAgent",
+     "role": "Specialist agent for the crypto market; predicts prices, trades, self-improves, and can be elected local leader among peers.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "NFTAgent",
+     "role": "Specialist agent for NFT floor pricing; predicts, trades, self-improves, and can be elected local leader among peers.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "BettingAgent",
+     "role": "Specialist agent for betting odds; predicts, trades, self-improves, and can be elected local leader among peers.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Decentralized agent mesh: a BaseAgent class with specialized per-market subclasses, an in-memory MessageBus and agent registry (replaceable by Redis/ZeroMQ), asyncio streaming, per-agent OnlinePredictor using Passive-Aggressive incremental learning, SlidingMetrics, FastAPI dashboard, and Docker/docker-compose deployment.",
+   "governance": [
+    "A spam controller sanitises incoming market data by removing outliers and invalid ticks before agents act on it.",
+    "Self-governance routine adjusts risk and position sizing when Sharpe ratio exceeds 0.5 and balance is above 1000.",
+    "Agents elect local leaders by peer performance, and elected leaders coordinate group strategies.",
+    "Self-awareness routine publishes each agent's balance, MAE, Sharpe ratio, and leader flag to the metrics topic for monitoring.",
+    "A monitoring and control layer exposes real-time metrics through a FastAPI dashboard.",
+    "Simulated capital is bounded by a configured initial balance of 10000 USD with a 0.001 commission."
+   ],
+   "sources": [
+    {
+     "conversation": "Multi Agent System For Financial Trading",
+     "date": "2026-05-07"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "nexus-personal-automation-system",
+   "name": "Nexus Personal Automation System",
+   "summary": "Nexus is a blueprint for a 'sovereign intelligence system' that acts as a supervised personal automation team rather than a passive trigger tool or chatbot. It is organized as a six-layer biological stack (cells, tissues, organs, organ systems, business processes, intelligence) under a declarative config directory (system.yaml, agents.yaml, flows.yaml, triggers.yaml, engine.yaml) plus per-user profile files (USER.md, VOICE.md, CONTACTS.md, SCHEDULING.md). Only one concrete agent is defined, an email_curator that reads the inbox, summarizes important mail and files newsletters, with explicit handoff rules to a human.",
+   "category": "personal",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "email_curator",
+     "role": "Email butler that scans the inbox, identifies important non-newsletter email, generates a one-line summary per important message, and files newsletters into a 'to-read' queue with a weekly digest.",
+     "tools_text": "gmail_read, summarizer",
+     "tools": [
+      "gmail_read",
+      "summarizer"
+     ]
+    }
+   ],
+   "architecture": "Six-layer cell/tissue/organ/organ-system/business-process/intelligence architecture with declarative YAML agent and flow configuration, Python cell modules (file_cell.py, json_cell.py, http_cell.py, webhook_cell.py, transform_cell.py, validate_cell.py, email_cell.py, push_cell.py), Dockerized HTTP organs with openapi.yaml, n8n workflow organs, and a templated system-prompt generator loaded from per-user markdown profiles.",
+   "governance": [
+    "The email_curator hands off to a human when confidence drops below 0.7 or a message contains both 'urgent' and 'financial'.",
+    "The agent is hard-restricted from sending email, deleting email, or accessing sensitive conversations.",
+    "All outputs are written first to a staging /outputs/ area and executed only after human confirmation.",
+    "Every task is classified into explicit states (dispatch, prep, yours, skip), including a 'Needs approval' state before execution.",
+    "Operations touching sensitive categories must be handed to a human when confidence falls below a configured threshold.",
+    "Every step is designed to be traceable and rollback-able for observability.",
+    "Agents can be individually enabled or disabled via the enabled switch in config/agents.yaml.",
+    "Per-user hard rules and forbidden actions are declared in users/[name]/USER.md and injected into the system prompt."
+   ],
+   "sources": [
+    {
+     "conversation": "Nexus Automation Blueprint",
+     "date": "2026-08-10"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "nexus-play-entertainment-graph",
+   "name": "Nexus Play Entertainment Graph",
+   "summary": "Blueprint for a single entertainment app in which puzzles, mini-games, virtual rooms and live agents are chained end-to-end through a shared Node/Edge activity graph. The differentiator is a developer-facing Agent Runtime (WASM agents plugged in via OpenClaw) with revenue share, leverage tokens and trademark co-branding, backed by a Rust realtime gateway, Go orchestrator, ClickHouse event stream and nightly ML reweighting of the graph.",
+   "category": "content",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Orchestrator",
+     "role": "Bridges the session graph: matches users to activities, walks the Node/Edge graph, validates signed client results, advances edges, and picks the lowest-carbon region per session.",
+     "tools_text": "electricityMap API",
+     "tools": [
+      "electricityMap API"
+     ]
+    },
+    {
+     "name": "Agent Runtime",
+     "role": "Rust service that hosts third-party agent modules as sandboxed WASM (Wasmtime/WASI) with fuel-metered execution and returns signed WASM to clients.",
+     "tools_text": "Wasmtime/WASI runtime",
+     "tools": [
+      "Wasmtime/WASI runtime"
+     ]
+    },
+    {
+     "name": "OpenClaw Agent",
+     "role": "Developer-supplied WASM agent hosted inside a virtual room that observes room events via the event bus and triggers reward edges that unlock new puzzles.",
+     "tools_text": "agent scopes: read_graph, emit_reward, unlock_node, send_room_message, trigger_agent",
+     "tools": [
+      "agent scopes: read_graph",
+      "emit_reward",
+      "unlock_node",
+      "send_room_message",
+      "trigger_agent"
+     ]
+    },
+    {
+     "name": "ML Service",
+     "role": "Python FastAPI + PyTorch service that retrains the ranking model from ClickHouse event data and reweights the activity graph nightly.",
+     "tools_text": "FastAPI, PyTorch, ClickHouse",
+     "tools": [
+      "FastAPI",
+      "PyTorch",
+      "ClickHouse"
+     ]
+    }
+   ],
+   "architecture": "Node/Edge activity-graph orchestration with a WASM-sandboxed agent runtime; TypeScript (React Native, SvelteKit) clients, Rust Tokio/Axum realtime gateway, Go orchestrator, NestJS core API, Wasmtime/WASI agents, WebRTC mesh/SFU rooms, NATS/Kafka event bus, ClickHouse analytics, Python FastAPI/PyTorch ML, Pulumi + Helm infrastructure.",
+   "governance": [
+    "Agents run only as sandboxed WASM modules in Wasmtime with fuel-metered execution, so they cannot spin idle VMs.",
+    "Each AgentNode declares explicit scopes (read_graph, emit_reward, unlock_node, send_room_message, trigger_agent) enforced as least privilege.",
+    "The orchestrator validates client-emitted signed results before advancing the graph and hands clients signed WASM plus room tokens.",
+    "JWT authentication and rate limiting sit at the edge/API gateway, and the realtime gateway issues room tokens for session access.",
+    "All activity events are routed to ClickHouse, forming an auditable event log used for nightly retraining and graph reweighting.",
+    "Agent-triggered purchases are split 70/30 for developers and tracked on-chain or in a ledger.",
+    "Scheduling policy selects the lowest-carbon region per session via the electricityMap API.",
+    "A Certified Agent collective mark program gates developer co-branding under the 'Nexus Play Certified: <AgentName>' sub-mark."
+   ],
+   "sources": [
+    {
+     "conversation": "Entertainment App Blueprint",
+     "date": "2026-09-19"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "number-of-running-agents",
+   "name": "Number of Running Agents",
+   "summary": "A conversational digest, not a built system: the user asks how many AI agents are running now and why economic, security, and accuracy gaps block something 'incredible'. The reply cites the Universal Agent Registry count of 104,504 agents across 15 registries (March 2026), 3M+ Hugging Face models, and notes DeepSeek has released no autonomous agent fleet, only open-source experiments like the 'DeepSeek Code' terminal agent and LLMs usable as agent 'brains'. It then surveys barriers: $100M-$1B+ training costs and 10-100x agent-loop inference cost vs chat, prompt injection and tool hijacking risks, planning failures beyond ~5-10 steps, invented API calls, weak state tracking, and 70-90% real-world task accuracy against a 99.9% bar.",
+   "category": "research",
+   "maturity": "concept",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "DeepSeek Code",
+     "role": "Open-source terminal coding agent that developers can run themselves",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "No architecture implemented; narrative survey only. Referenced components: DeepSeek LLMs (e.g. upcoming V4) as agent 'brains', the 'DeepSeek Code' open-source terminal agent, and Alibaba Cloud AI Gateway as a model access platform.",
+   "governance": [],
+   "sources": [
+    {
+     "conversation": "Number Of Running Agents",
+     "date": "2026-06-09"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "omni-agent-harness",
+   "name": "Omni Agent Harness",
+   "summary": "A single-file Python agent built around a fixed nine-stage harness (perceive, recall, plan, govern, act, verify, benchmark, learn, respond), with four-tier SQLite-backed memory (working, episodic, semantic, procedural), a Governor policy gate that risk-classifies, approves and audits every tool call, self-benchmarking plus lesson/procedure self-evolution, and an optional OpenAI-compatible LLM with a fully offline deterministic fallback. The archive also carries prompts for auditing the system, writing a structure/capability article, consolidating the build into a GitHub-ready repository, and generating a copyable master prompt and dashboard engine.",
+   "category": "orchestration",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "OMNI-AGENT",
+     "role": "Self-contained, memory-native, self-governing task and chat agent that runs the harness loop and executes work against the computer and terminal",
+     "tools_text": "shell command execution; file read and write; network access via urllib; SQLite memory store",
+     "tools": [
+      "shell command execution",
+      "file read and write",
+      "network access via urllib",
+      "SQLite memory store"
+     ]
+    }
+   ],
+   "architecture": "Single-file Python 'harness' pipeline (perceive \u2192 recall \u2192 plan \u2192 govern \u2192 act \u2192 verify \u2192 benchmark \u2192 learn \u2192 respond) with a SQLite four-tier memory store, a Governor policy gate (risk ceiling, path containment, shell denylist, approval, audit), and an optional OpenAI-compatible LLM planner/judge with deterministic offline core; Python standard library only (sqlite3, subprocess, urllib, dataclasses, threading).",
+   "governance": [
+    "Every tool call passes a Governor policy gate that classifies risk and can require approval before execution.",
+    "An audit table records each tool invocation with risk, allow/deny decision, reason and clipped arguments.",
+    "Path containment confines operations to the workspace and denies access outside it unless explicitly permitted.",
+    "Capability switches independently disable write, shell and network access.",
+    "A shell denylist blocks destructive patterns such as rm -rf /, mkfs, dd to devices, fork bombs, shutdown, reboot and format.",
+    "Hard limits cap shell runtime (30s), output size (20,000 chars), steps per command (12) and the maximum allowed risk level.",
+    "A verify stage checks postconditions with regex plus an optional LLM judge before results are accepted or output.",
+    "Denials are rate-limited and retained in a bounded denial queue, and failures become bounded lessons and policy tuning."
+   ],
+   "sources": [
+    {
+     "conversation": "Omni Agent Harness",
+     "date": "2026-09-24"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "personal-memory-exocortex-protocol",
+   "name": "Personal Memory Exocortex Protocol",
+   "summary": "A design for using an LLM as the processor over personal memory, reframing memory as a state vector (probability distribution) rather than a history database, plus a follow-on 5-agent swarm that runs the same model against real-time real estate data. Memory logs are chunked into week-sized slices, embedded, and folded into a weighted 'state vector' with 0.95-per-week time decay; the LLM is then used for anomaly detection against stated principles, synthetic counterfactual generation, bias calibration, trajectory prediction, error correction, and compression. The swarm variant pipes feeds through Ingestor, State Encoder, Anomaly, Simulation, and Executor agents on a T+0 to T+16 minute cadence.",
+   "category": "personal",
+   "maturity": "concept",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Ingestor",
+     "role": "Data acquisition and normalization agent; deduplicates, timestamps, and flags data quality with confidence scores, with no interpretation.",
+     "tools_text": "Zillow API, county record changes, Google Maps traffic, local news RSS, Reddit neighborhood threads, interest rate futures (10+ real-time feeds; stated as inputs)",
+     "tools": [
+      "Zillow API",
+      "county record changes",
+      "Google Maps traffic",
+      "local news RSS",
+      "Reddit neighborhood threads",
+      "interest rate futures (10+ real-time feeds; stated as inputs)"
+     ]
+    },
+    {
+     "name": "State Encoder",
+     "role": "Updates the memory state vector (MSV) and logs a surprise score per event.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Anomaly agents",
+     "role": "Scan the MSV to produce filtered opportunity candidates and detect deviations from stated principles.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Simulation agents",
+     "role": "Run 10k trajectories on the top 3 candidates / generate synthetic counterfactuals and trajectory divergences.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Executor",
+     "role": "Checks whether an opportunity exceeds the confidence threshold (85%) and risk budget, then sends the prioritized alert with a pre-filled action package.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Exocortex Protocol: LLM-as-processor over a Memory State Vector (MSV); embedding-based weekly chunking with time-decay weighting; described multi-agent ingestion-to-execution pipeline (Ingestor -> State Encoder -> Anomaly agents -> Simulation agents -> Executor). No named libraries or actual code/config in the file.",
+   "governance": [
+    "The Executor only acts on opportunities that exceed an 85% confidence threshold.",
+    "The Executor also checks opportunities against a risk budget before alerting.",
+    "A human reviews the pipeline output once daily, with auto-execute only if the user explicitly enables it.",
+    "Alerts are sent as a prioritized message with a pre-filled action package rather than executed silently.",
+    "Raw memory text is discarded after 90 days unless tagged #permanent, a data-retention rule.",
+    "Ingestor output carries data-quality flags and confidence scores so downstream agents can filter."
+   ],
+   "sources": [
+    {
+     "conversation": "Personal Memory Usage Model With Llm",
+     "date": "2026-06-01"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "phone-orchestra-under-laptop-command",
+   "name": "Phone Orchestra Under Laptop Command",
+   "summary": "Design for turning ten 4GB/64GB Oppo phones and a laptop into a coordinated AI compute team for a paralyzed, voice-only user. The laptop acts as command center running a small local LLM (phi3:mini via Ollama/LM Studio) as the orchestrator that decomposes spoken goals into JSON subtasks and dispatches them over Celery/Redis queues to phones registered as workers, controlled through Termux, SSH, and ADB; results are synthesized and spoken back through speech_recognition, pyttsx3, and Whisper. Later prompts escalate the vision to a single 'boss' holding AI, a 59-agent orchestra on one phone, a 'neural network integrated device', and randomness drawn from simulated radioactivity; those later layers remain narrative, while the laptop/phone orchestration layer ships concrete Python and bash.",
+   "category": "orchestration",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "boss",
+     "role": "Single holding AI the owner deals with entirely by voice: listens for a command, has the LLM decompose it into per-phone JSON tasks, dispatches them, and condenses raw results into a one-sentence spoken answer.",
+     "tools_text": "Ollama (phi3:mini), Celery, Redis, speech_recognition, pyttsx3, Whisper tiny",
+     "tools": [
+      "Ollama (phi3:mini)",
+      "Celery",
+      "Redis",
+      "speech_recognition",
+      "pyttsx3",
+      "Whisper tiny"
+     ]
+    },
+    {
+     "name": "orchestrator",
+     "role": "Laptop-resident 'general intelligence' brain that understands natural-language commands, breaks high-level goals into parallel subtasks, assigns them to phones by load/battery/role, and collects and synthesizes the results.",
+     "tools_text": "Ollama or LM Studio (Phi-3-mini, TinyLlama, Qwen-1.8B), llama.cpp, Celery, Redis, adb",
+     "tools": [
+      "Ollama or LM Studio (Phi-3-mini, TinyLlama, Qwen-1.8B)",
+      "llama.cpp",
+      "Celery",
+      "Redis",
+      "adb"
+     ]
+    },
+    {
+     "name": "phone_1 to phone_10",
+     "role": "Celery worker nodes on the ten phones that execute the assigned action types (scrape, ocr, inference, compute, file_operation) with the parameters the orchestrator passes.",
+     "tools_text": "Termux, openssh, adb, llama.cpp",
+     "tools": [
+      "Termux",
+      "openssh",
+      "adb",
+      "llama.cpp"
+     ]
+    }
+   ],
+   "architecture": "Laptop-as-command-center / phone-as-worker-node orchestration: a local small LLM orchestrator (Phi-3-mini via Ollama, TinyLlama/Qwen-1.8B via LM Studio, llama.cpp grammar-constrained sampling) plans tasks, a Celery + Redis broker/queue distributes them to Termux phone workers reached over openssh and adb, and voice I/O runs on speech_recognition, pyttsx3, and Whisper tiny.",
+   "governance": [
+    "Every command and code entry point funnels through the single 'boss' holding AI, because the owner has only voice to deal with the orchestra.",
+    "The planner prompt forces strict JSON-only output ('You output only JSON. No extra text.'), and a parse failure triggers a spoken 'Plan parsing failed. Please rephrase.' instead of executing.",
+    "llama.cpp grammar-based sampling is used to reliably constrain the model to valid JSON commands.",
+    "Dispatch is a simple round-robin that is intended to be replaced by a battery-, load-, and role-aware scheduler trained on phone performance logs.",
+    "A supervising intelligence is specified to rectify errors in real time so the orchestra emits better output."
+   ],
+   "sources": [
+    {
+     "conversation": "Digital Team Of Phones Under Laptop Command",
+     "date": "2026-05-03"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "project-nexus",
+   "name": "Project Nexus",
+   "summary": "Agentic B2B construction-scheduling product ('The Critical Path Agent') that ingests Primavera P6/MS Project schedules, monitors subcontractor progress, weather and material-delivery data, runs daily Monte Carlo simulations to forecast critical-path slippage, and proposes trade-swap/recovery plans that a project manager approves before the master schedule is updated.",
+   "category": "other",
+   "maturity": "concept",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Ingestion Agent",
+     "role": "Parses P6/MS Project XML files and cleans unstructured data into a normalized digital twin of the project.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Observation Agent",
+     "role": "Reads daily progress reports, weather data and material delivery tracking to observe actual site progress.",
+     "tools_text": "Procore, Fieldwire, weather APIs, material delivery tracking",
+     "tools": [
+      "Procore",
+      "Fieldwire",
+      "weather APIs",
+      "material delivery tracking"
+     ]
+    },
+    {
+     "name": "Risk Agent",
+     "role": "Runs daily Monte Carlo simulations on the critical path and outputs a Schedule Confidence Index.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Action Agent",
+     "role": "Generates recovery plans and trade-swap sequencing, then updates the master schedule and communicates changes after PM approval.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Supervisor",
+     "role": "Dispatches tasks to the specialized Reader, Planner and Actor agents.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Reader",
+     "role": "Specialized agent that the Supervisor dispatches to perform reading tasks; no further role detail stated.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Planner",
+     "role": "Specialized agent that the Supervisor dispatches to perform planning tasks; no further role detail stated.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Actor",
+     "role": "Specialized agent that the Supervisor dispatches to perform acting/execution tasks; no further role detail stated.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "LangGraph stateful human-in-the-loop multi-agent orchestration with a Supervisor agent dispatching specialized Reader, Planner and Actor agents; Python/FastAPI microservices backend, React/Next.js approval-flow frontend, Neo4j graph/vector database for the project schedule graph.",
+   "governance": [
+    "Human-in-the-loop approval gate: the PM receives a proposed plan daily and must approve or override before the master schedule is changed.",
+    "Audit logs are kept for every agent decision, for use in legal disputes.",
+    "OAuth2 authentication with MFA via Okta/Auth0.",
+    "Role-Based Access Control bounded by persona (PM, PE, Superintendent).",
+    "Encryption of data at rest and in transit.",
+    "System is scoped as GDPR/SOC2 compliant for the proprietary performance-data moat.",
+    "Decisions are validated by an A/B Simulator that back-tests agent suggestions against historical project data."
+   ],
+   "sources": [
+    {
+     "conversation": "Vertical Ai Agent Blueprint",
+     "date": "2026-08-02"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "real-time-agent-source-allocation-pipeline",
+   "name": "Real-Time Agent Source Allocation Pipeline",
+   "summary": "A GitLab CI to container registry to Kubernetes pipeline that builds, tests and rolling-deploys fleets of autonomous web agents (scrapers, API bots, data processors, inference workers). A custom Allocation Controller backed by a Kubernetes Source CRD hands out time-boxed leases on shared sources (S3 buckets, Redis shards, API rate slots) at agent startup and on renewal, so agents never hardcode endpoints and failed or overloaded sources can be rebalanced in real time; an HPA scales agent pods.",
+   "category": "infrastructure",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "Allocation Controller",
+     "role": "Central service/operator that watches agent requests, selects a source from the shared pool (least-loaded, priority, or round-robin), issues a 60-second lease, stores the assignee and expiry, reclaims or reassigns sources when an agent dies or a source fails, and exposes /allocate, /renew and /resync endpoints.",
+     "tools_text": "Go controller (allocate/renew methods, mutex-guarded source store), Kubernetes Source CRD, HTTP endpoints /allocate, /renew, /resync",
+     "tools": [
+      "Go controller (allocate/renew methods, mutex-guarded source store)",
+      "Kubernetes Source CRD",
+      "HTTP endpoints /allocate",
+      "/renew",
+      "/resync"
+     ]
+    },
+    {
+     "name": "Web scrapers",
+     "role": "Autonomous agents named as an example workload that consume an allocated source from the controller.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "API bots",
+     "role": "Autonomous agents named as an example workload that call an allocated source endpoint.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Data processors",
+     "role": "Autonomous agents named as an example workload that process data from an allocated source.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "AI inference workers",
+     "role": "Autonomous agents named as an example workload that draw compute/source allocations from the controller.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "CI/CD pipeline (GitLab CI stages test/build/deploy/realtime-sync) onto Kubernetes with a custom allocation controller implemented as a Kubernetes custom resource (Source CRD) plus controller reconciliation, lease-based allocation over a shared source pool, and HorizontalPodAutoscaler autoscaling; named libraries/tools: GitLab CI, Docker and docker:dind, bitnami/kubectl, HorizontalPodAutoscaler (autoscaling/v2), Python requests, Go controller with mutex-guarded store.",
+   "governance": [
+    "Sources are handed out as 60-second leases that agents must periodically renew via /renew, so a dead agent's source expires and can be reassigned.",
+    "The controller's renew check rejects any caller that is not the recorded owner (\"not owner\" error), preventing an agent from taking over another agent's source.",
+    "Allocation is bounded by per-source capacity declared in the Source CRD (e.g. 100 requests per second), and operators can lower capacity to stop new assignments.",
+    "The controller runs health checks on sources and marks failed sources unavailable before assigning them.",
+    "Agents do not hardcode sources or credentials; endpoints and headers are obtained dynamically from the controller at startup.",
+    "Source allocation policies live in Git and are applied by the deploy stage via kubectl apply -f k8s/sources/, giving a versioned, reviewable policy path.",
+    "The CI test stage runs unit tests plus lint and security checks on agent code before build.",
+    "The deploy stage waits on kubectl rollout status for the agents deployment, gating a completed pipeline on a healthy rollout."
+   ],
+   "sources": [
+    {
+     "conversation": "Ci Cd Pipeline For Real Time Source Allocation",
+     "date": "2026-06-09"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "reddit-remote-skills",
+   "name": "Reddit Remote Skills",
+   "summary": "A prompt-driven skill factory that mines Reddit remote job listings (AI agent, backend/fullstack, machine learning, database/network roles) and packages each one as a copyable skill.md file containing complete context, description, suggestions, instructions, prompt, and expected output. A Reddit MCP server performs the browsing and posting via human-like accessibility-tree automation so the resulting skills are directly usable by AI agents for job search, screening, and outreach.",
+   "category": "content",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Machine Learning Engineer",
+     "role": "Builds auction, bidding, and budgeting systems for Reddit Ads, including CPC, CPA, and ROAS-based bid models with smooth budget pacing across accounts, campaigns, segments, surfaces, and time zones.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Model Context Protocol (MCP) server for Reddit reached through natural-language prompts, with accessibility-tree selectors (roles, labels, context) preferred over static DOM IDs; deliverables are portable skill.md prompt/instruction modules, and code blocks show 'navigate:' search URLs for Reddit job queries.",
+   "governance": [
+    "Publishing requires explicit user approval: draft the post, show the user, then submit, because posting is an irreversible public action.",
+    "Public actions on Reddit are confirmation-gated.",
+    "Subreddit rules must be checked first, before publishing any content.",
+    "AI features must be designed for data isolation, permissioning, and auditability.",
+    "LLM and agent workflows require structured outputs, retries, cost controls, and tracing.",
+    "AI systems get reusable security primitives: guardrails, scanners, policy checks, and sandboxes.",
+    "Prompt injection, jailbreaks, tool misuse, and data leakage must be detected and prevented.",
+    "Deployments use progressive rollouts with automated rollbacks."
+   ],
+   "sources": [
+    {
+     "conversation": "Reddit Remote Skills",
+     "date": "2026-09-09"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "scalable-economy-ai-agent",
+   "name": "Scalable Economy AI Agent",
+   "summary": "A multi-tool Python AI agent that packages economy-scale business skills (hyper-personalized narrative translation, conversational data forensics over tabular data, and related Micro/Meso/Macro/Mega automations) behind OpenAI tool-calling, then exposes the same skills as MCP tools via a FastMCP server so a stdio MCP client agent can discover and route natural-language requests to them. Ships as runnable prototypes: scalable_ai_agent.py, mcp_server.py, and mcp_client.py, with ambitions toward a multi-tenant SaaS product and a GitHub-ready open-source release.",
+   "category": "developer-tools",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "MCPAgent",
+     "role": "Orchestrator client that connects to the MCP server over stdio, loads its tool schemas, converts them into OpenAI function definitions, and routes a user prompt to the correct tool.",
+     "tools_text": "OpenAI chat completions API, MCP ClientSession, MCP stdio_client, MCP tool inputSchema-to-function-schema conversion, asyncio",
+     "tools": [
+      "OpenAI chat completions API",
+      "MCP ClientSession",
+      "MCP stdio_client",
+      "MCP tool inputSchema-to-function-schema conversion",
+      "asyncio"
+     ]
+    },
+    {
+     "name": "DataForensicsEngine",
+     "role": "Conversational data-forensics engine holding a dataframe; it asks the model to write safe pandas code that answers a natural-language question and stores the result in an `answer` variable.",
+     "tools_text": "pandas, numpy, OpenAI chat completions (gpt-4o-mini)",
+     "tools": [
+      "pandas",
+      "numpy",
+      "OpenAI chat completions (gpt-4o-mini)"
+     ]
+    },
+    {
+     "name": "Master copywriter",
+     "role": "Persona used by skill_narrative_translation to rewrite text for a target audience in a requested tone while preserving all factual numbers and dates.",
+     "tools_text": "OpenAI chat completions (gpt-4o-mini)",
+     "tools": [
+      "OpenAI chat completions (gpt-4o-mini)"
+     ]
+    },
+    {
+     "name": "Pandas expert",
+     "role": "Persona that generates the pandas/numpy code answering a question about the dataframe's columns and aggregation rules.",
+     "tools_text": "pandas, numpy, OpenAI chat completions",
+     "tools": [
+      "pandas",
+      "numpy",
+      "OpenAI chat completions"
+     ]
+    }
+   ],
+   "architecture": "OpenAI function/tool-calling agent loop with skill functions registered as tools; Model Context Protocol (FastMCP) server exposing the same skills as MCP tools, consumed by an async stdio MCP ClientSession; Python stack using openai, pandas, numpy, scipy (cdist), scikit-learn (IsolationForest), and python-dotenv for configuration.",
+   "governance": [
+    "Generated data-forensics code is constrained by prompt to use only pandas/numpy, store the result in an `answer` variable, and print nothing else.",
+    "Narrative translation is required to preserve all factual numbers and dates in the source text.",
+    "The OpenAI API key is loaded from the environment/.env rather than embedded in code, and setup sets OPENAI_API_KEY as an env var.",
+    "MCP tools are declared with explicit JSON input schemas via FastMCP, so the client only sees and calls advertised tool definitions."
+   ],
+   "sources": [
+    {
+     "conversation": "Ai Skills For Every Economy Scale",
+     "date": "2026-07-25"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "sovereign-agent",
+   "name": "Sovereign Agent",
+   "summary": "A chat that produced from-scratch, publication-grade Rust engineering manuals for RNN (with LSTM/GRU extensions), GCN, CNN, FNN and SNN models, then consolidated the knowledge into 'sovereign_agent': a zero-dependency, memory-safe, self-evolving, policy-governed agent crate with polled sources, attention/top-k sampling, a SPIM brain, a confidence-weighted belief graph, softmax policy selection with reward, and skill/hook registries behind capability grants. The user's prompts also ask to 'implant' all accumulated knowledge into the system and to build a reverse-engineering/self-improvement layer that re-engineers the system in real time.",
+   "category": "orchestration",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Sovereign Agent",
+     "role": "Self-evolving, memory-driven, policy-governed agent ('Sovereign-1') that polls multiple sources, samples with attention, recalls from a belief graph, and selects actions through a softmax policy",
+     "tools_text": "Sources polled via poll() (dvs, logs, sensor synthetic sources); Samplers (UniformSampler, PrioritySampler; attention and top-k); Skills (Align with 'inspect' capability, TrainRnn/TrainGnn/TrainSnn with 'train', Refactor, Test, Deploy with 'deploy'); Hooks (ConsoleHook, MetricsHook)",
+     "tools": [
+      "Sources polled via poll() (dvs, logs, sensor synthetic sources)",
+      "Samplers (UniformSampler, PrioritySampler; attention and top-k)",
+      "Skills (Align with 'inspect' capability, TrainRnn/TrainGnn/TrainSnn with 'train', Refactor, Test, Deploy with 'deploy')",
+      "Hooks (ConsoleHook, MetricsHook)"
+     ]
+    }
+   ],
+   "architecture": "Rust crate 'sovereign_agent' (Cargo edition 2021, lib + 'sovereign' binary, zero external dependencies): sources polled via poll() feeding a Sampler (attention, top-k) into a SPIM brain (encode, recall, forget, consolidate) linked to a belief graph (nodes, edges, confidence) and a softmax policy (selection, reward); skill registry, hook system and capability-granted governance. The neural-net manuals are from-scratch Rust implementations (deterministic LCG RNG, row-major Matrix, manual BPTT/backward passes, gradient checks) with deployment via SafeTensors, ONNX, Burn/Candle and wasm32-unknown-unknown.",
+   "governance": [
+    "Capability grants such as agent.grant(\"inspect\") form an explicit governance boundary, with a dedicated Denied error variant.",
+    "Skills are registered with optional capability scopes (inspect, train, deploy) that gate their use.",
+    "Action selection is mediated by a softmax policy over the belief graph with reward feedback.",
+    "A MetricsHook records per-event counts in a shared map for observability.",
+    "No unsafe code and zero external dependencies make the agent memory-safe and auditable.",
+    "A deterministic, seedable LCG makes runs reproducible for audit.",
+    "Deployment guidance targets wasm32-unknown-unknown/WebAssembly for sandboxed execution."
+   ],
+   "sources": [
+    {
+     "conversation": "Implant",
+     "date": "2026-10-03"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "sovereign-kernel-skills-agent",
+   "name": "Sovereign Kernel Skills Agent",
+   "summary": "A single self-evolving autonomous agent (sovereign.py) built around a batch of ~100 structured kernel-development skills (KRN-001..KRN-100) covering bootloaders, memory management, cross-compilation, DMA, cgroups and OOM handling. Each skill follows a fixed eight-field frame (context, task, execution, reversing, structure layout, efficiency, failure modes). The agent is organized as a hierarchical yet decentralized architecture with layers for SKILLS, TOOLS, PROMPTS, RESOURCES and MEMORY, and runs a PERCEIVE -> INTERPRET -> DECIDE -> ACT -> REFLECT loop in which named roles (Governess, memory/graph choice, Tools + Professional, Debugger + Competitive) act at each stage. It is intended to generate real-time problem-solving kernels for industries and enterprises without human intervention.",
+   "category": "developer-tools",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Sovereign",
+     "role": "The single self-evolving autonomous agent that owns the perceive-decide-act loop, skills, tools and memory, and operates without human intervention.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Dreamer",
+     "role": "One of the agent's enumerated abilities/personas for generative, exploratory ideation.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Governess",
+     "role": "Acts at the INTERPRET stage and as an internal governor/self-consultancy role that constrains and validates the agent's behavior.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Debugger",
+     "role": "Acts at the REFLECT stage, inspecting and diagnosing the agent's own execution.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Professional",
+     "role": "Acts at the ACT stage alongside the tools layer to carry out work to a professional standard.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Competitive",
+     "role": "Acts at the REFLECT stage with the Debugger, competing/serving as an adversarial check on the agent's own output.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hierarchical (centralized and decentralized variants) architecture with an explicit PERCEIVE -> INTERPRET -> DECIDE -> ACT -> REFLECT agent loop, a five-layer stack of SKILLS / TOOLS / PROMPTS / RESOURCES / MEMORY, a declarative skill frame (SKILL_ID, CONTEXT, TASK, EXECUTION, REVERSING, STRUCTURE_LAYOUT, EFFICIENCY, FAILURE_MODES), a 4-tier memory (episodic, semantic triple-store, procedural, working), and a tool registry implemented as a Python @tool decorator with dataclasses (Budget, Memory, ToolResult) in sovereign.py.",
+   "governance": [
+    "A Budget dataclass caps time_ms, tokens and risk level, charging spent time/tokens per call and refusing work once limits are exceeded.",
+    "Every tool call returns a ReversalHandle field so actions can be undone.",
+    "The agent is required to satisfy falsification (t2.falsify) by searching for counterexamples before a claim is accepted.",
+    "The Governess role governs interpretation and self-consultancy before decisions are acted on."
+   ],
+   "sources": [
+    {
+     "conversation": "Sovereign K",
+     "date": "2026-09-20"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "spim-agent-hub",
+   "name": "SPIM Agent Hub",
+   "summary": "A production-oriented multi-agent hub for cyber companies delivering edge AI, built around a SPIM (Strategic Productive Intelligence Mind) architecture. A central Orchestrator decomposes goals into tasks and assigns them to stateless worker/specialist agents over a Redis Pub/Sub message bus with a priority task queue, registry, and heartbeats. Specialist agents cover debugging, error rectification, self-improvement, dreaming, governance, and competitiveness, with Docker packaging, Pydantic models, and asyncio-based orchestration code.",
+   "category": "orchestration",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "Orchestrator",
+     "role": "Central brain; decomposes high-level goals into tasks, assigns them to capable agents, monitors progress, and handles failures.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Team Leaders",
+     "role": "Optional middle tier of the hierarchy between orchestrator and workers; explicitly noted as not implemented in this base, which uses a flat pool.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Worker Agents",
+     "role": "Stateless agents each holding a specific set of skills/abilities; subscribe to task channels, pick work, and publish results back.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Debugger",
+     "role": "Specialized agent with PROFESSIONAL and DEBUGGER skills and ERROR_RECTIFICATION, SELF_IMPROVEMENT abilities (profile debugger_01, priority 5).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ErrorRectifier",
+     "role": "Listens for failed tasks and automatically retries them with adjusted parameters.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SelfImprover",
+     "role": "Analyses agents' performance metrics logs and suggests or applies configuration tweaks (profile improver_01).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Dreamer",
+     "role": "Specialized agent with SUSTAINABLE and LEVERAGE skills and DREAMER, SELF_CONSULTANCY abilities (profile dreamer_01, priority 3).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Governess",
+     "role": "Enforces policies, validates outputs, and ensures sustainability (profile governess_01, priority 4).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Competitive",
+     "role": "Specialized agent with LEVERAGE and SOVEREIGN skills and COMPETITIVE, EFFECTIVE abilities (profile competitive_01, priority 4).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Self-Improver",
+     "role": "Self-optimisation and parameter tuning (self_improver.py).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Self-Consultant",
+     "role": "Reflective analysis of its own decisions (self_consultant.py).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Error-Rectifier",
+     "role": "Error correction and rollback (error_rectifier.py).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Productivity",
+     "role": "Workflow optimisation and resource leverage (productivity.py).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Competitor",
+     "role": "Benchmarking and competitive intelligence (competitor.py).",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SPIMAgent",
+     "role": "Core agent that loads configuration, initializes brain, memory, metrics, capabilities and skills, and runs the main dream-plan-execute-debug-govern loop.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SelfImprovement",
+     "role": "Capability that applies feedback loops, learning rate and skill upgrades to improve the agent over time.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Consultant",
+     "role": "Self-consultancy capability that turns stored visions into plans and strategy at a set expertise level.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Dreamer Agent",
+     "role": "SPIM dreamer ability: generative, forward-looking ideation agent (dreamer_agent.py, dreamer_config.yaml)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Consultant Agent",
+     "role": "SPIM self-consultancy ability: advises and consults on its own reasoning (consultant_agent.py, consultant_config.yaml)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Self-Improvement Agent",
+     "role": "SPIM self-improvement ability: reflects on and upgrades its own performance (self_improvement_agent.py)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Governess Agent",
+     "role": "SPIM governess ability: governs and regulates, emitting governance rules and compliance status (governess_agent.py, governess_config.yaml)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Competitive Agent",
+     "role": "SPIM competitive ability: competitive analysis and positioning (competitive_agent.py)",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Productive Agent",
+     "role": "SPIM professional-productive ability: productive task execution (productive_agent.py)",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hierarchical multi-agent hub: central Orchestrator plus stateless worker agents communicating over a centralized message bus. Uses Redis Pub/Sub for messaging, a custom Redis sorted-set priority task queue with retries (Redis Streams/RQ style), an in-memory agent registry persisted to Redis with heartbeats, asyncio event-driven execution, Pydantic models for Task/Agent/Skill/Ability, YAML config (orchestrator.yaml, agent_profiles.yaml, logging.yaml), Dockerfiles and docker-compose packaging, and an optional WebSocket dashboard.",
+   "governance": [
+    "The Governess agent enforces policies and validates agent outputs before they are accepted.",
+    "An optional SQLite store records task status and agent metadata for audit.",
+    "The orchestrator exposes a WebSocket dashboard so humans can oversee real-time activity.",
+    "Tasks carry a 300-second timeout and a bounded maximum of 3 retries to limit runaway work.",
+    "Agents must register on startup and keep sending heartbeats, so the registry tracks live membership.",
+    "The governess cognitive processor enforces governance rules and returns a compliance status per processing run.",
+    "Per-agent retry and timeout bounds are fixed in AgentConfig (max_retries = 3, timeout = 30 seconds).",
+    "Separate development, staging, production and Palantir environments are selected through environment variables.",
+    "The Palantir API key and endpoint are loaded from environment variables (.env.example) rather than hard-coded.",
+    "A dedicated error-rectification service detects and rectifies agent errors before results propagate.",
+    "A Governess capability supervises and oversees results each cycle at a configured 'high' oversight level.",
+    "A system error_threshold of 0.05 is configured to constrain acceptable error rates.",
+    "The Debugger records every error, fix and timestamp in memory, creating an audit trail of corrections.",
+    "MetricsTracker and a dedicated logger monitor efficiency, resource usage and agent state each cycle.",
+    "A dedicated Governess agent role enforces compliance, ethics, and rules across the hub.",
+    "All agent instances are declared centrally in config.py AgentRole/AGENT_COUNT, with one instance per role by default (scalable).",
+    "Every agent logs through a per-agent logger (logging.getLogger(f\"Agent.{agent_id}\")) at INFO/DEBUG/ERROR for starts, task processing, failures, and shutdowns.",
+    "Tasks carry status and error fields, and exceptions during process_task mark the task FAILED with the error string before it is returned to the hub.",
+    "Shared knowledge is held to a fixed retention bound (KNOWLEDGE_CAPACITY = 10_000) with oldest-entry eviction and an RLock for safe concurrent access.",
+    "Agents are stopped explicitly via an async stop() that clears their running flag, rather than being left to run unbounded."
+   ],
+   "sources": [
+    {
+     "conversation": "Agent Hub For Edge Ai",
+     "date": "2026-07-19"
+    },
+    {
+     "conversation": "Agent Hub System Continuation",
+     "date": "2026-07-19"
+    },
+    {
+     "conversation": "Spim Agent",
+     "date": "2026-07-19"
+    },
+    {
+     "conversation": "Spim Hub Multi Agent System Codebase",
+     "date": "2026-07-19"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "supreme-agent-forge",
+   "name": "Supreme Agent Forge",
+   "summary": "A copy-paste master prompt (v1.0) that casts the model as 'Supreme Agent Architect' and forces it to emit an implementation-ready blueprint for a centralized, decentralized, or hybrid multi-agent system. It defines a fill-in CONTEXT block (domain, goal, users, scale, latency/SLO, compliance, stack, budget, existing systems, non-negotiables), a mandatory pattern-research mode (ReAct, Reflexion, Plan-and-Execute, MRKL, Toolformer, RAG, knowledge graphs; supervisor/hierarchical/P2P/federated/blackboard/market/swarm topologies; event-driven, CQRS, saga, outbox, idempotency, backpressure, circuit breaker, DLQ, consensus, partitioning), seven design principles, phases 0-4 (discovery, topology, core architecture, real-time operations, memory & knowledge), and a fixed output contract of numbered sections. The digest also shows it instantiated for real-time supply-chain/logistics orchestration for mid-market 3PL/4PL providers with exception detection under 30s. It is a prompt template, not a running codebase.",
+   "category": "developer-tools",
+   "maturity": "concept",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "Supreme Agent Architect",
+     "role": "Single persona the prompt assigns the model: principal AI architect, distributed-systems engineer, agent researcher, security/governance lead, SRE and evaluator, tasked with producing an implementation-ready agent blueprint (context clarification, topology decision, schemas, interfaces, event flows, policies, metrics, failure modes, phased roadmap).",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Prompt-template-driven blueprint generator: a single master prompt with {{PLACEHOLDER}} context slots and a fixed numbered output contract, built on named agent patterns (ReAct, Reflexion, Plan-and-Execute, MRKL, Toolformer, RAG, knowledge graphs, self-critique), multi-agent topologies (supervisor, hierarchical, peer-to-peer, federated, blackboard, market/auction, swarm, hybrid) and distributed-systems patterns (event-driven architecture, CQRS, saga, outbox, idempotency, backpressure, circuit breaker, dead-letter queues, consensus, discovery, partitioning); no libraries or code dependencies are named.",
+   "governance": [
+    "Before designing, the prompt must ask up to 7 sharp clarifying questions when context fields are blank, otherwise state explicit assumptions.",
+    "Every real-time path must carry a latency budget, retries, idempotency and dead-letter handling.",
+    "Every agent must define a goal, memory, tools, policy and termination condition.",
+    "Safety, privacy and compliance are treated as architectural constraints rather than afterthoughts, with a Compliance context field.",
+    "Observability and evaluation are first-class, and every long-term efficiency claim must include measurement and a feedback loop.",
+    "Decentralized designs must address discovery, trust, consensus and partitioning; centralized designs must address bottleneck, single point of failure and scaling."
+   ],
+   "sources": [
+    {
+     "conversation": "Supreme Agent Forge Prompt",
+     "date": "2026-09-24"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "urdu-language-algorithms-multi-agent-platform",
+   "name": "Urdu Language Algorithms Multi-Agent Platform",
+   "summary": "A hierarchical 48-agent system for a real-time Urdu-language-algorithms learning and search institute platform. One Superintendent Agent (backed by a General Intelligence Mind LLM) coordinates 7 domain supervisors, which oversee 40 specialised worker agents that communicate over an asynchronous message bus; every agent is self-correcting via a self_healing decorator that retries, reports errors to the Superintendent, and resets state. Includes a project tree, FastAPI entry point, agent registry, LLM wrapper, Docker Compose deployment and a local sqlite cache.",
+   "category": "education",
+   "maturity": "specified",
+   "confidence": "high",
+   "agents": [
+    {
+     "name": "Superintendent Agent",
+     "role": "Top-level general intelligence that coordinates the entire system and receives error reports for global healing.",
+     "tools_text": "message bus publish/subscribe, LLM GeneralIntelligence wrapper",
+     "tools": [
+      "message bus publish/subscribe",
+      "LLM GeneralIntelligence wrapper"
+     ]
+    },
+    {
+     "name": "supervisor_search",
+     "role": "Domain supervisor for the search domain.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    },
+    {
+     "name": "supervisor_content",
+     "role": "Domain supervisor for the content domain.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    },
+    {
+     "name": "supervisor_user",
+     "role": "Domain supervisor for the user domain.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    },
+    {
+     "name": "supervisor_curriculum",
+     "role": "Domain supervisor for the curriculum domain.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    },
+    {
+     "name": "supervisor_resource",
+     "role": "Domain supervisor for the resource domain.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    },
+    {
+     "name": "supervisor_analytics",
+     "role": "Domain supervisor for the analytics domain.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    },
+    {
+     "name": "supervisor_urdu_algo",
+     "role": "Domain supervisor for the Urdu algorithms domain.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    },
+    {
+     "name": "worker_01 - worker_40",
+     "role": "40 specialised worker agents handling tasks such as web scraping, translation and book parsing.",
+     "tools_text": "message bus publish/subscribe",
+     "tools": [
+      "message bus publish/subscribe"
+     ]
+    }
+   ],
+   "architecture": "Hierarchical 3-layer multi-agent architecture (1 superintendent, 7 domain supervisors, 40 workers) with an async message bus (Redis Pub/Sub or in-memory InMemoryMessageBus) and asyncio queues; Python with FastAPI, OpenAI AsyncOpenAI client (gpt-4-turbo) as the General Intelligence Mind, docker-compose deployment, sqlite local data cache.",
+   "governance": [
+    "A self_healing decorator wraps each agent's process method, capping work at 3 retries with exponential backoff and a fallback value.",
+    "Every agent reports errors to the Superintendent Agent, which drives global healing and coordinates recovery.",
+    "Error analysis and recovery plans are routed through the LLM (GeneralIntelligence.analyze_error) acting as a fault-tolerant system architect.",
+    "recover_state() resets an agent to its last known good state after repeated failures."
+   ],
+   "sources": [
+    {
+     "conversation": "Urdu Language Algorithms Multi Agent Platform",
+     "date": "2026-05-25"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "urdu-learning-multi-agent-platform",
+   "name": "Urdu Learning Multi-Agent Platform",
+   "summary": "A hierarchical multi-agent architecture for an AI-driven Urdu language learning and search institute platform, sized at roughly 47-52 autonomous agents: one L0 SystemOrchestrator, 6-8 L1 domain supervisors, and 40-45 L2 worker agents. Every agent embeds a 'general intelligence mind' LLM client (GPT-4, Llama 3, or a local Urdu-tuned model) and a self-error-rectification routine, and all agents are fully interconnected over an asynchronous Redis Pub/Sub message bus with a shared event schema, each running as an asyncio task inside one process or scaled to microservices. The delivered artifact is a Python project (urdu-learning-platform) with BaseAgent and GeneralIntelligenceMind classes, agent registry and hierarchy logic, Docker/docker-compose and optional Kubernetes deployment. Later user turns also cover RAM cost to self-host on Linux, cloud-versus-local LLM differences, and local model options beyond Open- and Gemini-style cloud LLMs. The excerpt is truncated mid-file, so parts of the agent table and code are cut off.",
+   "category": "education",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "SystemOrchestrator",
+     "role": "L0 global coordinator (a00) responsible for global health, load balancing, message routing, and agent lifecycle.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "SearchSupervisor",
+     "role": "L1 domain supervisor (a11) that coordinates Urdu search queries and dispatches them to L2 search agents.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ResourceSupervisor",
+     "role": "L1 domain supervisor for the resource domain, defined as its own module in the agents directory; the agent table entry is truncated in the excerpt.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "StudyPatternSupervisor",
+     "role": "L1 domain supervisor module for real-time study-pattern generation; specific duties were cut off in the excerpt.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "UrduLanguageSupervisor",
+     "role": "L1 domain supervisor module for Urdu language handling; specific duties were cut off in the excerpt.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "UserInteractionSupervisor",
+     "role": "L1 domain supervisor module for user interaction; specific duties were cut off in the excerpt.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "ErrorMonitor",
+     "role": "Dedicated agent module in the agents directory for error monitoring; specific duties were cut off in the excerpt.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "UrduWebScraper",
+     "role": "L2 worker agent that executes concrete tasks, inheriting BaseAgent and overriding _run_task() and _self_heal().",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "BookParser",
+     "role": "L2 worker agent that executes concrete resource-ingestion tasks, inheriting BaseAgent and overriding _run_task() and _self_heal().",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "CourseApiAgent",
+     "role": "L2 worker agent that executes concrete course-related tasks, inheriting BaseAgent and overriding _run_task() and _self_heal().",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "OpenResourceAgent",
+     "role": "L2 worker agent that executes concrete open-resource tasks, inheriting BaseAgent and overriding _run_task() and _self_heal().",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Three-level hierarchical multi-agent architecture (L0 orchestrator -> L1 domain supervisors -> L2 workers) on an asyncio event loop with a Redis Pub/Sub asynchronous message bus and Pydantic-defined AgentMessage schema; shared BaseAgent ABC with _run_task() and _self_heal() overrides, an agent registry and hierarchy module, and a GeneralIntelligenceMind wrapper around OpenAI GPT-4 (openai SDK) or a local Llama 3 served by Ollama at localhost:11434; Python, Pydantic settings, Docker/docker-compose, optional Kubernetes manifests and nginx.",
+   "governance": [
+    "Every agent runs a self-error-rectification loop: runtime exceptions increment a failure count and invoke _self_heal(), which may consult the LLM to retry, fall back, or reconfigure.",
+    "An agent whose _self_heal() fails is logged as critical and stops itself by clearing its running flag.",
+    "The L0 SystemOrchestrator performs global health monitoring, load balancing, and agent lifecycle control across the hierarchy.",
+    "LLM API credentials are supplied through environment variables (OPENAI_API_KEY) loaded via Pydantic settings from a .env.example template rather than hardcoded keys."
+   ],
+   "sources": [
+    {
+     "conversation": "Urdu Learning Multi Agent Architecture",
+     "date": "2026-04-30"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "who-ai-orchestrator",
+   "name": "WHO-AI Orchestrator",
+   "summary": "A single-file HTML/CSS/JS frontend for the WHO-AI Orchestrator platform \u2014 a classical, institutional-looking dashboard for autonomous multi-domain intelligence. It presents a global status chip, a real-time dashboard, domain workspaces (medical, finance, accounting, ...), a RE-Platform module, monitoring, governance and a knowledge base, plus a live agent activity side panel and a status bar showing active agents (128), API latency, a C++ kernel gauge and a self-evaluation score. Agent behaviour is driven by static JavaScript data arrays rather than a real backend.",
+   "category": "orchestration",
+   "maturity": "partial",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "Scout",
+     "role": "Reconnaissance & Surface Mapping",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Disassembler",
+     "role": "Instruction Stream Recovery",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Decompiler",
+     "role": "C / C++ Reconstruction",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Profiler",
+     "role": "Hardware Counter Sampling",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Bottleneck",
+     "role": "Causal Stall Attribution",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Vanilla single-file HTML/CSS/JS dashboard (no JS framework or libraries named beyond Google Fonts) implementing a multi-domain agent-orchestrator UI: domain workspaces, agent cards, a live agent activity panel, RE-Platform module and governance views, with static DOMAINS and RE_AGENTS data arrays in JavaScript.",
+   "governance": [
+    "Per-domain human-in-the-loop (HITL) review counts are tracked and surfaced in the domain workspace data.",
+    "A dedicated governance section is present in the dashboard navigation."
+   ],
+   "sources": [
+    {
+     "conversation": "Who Ai Orchestrator Gui",
+     "date": "2026-09-15"
+    }
+   ],
+   "implementation": null
+  },
+  {
+   "slug": "youtube-automation-agent-system",
+   "name": "YouTube Automation Agent System",
+   "summary": "A sellable blueprint for a 33-agent hierarchical system that runs a YouTube channel end to end: real-time trend detection, LLM script generation, TTS voice synthesis, video assembly, SEO, thumbnails, publishing and moderation, plus self-improving, self-healing, governance and integration layers. Each agent is an async Python microservice inheriting from BaseAgent that subscribes to a dedicated Redis channel and communicates over a secure event bus (Redis Pub/Sub + NATS), topped by an AGI Governor (Agent #0) for policy enforcement and auditing. The digest only preserves the first few rows of the 33-agent table.",
+   "category": "content",
+   "maturity": "specified",
+   "confidence": "medium",
+   "agents": [
+    {
+     "name": "AGI Governor",
+     "role": "Agent #0 in the Governance layer; enforces policy, performs security auditing and global optimization over the whole hierarchy.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Meta-Orchestrator",
+     "role": "Agent #1 in the Core layer; distributes tasks across the other agents.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Trend Scraper",
+     "role": "Agent #2 in the Content layer; real-time trend detection.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Script Writer",
+     "role": "Agent #3 in the Content layer; generates scripts with an LLM.",
+     "tools_text": "",
+     "tools": []
+    },
+    {
+     "name": "Voice Synthesizer",
+     "role": "Agent #4 in the Content layer; text-to-speech with emotion.",
+     "tools_text": "",
+     "tools": []
+    }
+   ],
+   "architecture": "Hierarchical multi-agent microservice architecture (33 agents across Core Domain, Self-Improving/Dreaming, and Futuristic & Integration layers) on a secure event bus using Redis Pub/Sub plus NATS; Python asyncio BaseAgent abstract class with aioredis, dynamic agent discovery via importlib/pkgutil, and Docker Compose deployment.",
+   "governance": [
+    "An AGI Governor (Agent #0) on top of the hierarchy enforces policy across all 33 agents.",
+    "The AGI Governor performs security auditing and global optimization.",
+    "A dedicated auditor agent (agents/governor/agent_32_auditor.py) sits in the governor layer alongside the AGI Governor."
+   ],
+   "sources": [
+    {
+     "conversation": "Youtube Automation Agent System Blueprint",
+     "date": "2026-05-16"
+    }
+   ],
+   "implementation": null
+  }
+ ]
+}

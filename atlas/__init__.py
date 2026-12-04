@@ -13,6 +13,7 @@ workers (L2). Every tool call passes a governor that applies policy, resolves
 approvals, and writes an audit row before anything executes.
 """
 
+from . import catalog
 from .agents import BaseAgent, Supervisor, Worker
 from .audit import AuditSink
 from .budget import Budget, CircuitBreaker
@@ -28,6 +29,7 @@ from .errors import (
     InvalidArguments,
     ToolFailed,
     UnknownRecipient,
+    UnknownSystem,
     UnknownTool,
     VerificationFailed,
 )
@@ -61,6 +63,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "ApprovalRejected",
+    "catalog",
     "AgentMessage",
     "Approver",
     "Atlas",
@@ -96,6 +99,7 @@ __all__ = [
     "ToolFailed",
     "ToolRegistry",
     "UnknownRecipient",
+    "UnknownSystem",
     "UnknownTool",
     "VerificationFailed",
     "ScopedRule",

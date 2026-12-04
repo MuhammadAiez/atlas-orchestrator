@@ -86,6 +86,61 @@ def cmd_info(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_catalog(args: argparse.Namespace) -> int:
+    """Browse the 40 catalogued systems, or turn one into a starting point."""
+    from . import catalog
+    from .errors import UnknownSystem
+
+    if args.slug is None:
+        found = catalog.find(args.match, category=args.category,
+                             maturity=args.maturity, with_tools=args.with_tools)
+        totals = catalog.totals()
+        for system in found:
+            mark = "*" if system.is_implemented else " "
+            print(f"{mark} {system.slug:<52} {len(system.agents):>3} agents  "
+                  f"{system.tools_specified:>3} with tools  {system.category}")
+        print(f"\n{len(found)} of {totals['systems']} systems"
+              f"   (* = has a runnable implementation: "
+              f"{totals['systems_implemented']})")
+        print(f"{totals['agents']} agents catalogued, "
+              f"{totals['agents_with_tools_specified']} with tools named")
+        source = catalog.source()
+        print(f"source: {source['repository']} @ {source['commit'][:8]}")
+        return 0
+
+    try:
+        system = catalog.get(args.slug)
+    except UnknownSystem as exc:
+        print(exc, file=sys.stderr)
+        return 1
+
+    if args.scaffold:
+        print(system.scaffold(), end="")
+        return 0
+
+    print(f"{system.name}  ({system.slug})")
+    print(f"  category {system.category}   maturity {system.maturity}"
+          f"   confidence {system.confidence}")
+    print(f"\n{system.summary}\n")
+    print(f"Agents ({len(system.agents)}, "
+          f"{system.tools_specified} with tools named)")
+    for agent in system.agents:
+        tools = agent.tools_text or "not specified"
+        print(f"  {agent.name:<34} {tools[:60]}")
+    if system.governance:
+        print(f"\nGovernance ({len(system.governance)} rules, as written)")
+        for rule in system.governance:
+            print(f"  - {rule}")
+    print("\nSources")
+    for entry in system.sources:
+        print(f"  {entry.date}  {entry.conversation}")
+    if system.is_implemented:
+        print(f"\nImplementation: {system.implementation}")
+    else:
+        print("\nNo implementation: this system was designed, never run.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="atlas", description="Governed agent orchestration")
@@ -107,6 +162,19 @@ def build_parser() -> argparse.ArgumentParser:
     tools = sub.add_parser("tools", help="list registered tools and routes")
     tools.add_argument("--workspace", default=None)
     tools.set_defaults(func=cmd_tools)
+
+    catalog_cmd = sub.add_parser(
+        "catalog", help="browse the 40 catalogued agent systems")
+    catalog_cmd.add_argument("slug", nargs="?",
+                             help="show one system instead of listing all")
+    catalog_cmd.add_argument("--match", help="filter the list by text")
+    catalog_cmd.add_argument("--category", help="filter the list by category")
+    catalog_cmd.add_argument("--maturity", help="concept, partial or specified")
+    catalog_cmd.add_argument("--with-tools", action="store_true",
+                             help="only systems whose agents have named tools")
+    catalog_cmd.add_argument("--scaffold", action="store_true",
+                             help="print Python for the system's structure")
+    catalog_cmd.set_defaults(func=cmd_catalog)
 
     info = sub.add_parser("info", help="print runtime configuration as JSON")
     info.add_argument("--workspace", default=None)
