@@ -8,7 +8,11 @@ invent a rule it enforces, and may not quietly omit one it does not.
 """
 from __future__ import annotations
 
+import importlib
+import os
+import tempfile
 import unittest
+from pathlib import Path
 
 from atlas import catalog, systems
 from atlas.errors import UnknownSystem
@@ -254,3 +258,86 @@ class TestTheCommandLine(unittest.TestCase):
         code, output = self.cli("catalog", "--not-an-option")
         self.assertNotEqual(code, 0)
         self.assertIn("unrecognized", output)
+
+
+class TestNeitherSystemWritesIntoItsOwnPackage(unittest.TestCase):
+    """A run's workspace must default relative to the caller, not to ``__file__``.
+
+    This was a real defect, introduced by moving the implementations out of
+    ``examples/`` and into the package. The Hub's default workspace was
+    ``Path(__file__).parent.parent / ".hub-of-agents-run"``, which resolved to
+    the repository root while the module lived in ``examples/`` and to
+    ``site-packages/atlas/`` once it shipped in the wheel. Verified by running
+    the installed CLI: it put its audit database inside site-packages, which is
+    read-only on plenty of installs and is not ours to write to in any case.
+    """
+
+    SYSTEMS = ("hub-of-agents-data-integrity-layer", "fde-reflex-arc-infrastructure")
+
+    def test_the_default_workspace_is_relative_to_the_working_directory(self):
+        package = Path(systems.__file__).resolve().parent.parent  # the atlas package
+        for slug in self.SYSTEMS:
+            with self.subTest(slug=slug):
+                module = importlib.import_module(systems.get(slug).module)
+                parser = self._parser_of(module)
+                default = Path(parser.get_default("workspace"))
+                self.assertFalse(
+                    default.is_absolute(),
+                    f"{slug} defaults to an absolute workspace: {default}")
+                resolved = (Path.cwd() / default).resolve()
+                self.assertFalse(
+                    str(resolved).startswith(str(package)),
+                    f"{slug} would write inside the installed package: {resolved}")
+
+    def test_a_run_from_another_directory_writes_there_and_not_in_the_package(self):
+        """The property that matters, measured rather than inferred."""
+        package = Path(systems.__file__).resolve().parent.parent  # the atlas package
+        for slug in self.SYSTEMS:
+            with self.subTest(slug=slug):
+                with tempfile.TemporaryDirectory() as elsewhere:
+                    before = {p for p in package.rglob("*") if p.is_dir()}
+                    cwd = os.getcwd()
+                    os.chdir(elsewhere)
+                    try:
+                        code = systems.get(slug).run([])
+                    finally:
+                        os.chdir(cwd)
+                    self.assertEqual(code, 0)
+                    # The package check comes first: it is the property that
+                    # matters, and asserting the converse first would mask it.
+                    after = {p for p in package.rglob("*") if p.is_dir()}
+                    self.assertEqual(
+                        before, after,
+                        f"{slug} created directories inside the package: "
+                        f"{sorted(str(p) for p in after - before)}")
+                    written = sorted(
+                        p.name for p in Path(elsewhere).iterdir())
+                    self.assertTrue(
+                        written, f"{slug} wrote nothing in the working directory")
+
+    @staticmethod
+    def _parser_of(module):
+        """The system's own parser, without running it."""
+        import argparse
+
+        captured: list[argparse.ArgumentParser] = []
+        real = argparse.ArgumentParser.parse_args
+
+        def spy(self, *args, **kwargs):
+            captured.append(self)
+            raise _Stop
+
+        argparse.ArgumentParser.parse_args = spy
+        try:
+            module.main([])
+        except _Stop:
+            pass
+        finally:
+            argparse.ArgumentParser.parse_args = real
+        if not captured:
+            raise AssertionError("the system never parsed arguments")
+        return captured[-1]
+
+
+class _Stop(BaseException):
+    """Unwinds ``main`` once its parser has been captured."""
