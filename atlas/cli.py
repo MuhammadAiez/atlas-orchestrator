@@ -141,6 +141,60 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_systems(args: argparse.Namespace) -> int:
+    """The catalogued systems that run, and how much of their governance holds."""
+    from . import systems
+    from .errors import UnknownSystem
+
+    if args.slug is None:
+        numbers = systems.coverage()
+        for system in systems.runnable():
+            print(f"  {system.slug}")
+            print(f"    {system.summary}")
+            print(f"    governance: {len(system.enforced)}/"
+                  f"{len(system.rules)} rules enforced")
+        print(f"\n{numbers['systems_runnable']} of "
+              f"{numbers['systems_catalogued']} catalogued systems run.")
+        print(f"{numbers['rules_enforced']} of {numbers['rules_catalogued']} "
+              f"catalogued governance rules are enforced in code")
+        print(f"({numbers['rules_declared_unmet']} stated by a running "
+              f"system's design and declared unmet).")
+        print("\natlas systems <slug>          what holds and what does not")
+        print("atlas systems <slug> --run    execute it")
+        return 0
+
+    try:
+        system = systems.get(args.slug)
+    except UnknownSystem as exc:
+        print(exc, file=sys.stderr)
+        print("runnable: " + ", ".join(systems.slugs()), file=sys.stderr)
+        return 1
+
+    if args.run:
+        return int(system.run(list(getattr(args, "passthrough", []))))
+
+    page = system.catalogued
+    print(f"{page.name}  ({system.slug})")
+    print(f"  {system.summary}")
+    print(f"  designed {page.sources[0].date}, "
+          f"{len(page.agents)} agents, maturity {page.maturity}")
+    print(f"\nStands in for:")
+    for item in system.substitutions:
+        print(f"  {item}")
+    if system.not_implemented:
+        print(f"\nNot implemented:")
+        for item in system.not_implemented:
+            print(f"  {item}")
+    print(f"\nGovernance ({len(system.enforced)}/{len(system.rules)} "
+          f"enforced), rules verbatim from the catalogue:")
+    for rule in system.rules:
+        print(f"\n  [{'enforced' if rule.implemented else '  NOT   '}] "
+              f"{rule.rule}")
+        if rule.implemented:
+            print(f"      -> {rule.mechanism}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="atlas", description="Governed agent orchestration")
@@ -176,6 +230,14 @@ def build_parser() -> argparse.ArgumentParser:
                              help="print Python for the system's structure")
     catalog_cmd.set_defaults(func=cmd_catalog)
 
+    systems_cmd = sub.add_parser(
+        "systems", help="catalogued systems that run, and their governance")
+    systems_cmd.add_argument("slug", nargs="?",
+                             help="show one runnable system")
+    systems_cmd.add_argument("--run", action="store_true",
+                             help="execute the system")
+    systems_cmd.set_defaults(func=cmd_systems)
+
     info = sub.add_parser("info", help="print runtime configuration as JSON")
     info.add_argument("--workspace", default=None)
     info.set_defaults(func=cmd_info)
@@ -184,7 +246,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    # `atlas systems <slug> --run` forwards whatever follows to the system
+    # itself, which has its own flags. Everywhere else an unknown argument is
+    # still an error, so a typo is not silently swallowed.
+    args, extra = parser.parse_known_args(argv)
+    if extra and not (getattr(args, "command", None) == "systems"
+                      and getattr(args, "run", False)):
+        parser.error(f"unrecognized arguments: {' '.join(extra)}")
+    args.passthrough = extra
     try:
         return int(args.func(args))
     except KeyboardInterrupt:

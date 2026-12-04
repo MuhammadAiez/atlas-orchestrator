@@ -1,0 +1,256 @@
+"""The registry of catalogued systems that actually run.
+
+This layer exists to answer one question honestly: of the governance a design
+states, how much does the implementation keep? That is only worth publishing
+if it cannot drift, so the rules a system claims are checked verbatim against
+the catalogue page they came from - in both directions. A system may not
+invent a rule it enforces, and may not quietly omit one it does not.
+"""
+from __future__ import annotations
+
+import unittest
+
+from atlas import catalog, systems
+from atlas.errors import UnknownSystem
+
+
+class TestTheRegistry(unittest.TestCase):
+    def test_two_systems_run(self):
+        self.assertEqual(len(systems.runnable()), 2)
+        self.assertEqual(
+            systems.slugs(),
+            ("fde-reflex-arc-infrastructure",
+             "hub-of-agents-data-integrity-layer"))
+
+    def test_every_runnable_system_is_in_the_catalogue(self):
+        for system in systems.runnable():
+            with self.subTest(system.slug):
+                self.assertIn(system.slug, catalog.slugs())
+                self.assertIsNotNone(system.catalogued)
+
+    def test_the_catalogue_marks_them_implemented(self):
+        """The two sources of truth must agree on which systems have code."""
+        self.assertEqual(
+            sorted(systems.slugs()),
+            sorted(s.slug for s in catalog.implemented()))
+
+    def test_get_returns_a_system(self):
+        system = systems.get("fde-reflex-arc-infrastructure")
+        self.assertTrue(system.module.startswith("atlas.systems."))
+
+    def test_an_unknown_slug_raises_and_suggests(self):
+        with self.assertRaises(UnknownSystem) as caught:
+            systems.get("fde")
+        self.assertIn("fde-reflex-arc-infrastructure", str(caught.exception))
+
+    def test_a_catalogued_but_unbuilt_system_is_not_runnable(self):
+        with self.assertRaises(UnknownSystem):
+            systems.get("agentcommerce")
+
+
+class TestTheGovernanceMapCannotDrift(unittest.TestCase):
+    """The load-bearing property of this layer."""
+
+    def test_every_claimed_rule_is_on_the_catalogue_page_verbatim(self):
+        for system in systems.runnable():
+            page = catalog.get(system.slug).governance
+            for rule in system.rules:
+                with self.subTest(f"{system.slug}: {rule.rule[:40]}"):
+                    self.assertIn(rule.rule, page)
+
+    def test_every_rule_on_the_page_is_accounted_for(self):
+        """Omitting an inconvenient rule must not be possible."""
+        for system in systems.runnable():
+            page = catalog.get(system.slug).governance
+            claimed = {rule.rule for rule in system.rules}
+            with self.subTest(system.slug):
+                self.assertEqual(set(page), claimed)
+                self.assertEqual(len(system.rules), len(page))
+
+    def test_an_unmet_rule_carries_no_mechanism(self):
+        for system in systems.runnable():
+            for rule in system.unmet:
+                with self.subTest(rule.rule[:40]):
+                    self.assertEqual(rule.mechanism, "")
+                    self.assertFalse(rule.implemented)
+
+    def test_an_enforced_rule_says_how(self):
+        for system in systems.runnable():
+            for rule in system.enforced:
+                with self.subTest(rule.rule[:40]):
+                    self.assertTrue(rule.mechanism.strip())
+                    self.assertGreater(len(rule.mechanism), 20,
+                                       "a mechanism needs stating, not naming")
+
+    def test_enforced_and_unmet_partition_the_rules(self):
+        for system in systems.runnable():
+            with self.subTest(system.slug):
+                self.assertEqual(
+                    len(system.enforced) + len(system.unmet),
+                    len(system.rules))
+
+
+class TestCoverageIsNotFlattering(unittest.TestCase):
+    """The numbers are meant to be small; a test keeps them honest."""
+
+    def test_the_figures_are_derived_not_declared(self):
+        numbers = systems.coverage()
+        self.assertEqual(numbers["systems_catalogued"],
+                         len(catalog.systems()))
+        self.assertEqual(numbers["systems_runnable"], len(systems.runnable()))
+        self.assertEqual(
+            numbers["rules_catalogued"],
+            sum(len(s.governance) for s in catalog.systems()))
+        self.assertEqual(
+            numbers["rules_enforced"],
+            sum(len(s.enforced) for s in systems.runnable()))
+
+    def test_most_catalogued_governance_is_not_enforced(self):
+        """11 of 265. If this ever inverts it will be because of real work."""
+        numbers = systems.coverage()
+        self.assertLess(numbers["rules_enforced"],
+                        numbers["rules_catalogued"] / 10)
+
+    def test_the_fde_system_declares_two_unmet_rules(self):
+        system = systems.get("fde-reflex-arc-infrastructure")
+        self.assertEqual(len(system.unmet), 2)
+        unmet = " ".join(rule.rule for rule in system.unmet)
+        self.assertIn("GitOps", unmet)
+        self.assertIn("signed", unmet)
+
+    def test_the_hub_system_meets_all_five(self):
+        system = systems.get("hub-of-agents-data-integrity-layer")
+        self.assertEqual(len(system.unmet), 0)
+        self.assertEqual(len(system.enforced), 5)
+
+
+class TestWhatIsNotImplementedIsDeclared(unittest.TestCase):
+    def test_each_system_lists_its_substitutions(self):
+        for system in systems.runnable():
+            with self.subTest(system.slug):
+                self.assertTrue(system.substitutions)
+
+    def test_the_fde_system_admits_rego_nats_and_signing(self):
+        absent = " ".join(
+            systems.get("fde-reflex-arc-infrastructure").not_implemented)
+        for item in ("Rego", "NATS", "signing"):
+            self.assertIn(item, absent)
+
+    def test_the_hub_system_admits_libgit2(self):
+        absent = " ".join(
+            systems.get("hub-of-agents-data-integrity-layer").not_implemented)
+        self.assertIn("libgit2", absent)
+
+    def test_the_declared_absences_appear_in_the_module_docstring(self):
+        """A claim in the registry that the code does not repeat is a claim
+        only the registry makes."""
+        import importlib
+        for system in systems.runnable():
+            doc = importlib.import_module(system.module).__doc__ or ""
+            for item in system.not_implemented:
+                head = item.split("/")[0].split()[0]
+                with self.subTest(f"{system.slug}: {head}"):
+                    self.assertIn(head, doc)
+
+
+class TestTheSystemsRun(unittest.TestCase):
+    """Through the registry's own entry point, as the CLI does."""
+
+    def test_running_through_the_registry_exits_zero(self):
+        import contextlib
+        import io
+        import tempfile
+
+        for system in systems.runnable():
+            with self.subTest(system.slug):
+                buffer = io.StringIO()
+                with tempfile.TemporaryDirectory() as workspace:
+                    with contextlib.redirect_stdout(buffer), \
+                            contextlib.redirect_stderr(buffer):
+                        code = system.run(["--workspace", workspace])
+                self.assertEqual(code, 0, buffer.getvalue()[-2500:])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TestTheVersionIsSingleSourced(unittest.TestCase):
+    """0.1.0's User-Agent still said 0.1.0 after the package moved on."""
+
+    def test_the_package_and_the_packaging_metadata_agree(self):
+        import pathlib
+        import re
+
+        import atlas
+
+        root = pathlib.Path(atlas.__file__).resolve().parent.parent
+        pyproject = root / "pyproject.toml"
+        if not pyproject.exists():          # installed wheel, no source tree
+            self.skipTest("no pyproject.toml beside the package")
+        # Read it with a regex rather than tomllib: this package supports
+        # 3.10, where tomllib does not exist, and the test must run there.
+        found = re.search(r'^version = "([^"]+)"',
+                          pyproject.read_text(encoding="utf-8"), re.M)
+        self.assertIsNotNone(found, "no version in pyproject.toml")
+        self.assertEqual(found.group(1), atlas.__version__)
+
+    def test_the_user_agent_carries_the_real_version(self):
+        import atlas
+        from atlas.planner import USER_AGENT
+
+        self.assertIn(atlas.__version__, USER_AGENT)
+
+
+class TestTheCommandLine(unittest.TestCase):
+    """`atlas systems` is how most people will meet this layer."""
+
+    def cli(self, *argv):
+        import contextlib
+        import io
+
+        from atlas.cli import main
+
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = main(list(argv))
+            except SystemExit as exit_code:      # argparse errors
+                code = int(exit_code.code or 0)
+        return code, out.getvalue() + err.getvalue()
+
+    def test_listing_reports_the_coverage_figures(self):
+        code, output = self.cli("systems")
+        self.assertEqual(code, 0)
+        numbers = systems.coverage()
+        self.assertIn(f"{numbers['rules_enforced']} of "
+                      f"{numbers['rules_catalogued']}", output)
+        for slug in systems.slugs():
+            self.assertIn(slug, output)
+
+    def test_one_system_prints_held_and_unheld_rules(self):
+        code, output = self.cli("systems", "fde-reflex-arc-infrastructure")
+        self.assertEqual(code, 0)
+        self.assertIn("enforced", output)
+        self.assertIn("NOT", output)
+        self.assertIn("GitOps", output)
+
+    def test_an_unknown_slug_exits_nonzero_and_lists_the_real_ones(self):
+        code, output = self.cli("systems", "not-a-system")
+        self.assertEqual(code, 1)
+        self.assertIn("hub-of-agents-data-integrity-layer", output)
+
+    def test_run_forwards_arguments_to_the_system(self):
+        """`--workspace` belongs to the system, not to the CLI."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as workspace:
+            code, _ = self.cli("systems", "hub-of-agents-data-integrity-layer",
+                               "--run", "--workspace", workspace)
+        self.assertEqual(code, 0)
+
+    def test_an_unknown_argument_elsewhere_is_still_an_error(self):
+        """Forwarding must not become a licence to swallow typos."""
+        code, output = self.cli("catalog", "--not-an-option")
+        self.assertNotEqual(code, 0)
+        self.assertIn("unrecognized", output)

@@ -16,7 +16,10 @@ from .errors import PlanError
 from .model import Step
 
 #: Sent as User-Agent by :class:`LLMPlanner`. Generic on purpose.
-USER_AGENT = "atlas-governed/0.1.0 (+https://github.com/MuhammadAiez/atlas-orchestrator)"
+from ._version import __version__ as _version
+
+USER_AGENT = (f"atlas-governed/{_version} "
+              "(+https://github.com/MuhammadAiez/atlas-orchestrator)")
 
 
 @runtime_checkable
