@@ -13,3 +13,5 @@ _install_test/
 .piptmp/
 .venv/
 .quickstart-run/
+.hub-of-agents-run/
+atlas-demo/

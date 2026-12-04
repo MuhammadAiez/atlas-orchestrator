@@ -116,6 +116,42 @@ claiming what should have.
 `examples/quickstart.py` is the same system with a static plan and no API key,
 if you would rather read the wiring than run a model.
 
+## Run a system that was designed two years ago
+
+```bash
+python examples/hub_of_agents.py      # offline, no key, no dependencies
+```
+
+[agent-atlas](https://github.com/MuhammadAiez/agent-atlas) catalogues 240
+agents across 40 systems, designed in conversation over about two years. One of
+them - the Hub of Agents Data Integrity Layer, 2026-05-31 - now executes here:
+a Swarm Hub crawls a fixture web for repository references, Particular Hubs pull
+each one through a `pull -> validate -> fix -> push` Charter, and a root hub is
+the only thing allowed to write the central approved-repositories database.
+
+What makes it worth running is what it refuses:
+
+```
+  [ok ] git:acme/app      expected stored   got stored
+  [ok ] sql:orders        expected stored   got stored
+  [ok ] json:catalog      expected stored   got stored
+  [ok ] sql:ghost         expected refused  got refused
+  [ok ] mercurial:legacy  expected refused  got refused
+```
+
+`sql:ghost` has no payload, so the fix stage cannot repair it without
+inventing data - the postcondition fails and the push is never attempted.
+`mercurial:legacy` names a repository type no Particular Hub is registered
+for, so it is refused before dispatch and written to the audit trail anyway.
+And a Particular Hub that tries to write the database directly, with a record
+that is perfectly valid, is refused for asking at all.
+
+That design's five governance rules came from the original conversation, not
+from this README; each is now a mechanism rather than a sentence. The
+architecture is the original's, the code is not - that was C with pthreads,
+libcurl and libgit2, and the libgit2 commit repair is deliberately not
+implemented. The example says so when it runs.
+
 ## The 60-second tour
 
 ```python
@@ -495,7 +531,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-190 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, the shipped example end to end against a stub endpoint, and end-to-end runs.
+208 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all three shipped examples end to end, and end-to-end runs.
 
 ## Layout
 
@@ -517,9 +553,10 @@ atlas/
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
 examples/
-  quickstart.py    # static plan, no API key
+  quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
-tests/             # 190 tests
+  hub_of_agents.py   # a catalogued system, running offline
+tests/             # 208 tests
 ```
 
 ## License
