@@ -1,0 +1,351 @@
+"""The agent-atlas catalogue, as data.
+
+Forty agent systems - 240 named agents - were designed in conversation over
+about two years and written up as prose in a separate repository. This module
+ships that material as a queryable snapshot, so a system can be read, filtered
+and turned into a starting point in code rather than by hand:
+
+    from atlas import catalog
+
+    system = catalog.get("hub-of-agents-data-integrity-layer")
+    print(system.name, len(system.agents), "agents")
+    for rule in system.governance:
+        print(" -", rule)
+
+What this module is *not* is a library of working agents. The catalogue
+records what was designed, and the designs were never executed; one of the
+forty has an implementation, and ``implemented()`` returns exactly that one.
+Of the 240 agents, the source conversation named tools for 57. Every count
+here says which of the two it is, because the difference is the whole
+distinction between a catalogue and a framework.
+
+``System.scaffold()`` writes the structure a system implies - capabilities,
+worker registrations, one stub per named tool - as Python you then fill in.
+Every stub raises ``NotImplementedError``, and the governance rules come
+through as text to be turned into mechanisms, never as mechanisms.
+"""
+from __future__ import annotations
+
+import json
+import keyword
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from .errors import UnknownSystem
+
+DATA = Path(__file__).resolve().parent / "catalog_data" / "systems.json"
+
+__all__ = [
+    "CatalogAgent",
+    "Source",
+    "System",
+    "categories",
+    "find",
+    "get",
+    "implemented",
+    "slugs",
+    "source",
+    "systems",
+    "totals",
+]
+
+
+@dataclass(frozen=True)
+class Source:
+    """A conversation the system was recovered from."""
+
+    conversation: str
+    date: str
+
+
+@dataclass(frozen=True)
+class CatalogAgent:
+    """One named agent on a catalogue page."""
+
+    name: str
+    role: str
+    tools: tuple[str, ...]
+    tools_text: str
+
+    @property
+    def tools_specified(self) -> bool:
+        """Did the source conversation name this agent's tools at all?
+
+        False for 183 of the 240 agents. A role without tools is a design
+        note, not something that can be wired to anything.
+        """
+        return bool(self.tools)
+
+
+@dataclass(frozen=True)
+class System:
+    """One of the forty catalogued systems."""
+
+    slug: str
+    name: str
+    summary: str
+    category: str
+    maturity: str
+    confidence: str
+    agents: tuple[CatalogAgent, ...]
+    architecture: str
+    governance: tuple[str, ...]
+    sources: tuple[Source, ...]
+    implementation: str | None
+
+    @property
+    def is_implemented(self) -> bool:
+        """Is there code that runs this system? True for one of the forty."""
+        return self.implementation is not None
+
+    @property
+    def tools_specified(self) -> int:
+        """How many of this system's agents have named tools."""
+        return sum(1 for agent in self.agents if agent.tools_specified)
+
+    def tools(self) -> tuple[str, ...]:
+        """Every distinct tool named across this system's agents, in order."""
+        seen: dict[str, None] = {}
+        for agent in self.agents:
+            for tool in agent.tools:
+                seen.setdefault(tool, None)
+        return tuple(seen)
+
+    def scaffold(self, *, workspace: str = "./run") -> str:
+        """Python for this system's structure, with the work left undone.
+
+        What is generated is only what the page actually determines: one
+        capability and worker per named agent, one tool stub per named tool,
+        scoped to the agents that named it. The body of every stub raises
+        ``NotImplementedError`` - the catalogue records what a tool was called,
+        never what it did.
+
+        The governance rules are emitted as text under a heading that says
+        they are unenforced. Turning "data must pass validation before it is
+        pushed" into a postcondition is the work; a generator that pretended
+        to do it would be producing governance theatre.
+        """
+        return _scaffold(self, workspace)
+
+
+def _identifier(text: str, *, prefix: str = "x") -> str:
+    """A Python identifier from prose, e.g. 'Redis Pub/Sub' -> 'redis_pub_sub'."""
+    cleaned = re.sub(r"\(.*?\)", " ", text)
+    cleaned = re.sub(r"[^0-9a-zA-Z]+", "_", cleaned).strip("_").lower()
+    cleaned = re.sub(r"_+", "_", cleaned)
+    if not cleaned:
+        cleaned = prefix
+    if cleaned[0].isdigit():
+        cleaned = f"{prefix}_{cleaned}"
+    if keyword.iskeyword(cleaned):
+        cleaned = f"{cleaned}_"
+    return cleaned
+
+
+def _unique(name: str, taken: set[str]) -> str:
+    candidate, index = name, 2
+    while candidate in taken:
+        candidate = f"{name}_{index}"
+        index += 1
+    taken.add(candidate)
+    return candidate
+
+
+def _scaffold(system: System, workspace: str) -> str:
+    capabilities: dict[str, str] = {}
+    taken: set[str] = set()
+    for agent in system.agents:
+        capabilities[agent.name] = _unique(_identifier(agent.name, prefix="agent"),
+                                           taken)
+
+    # A tool is reachable from every agent that named it, and no others.
+    tools: dict[str, dict] = {}
+    tool_names: set[str] = set()
+    for agent in system.agents:
+        for tool in agent.tools:
+            entry = tools.setdefault(tool, {
+                "function": _unique(_identifier(tool, prefix="tool"), tool_names),
+                "capabilities": [],
+            })
+            if capabilities[agent.name] not in entry["capabilities"]:
+                entry["capabilities"].append(capabilities[agent.name])
+
+    out: list[str] = []
+    w = out.append
+
+    w('"""')
+    w(f"{system.name} - scaffold.")
+    w("")
+    w("Generated by atlas.catalog from the agent-atlas page for")
+    w(f"{system.slug!r} ({SOURCE['repository']} @ {SOURCE['commit'][:8]}).")
+    w("")
+    w("This is structure, not an implementation. Every tool below raises")
+    w("NotImplementedError: the catalogue records what each tool was called,")
+    w("not what it did. Fill them in, then make each governance rule at the")
+    w("bottom a mechanism - a policy, an approval, a postcondition, a")
+    w("capability boundary - rather than a comment.")
+    w('"""')
+    w("from atlas import Atlas, Policy, Risk")
+    w("")
+    w("")
+    w("# --- the rules this system is supposed to keep -------------------------")
+    w("# Unenforced. Each one is yours to express as a mechanism; the runtime")
+    w("# cannot keep a promise that exists only as a string.")
+    if system.governance:
+        w("GOVERNANCE = [")
+        for rule in system.governance:
+            w(f"    {rule!r},")
+        w("]")
+    else:
+        w("GOVERNANCE = []  # the source conversation stated no governance rules")
+    w("")
+    w("")
+    if tools:
+        w("# --- tools the source conversation named --------------------------------")
+        for tool, entry in tools.items():
+            w(f"def {entry['function']}(**kwargs):")
+            w(f'    """{tool}"""')
+            w(f"    raise NotImplementedError({tool!r})")
+            w("")
+            w("")
+    else:
+        w("# The source conversation named no tools for any agent in this system,")
+        w("# so there is nothing to stub. Register your own with atlas.tool().")
+        w("")
+        w("")
+
+    w("def build(workspace=%r):" % workspace)
+    w(f'    """Wire the {len(system.agents)} agents and '
+      f'{len(tools)} named tools into an Atlas."""')
+    w("    atlas = Atlas(workspace=workspace, policy=Policy(), "
+      "approver=lambda action, risk, args: True)")
+    w("")
+    if tools:
+        for tool, entry in tools.items():
+            caps = entry["capabilities"]
+            cap_arg = repr(caps[0]) if len(caps) == 1 else repr(tuple(caps))
+            w(f"    atlas.tool({tool!r}, {entry['function']},")
+            w(f"               risk=Risk.LOW, capabilities={cap_arg})")
+        w("")
+    for agent in system.agents:
+        w(f"    atlas.worker({agent.name!r}, capability="
+          f"{capabilities[agent.name]!r})")
+    w("")
+    w("    return atlas")
+    w("")
+    w("")
+    w("if __name__ == \"__main__\":")
+    w("    atlas = build()")
+    w("    print(atlas.capability_catalog())")
+    w("    atlas.close()")
+
+    return "\n".join(out) + "\n"
+
+
+@lru_cache(maxsize=1)
+def _payload() -> dict:
+    return json.loads(DATA.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def systems() -> tuple[System, ...]:
+    """Every catalogued system, ordered by slug."""
+    out = []
+    for raw in _payload()["systems"]:
+        out.append(System(
+            slug=raw["slug"],
+            name=raw["name"],
+            summary=raw["summary"],
+            category=raw["category"],
+            maturity=raw["maturity"],
+            confidence=raw["confidence"],
+            agents=tuple(CatalogAgent(
+                name=a["name"], role=a["role"],
+                tools=tuple(a["tools"]), tools_text=a["tools_text"],
+            ) for a in raw["agents"]),
+            architecture=raw["architecture"],
+            governance=tuple(raw["governance"]),
+            sources=tuple(Source(conversation=s["conversation"], date=s["date"])
+                          for s in raw["sources"]),
+            implementation=raw["implementation"],
+        ))
+    return tuple(sorted(out, key=lambda system: system.slug))
+
+
+def _index() -> dict[str, System]:
+    return {system.slug: system for system in systems()}
+
+
+def slugs() -> tuple[str, ...]:
+    """Every system's slug, ordered."""
+    return tuple(system.slug for system in systems())
+
+
+def get(slug: str) -> System:
+    """One system by slug, or ``UnknownSystem`` naming the near misses."""
+    index = _index()
+    if slug in index:
+        return index[slug]
+    close = [known for known in index if slug.lower() in known]
+    raise UnknownSystem(slug, close)
+
+
+def find(text: str | None = None, *, category: str | None = None,
+         maturity: str | None = None, with_tools: bool = False
+         ) -> tuple[System, ...]:
+    """Systems matching every filter given.
+
+    ``text`` is matched case-insensitively against the name, slug, summary and
+    architecture. ``with_tools`` keeps only systems where at least one agent's
+    tools were named - the ones there is anything concrete to build from.
+    """
+    found = systems()
+    if text:
+        needle = text.lower()
+        found = tuple(s for s in found if needle in " ".join(
+            (s.slug, s.name, s.summary, s.architecture)).lower())
+    if category:
+        found = tuple(s for s in found if s.category == category)
+    if maturity:
+        found = tuple(s for s in found if s.maturity == maturity)
+    if with_tools:
+        found = tuple(s for s in found if s.tools_specified)
+    return found
+
+
+def implemented() -> tuple[System, ...]:
+    """The systems that have code that runs. Currently one of forty."""
+    return tuple(system for system in systems() if system.is_implemented)
+
+
+def categories() -> dict[str, int]:
+    """Category -> number of systems, most populous first."""
+    counts: dict[str, int] = {}
+    for system in systems():
+        counts[system.category] = counts.get(system.category, 0) + 1
+    return dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def totals() -> dict[str, int]:
+    """The figures that matter, including the unflattering ones."""
+    all_systems = systems()
+    agents = [agent for system in all_systems for agent in system.agents]
+    return {
+        "systems": len(all_systems),
+        "agents": len(agents),
+        "agents_with_tools_specified": sum(1 for a in agents if a.tools_specified),
+        "systems_with_tools_specified": sum(1 for s in all_systems
+                                            if s.tools_specified),
+        "systems_implemented": len(implemented()),
+        "governance_rules": sum(len(s.governance) for s in all_systems),
+    }
+
+
+def source() -> dict[str, str]:
+    """Where this snapshot came from: repository and commit."""
+    return dict(_payload()["source"])
+
+
+SOURCE = _payload()["source"]

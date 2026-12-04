@@ -116,6 +116,78 @@ claiming what should have.
 `examples/quickstart.py` is the same system with a static plan and no API key,
 if you would rather read the wiring than run a model.
 
+## The catalogue ships with the library
+
+```bash
+pip install atlas-governed
+atlas catalog --with-tools
+```
+
+Forty agent systems - 240 named agents - were designed in conversation over
+about two years and written up in
+[agent-atlas](https://github.com/MuhammadAiez/agent-atlas). That is prose, for
+reading. `atlas.catalog` is the same material as data, inside the package:
+
+```python
+from atlas import catalog
+
+catalog.totals()
+# {'systems': 40, 'agents': 240, 'agents_with_tools_specified': 57,
+#  'systems_with_tools_specified': 20, 'systems_implemented': 1,
+#  'governance_rules': 265}
+
+system = catalog.get("hub-of-agents-data-integrity-layer")
+system.agents[3].name, system.agents[3].tools
+# ('Git Hub', ('libgit2',))
+```
+
+Those numbers are the point, including the two that are unflattering. **Of
+240 agents, 57 have tools named at all**; the rest are a role and a
+description. **One system of forty has an implementation.** The API keeps
+saying so - `agent.tools_specified`, `system.is_implemented`,
+`catalog.implemented()` - because a catalogue of designs that reads as a
+library of working agents would be a lie told in a type signature.
+
+### Turning a page into a starting point
+
+```python
+print(catalog.get("aegis").scaffold())
+```
+
+`scaffold()` writes what the page actually determines and nothing more: one
+capability and worker per named agent, one tool stub per named tool, each
+scoped to the agents that named it. Every stub raises `NotImplementedError`,
+because the catalogue records what a tool was *called*, never what it did:
+
+```python
+def libgit2(**kwargs):
+    """libgit2"""
+    raise NotImplementedError('libgit2')
+```
+
+The governance rules come through as text under a heading that says they are
+unenforced. Turning *"data must pass validation before it is pushed"* into a
+postcondition is the work; a generator that emitted config and called it
+governance would be producing theatre. One of the forty has had that work
+done - `examples/hub_of_agents.py`, below - and the distance between its
+110-line scaffold and the 477 lines it actually took is exactly the part no
+generator can do for you.
+
+All 40 scaffolds are executed in the test suite, not merely compiled.
+
+### Provenance
+
+The snapshot records the commit it was built from, and
+`scripts/build_catalog_data.py` regenerates it from a checkout of the
+catalogue. The generator refuses to write if a page and `CATALOG.csv`
+disagree about a system's agent count, category, maturity or confidence, so
+the shipped data cannot quietly drift from the published catalogue.
+
+```python
+catalog.source()
+# {'repository': 'MuhammadAiez/agent-atlas', 'commit': 'bfd97d0...'}
+```
+
 ## Run a system that was designed two years ago
 
 ```bash
@@ -436,6 +508,10 @@ A failed postcondition fails the step, and halts the run under the default `halt
 atlas demo                      # full governed run, including a denied action
 atlas demo --deny-approval      # watch the approval gate refuse
 atlas demo --echo               # stream audit rows as they happen
+atlas catalog                   # all 40 catalogued systems
+atlas catalog --with-tools      # only the 20 with named tools
+atlas catalog <slug>            # agents, governance rules and sources
+atlas catalog <slug> --scaffold # Python for that system's structure
 atlas tools                     # registered tools and risk levels
 atlas info                      # runtime configuration as JSON
 atlas audit .atlas/audit.sqlite --tail 20
@@ -531,7 +607,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-208 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all three shipped examples end to end, and end-to-end runs.
+239 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all three shipped examples end to end, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 ## Layout
 
@@ -550,13 +626,15 @@ atlas/
   verify.py        # postconditions
   orchestrator.py  # L0 driver
   runtime.py       # Atlas: wiring and public API
+  catalog.py       # the 40 catalogued systems, as data
+  catalog_data/    # systems.json, generated from agent-atlas
   demo.py          # the demonstration system
-  cli.py           # atlas demo / tools / info / audit
+  cli.py           # atlas demo / catalog / tools / info / audit
 examples/
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 208 tests
+tests/             # 239 tests
 ```
 
 ## License
