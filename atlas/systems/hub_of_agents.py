@@ -375,16 +375,19 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--echo", action="store_true",
                         help="stream audit rows as they are written")
+    # Relative to the working directory, never to __file__: this module ships
+    # inside the installed package, and site-packages is not ours to write to
+    # (it is often read-only, and a run's audit trail does not belong there).
     parser.add_argument("--workspace", type=Path,
-                        default=Path(__file__).resolve().parent.parent
-                        / ".hub-of-agents-run")
+                        default=Path(".hub-of-agents-run"))
     args = parser.parse_args(argv)
+    workspace = Path(args.workspace).resolve()
 
     approvals: list[str] = []
     exit_code = 0
 
     with FixtureWeb() as web:
-        atlas = build(args.workspace, approvals, args.echo)
+        atlas = build(workspace, approvals, args.echo)
         try:
             print(RULE)
             print("Hub of Agents Data Integrity Layer  (agent-atlas, 2026-05-31)")
@@ -444,7 +447,7 @@ def main(argv: list[str] | None = None) -> int:
 
             # -- what landed -------------------------------------------------
             print(f"\n{RULE}\nThe central approved-repositories database\n{RULE}")
-            connection = sqlite3.connect(args.workspace / "approved.sqlite")
+            connection = sqlite3.connect(workspace / "approved.sqlite")
             try:
                 stored = connection.execute(
                     "SELECT ref, kind, owner, crc FROM approved_repositories"
