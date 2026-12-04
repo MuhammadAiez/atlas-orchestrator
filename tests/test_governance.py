@@ -48,6 +48,30 @@ class TestGovernor(unittest.TestCase):
         self.assertIs(decision, Decision.DENY)
         self.assertIn("fail closed", reason)
 
+    def test_requires_approval_consults_the_approver(self):
+        seen = []
+        gov = self.make(Policy(), approver=lambda a, r, g: seen.append((a, r)) or True)
+        decision, _ = asyncio.run(
+            gov.review("publish", Risk.LOW, {}, "w", "c20", requires_approval=True))
+        self.assertIs(decision, Decision.ALLOW)
+        self.assertEqual(seen, [("publish", Risk.LOW)],
+                         "the approver must see the tool's declared risk")
+
+    def test_requires_approval_fails_closed(self):
+        gov = self.make(Policy(), approver=None)
+        decision, reason = asyncio.run(
+            gov.review("publish", Risk.LOW, {}, "w", "c21", requires_approval=True))
+        self.assertIs(decision, Decision.DENY)
+        self.assertIn("fail closed", reason)
+
+    def test_requires_approval_audits_the_declared_risk(self):
+        gov = self.make(Policy(), approver=lambda *a: True)
+        asyncio.run(
+            gov.review("publish", Risk.LOW, {}, "w", "c22", requires_approval=True))
+        risks = {r["risk"] for r in self.audit.for_correlation("c22")}
+        self.assertEqual(risks, {"low"},
+                         "approval must not inflate the recorded risk to critical")
+
     def test_approver_yes_allows(self):
         gov = self.make(Policy(approval_at=Risk.LOW),
                         approver=lambda a, r, args: True)

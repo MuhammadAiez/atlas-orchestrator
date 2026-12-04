@@ -82,6 +82,84 @@ class TestPolicy(unittest.TestCase):
         self.assertIs(decision, Decision.ALLOW)
 
 
+class TestRequiresApproval(unittest.TestCase):
+    """``needs_approval`` must ask a human, not refuse outright.
+
+    Regression: the flag was implemented by coercing the tool's risk to
+    ``critical``, which collided with ``risk_ceiling`` - evaluated earlier. So
+    under every default and near-default policy a tool marked
+    ``needs_approval=True`` was DENIED and the approver was never called. The
+    only configuration where it worked was ``risk_ceiling=CRITICAL``, i.e.
+    ``Policy.permissive()``, documented as local experiments only.
+
+    Risk and approval are separate axes now, and approval still comes last, so
+    the flag cannot be used to get past anything.
+    """
+
+    def setUp(self):
+        self._ctx = temp_workspace()
+        self.root = self._ctx.__enter__().resolve()
+        self.addCleanup(lambda: self._ctx.__exit__(None, None, None))
+
+    def test_flagged_low_risk_action_asks_for_approval(self):
+        policy = Policy(workspace=self.root)
+        decision, reason = policy.evaluate(
+            "publish", Risk.LOW, {}, requires_approval=True)
+        self.assertIs(decision, Decision.REQUIRE_APPROVAL)
+        self.assertIn("always requires approval", reason)
+
+    def test_default_ceiling_no_longer_refuses_it(self):
+        """The exact case that was broken: defaults, low-risk tool, flagged."""
+        policy = Policy(workspace=self.root)
+        self.assertIs(policy.risk_ceiling, Risk.HIGH)
+        decision, _ = policy.evaluate(
+            "publish", Risk.LOW, {}, requires_approval=True)
+        self.assertIsNot(decision, Decision.DENY)
+
+    def test_unflagged_action_below_the_threshold_is_untouched(self):
+        policy = Policy(workspace=self.root)
+        decision, _ = policy.evaluate("publish", Risk.LOW, {})
+        self.assertIs(decision, Decision.ALLOW)
+
+    def test_cannot_approve_past_a_protection(self):
+        """Approval is a question; the earlier rules are refusals."""
+        protections = {
+            "denylist": (
+                Policy(workspace=self.root, deny_prefixes=("publish",)),
+                "publish", Risk.LOW, {}),
+            "deny pattern": (
+                Policy(workspace=self.root, deny_patterns=(r"rm\s+-rf",)),
+                "shell", Risk.LOW, {"cmd": "rm -rf /"}),
+            "risk ceiling": (
+                Policy(workspace=self.root), "publish", Risk.CRITICAL, {}),
+            "containment": (
+                Policy(workspace=self.root), "publish", Risk.LOW,
+                {"path": "a/../../../etc/passwd"}),
+            "allow list": (
+                Policy(workspace=self.root, allow_prefixes=("count",)),
+                "publish", Risk.LOW, {}),
+        }
+        for label, (policy, action, risk, args) in protections.items():
+            with self.subTest(protection=label):
+                decision, _ = policy.evaluate(
+                    action, risk, args, requires_approval=True)
+                self.assertIs(decision, Decision.DENY)
+
+    def test_risk_and_approval_are_independent(self):
+        policy = Policy(workspace=self.root)
+        # High risk already needs approval by threshold, flag or not.
+        self.assertIs(
+            policy.evaluate("email", Risk.HIGH, {})[0],
+            Decision.REQUIRE_APPROVAL)
+        # Critical is refused by the ceiling, flag or not.
+        for flag in (False, True):
+            with self.subTest(requires_approval=flag):
+                self.assertIs(
+                    policy.evaluate("wipe", Risk.CRITICAL, {},
+                                    requires_approval=flag)[0],
+                    Decision.DENY)
+
+
 class TestPathContainment(unittest.TestCase):
     """Traversal must be collapsed, not prefix-matched.
 

@@ -43,9 +43,11 @@ class Governor:
         args: Mapping[str, Any] | None = None,
         actor: str = "unknown",
         correlation_id: str = "-",
+        requires_approval: bool = False,
     ) -> tuple[Decision, str]:
         args = args or {}
-        decision, reason = self.policy.evaluate(action, risk, args)
+        decision, reason = self.policy.evaluate(
+            action, risk, args, requires_approval=requires_approval)
 
         if decision is Decision.REQUIRE_APPROVAL:
             if self.approver is None:
@@ -88,9 +90,12 @@ class Governor:
         args: Mapping[str, Any] | None = None,
         actor: str = "unknown",
         correlation_id: str = "-",
+        requires_approval: bool = False,
     ) -> str:
         """Review and raise if not allowed. Returns the reason when allowed."""
-        decision, reason = await self.review(action, risk, args, actor, correlation_id)
+        decision, reason = await self.review(
+            action, risk, args, actor, correlation_id,
+            requires_approval=requires_approval)
         if decision is not Decision.ALLOW:
             raise PolicyDenied(action, reason)
         return reason

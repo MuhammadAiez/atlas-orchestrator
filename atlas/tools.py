@@ -3,6 +3,12 @@
 A tool is a name, a callable, a JSON-schema-ish description, and a risk level.
 Risk is declared by the author, not guessed by a model - which is what makes the
 governor's decisions meaningful.
+
+``risk`` and ``needs_approval`` are independent. ``risk`` is how dangerous the
+call is, and it is measured against the policy's ceiling. ``needs_approval``
+says a human must agree to this call whatever its risk. A tool wanting a prompt
+is not the same as a tool too dangerous to run, and the two must not be encoded
+as one number.
 """
 from __future__ import annotations
 
@@ -24,9 +30,6 @@ class Tool:
     risk: Risk = Risk.LOW
     schema: dict[str, Any] = field(default_factory=dict)
     needs_approval: bool = False
-
-    def effective_risk(self) -> Risk:
-        return Risk.CRITICAL if self.needs_approval else self.risk
 
     def spec(self) -> dict[str, Any]:
         return {
@@ -90,10 +93,11 @@ class ToolRegistry:
         args = dict(args or {})
         budget.spend_tool_call()
 
-        risk = tool.effective_risk()
+        risk = tool.risk
         decision, reason = await governor.review(
             action=name, risk=risk, args=args, actor=actor,
             correlation_id=correlation_id,
+            requires_approval=tool.needs_approval,
         )
         if decision is not Decision.ALLOW:
             raise PolicyDenied(name, reason)

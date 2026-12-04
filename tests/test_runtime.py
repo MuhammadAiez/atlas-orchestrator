@@ -252,6 +252,62 @@ class TestRuntime(unittest.TestCase):
         atlas.close()
 
 
+class TestNeedsApprovalEndToEnd(unittest.TestCase):
+    """A tool registered ``needs_approval=True`` must reach the approver.
+
+    Regression: with stock settings the gate denied it and the approver was
+    never consulted, so a run that should have paused for a human failed
+    instead. This is the path a user actually takes.
+    """
+
+    def test_flagged_tool_prompts_and_runs(self):
+        seen = []
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp,
+                          approver=lambda a, r, g: seen.append(a) or True)
+            atlas.tool("publish", lambda: {"ok": True}, needs_approval=True)
+            atlas.worker("w", capability="c")
+            atlas.plan([Step("c", "publish", {})])
+            result = atlas.run("go")
+            self.assertTrue(result.ok, result.results[0].error)
+            self.assertEqual(seen, ["publish"])
+            atlas.close()
+
+    def test_flagged_tool_without_an_approver_is_denied(self):
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp)          # no approver
+            atlas.tool("publish", lambda: {"ok": True}, needs_approval=True)
+            atlas.worker("w", capability="c")
+            atlas.plan([Step("c", "publish", {})])
+            result = atlas.run("go", halt_on_error=False)
+            self.assertFalse(result.ok)
+            self.assertIn("fail closed", result.results[0].error)
+            atlas.close()
+
+    def test_rejected_approval_stops_the_flagged_tool(self):
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp, approver=lambda a, r, g: False)
+            atlas.tool("publish", lambda: {"ok": True}, needs_approval=True)
+            atlas.worker("w", capability="c")
+            atlas.plan([Step("c", "publish", {})])
+            result = atlas.run("go", halt_on_error=False)
+            self.assertFalse(result.ok)
+            self.assertTrue(
+                any(row["decision"] == "deny" for row in atlas.audit.tail(10)))
+            atlas.close()
+
+    def test_declared_risk_survives_registration(self):
+        """The flag must not rewrite the tool's risk in its own spec."""
+        with temp_workspace() as tmp:
+            atlas = Atlas(workspace=tmp)
+            tool = atlas.tool("publish", lambda: None,
+                              risk=Risk.MEDIUM, needs_approval=True)
+            self.assertIs(tool.risk, Risk.MEDIUM)
+            self.assertEqual(tool.spec()["risk"], "medium")
+            self.assertTrue(tool.spec()["needs_approval"])
+            atlas.close()
+
+
 class TestContainmentWiring(unittest.TestCase):
     """A hand-built policy must not silently lose its containment root.
 

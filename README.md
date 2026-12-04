@@ -151,13 +151,14 @@ Evaluation order is fixed and deny-by-default:
 3. Risk ceiling - anything above it is refused
 4. Filesystem containment - any argument that could name a path must land inside the workspace
 5. Allow list - if set, everything else is refused
-6. Approval threshold - at or above it, the approver is consulted
+6. Approval - at or above the threshold, or any tool marked `needs_approval`, the approver is consulted
 7. Otherwise allow
 
-Two properties matter more than the rules:
+Three properties matter more than the rules:
 
 - **Fail closed.** If an action needs approval and no approver is configured, the answer is no.
 - **Audit before acting.** The decision is written before execution, so a crash mid-action still leaves evidence of intent.
+- **Approval comes last.** Nobody can approve past the denylist, the risk ceiling or the workspace boundary. Those are refusals, not questions.
 
 ### Containment, precisely
 
@@ -178,7 +179,20 @@ Atlas(workspace="./sandbox", policy=Policy(risk_ceiling=Risk.HIGH))
 
 To run without a boundary, say so: `Policy(allow_outside_workspace=True)`.
 
-Tools can also be marked `needs_approval=True`, which lifts their effective risk to `critical` for that call.
+### Risk and approval are different questions
+
+`risk` is how dangerous a call is, and it is judged against `risk_ceiling`. `needs_approval` says a human must agree to this call whatever its risk. They compose:
+
+```python
+atlas.tool("read_inbox", read, risk=Risk.LOW)                      # just runs
+atlas.tool("send_email", send, risk=Risk.HIGH)                     # approval by threshold
+atlas.tool("publish",    push, needs_approval=True)                # approval, though low risk
+atlas.tool("wipe_disk",  wipe, risk=Risk.CRITICAL)                 # refused by the ceiling
+atlas.tool("wipe_all",   wipe, risk=Risk.CRITICAL,
+           needs_approval=True)                                    # still refused - the ceiling wins
+```
+
+A low-risk tool you simply want eyes on is the common case, and it does not need the risk ceiling raised to get there.
 
 ### Reading the audit trail
 
@@ -268,7 +282,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-71 tests covering policy ordering, the approval gate, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, and end-to-end runs.
+83 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, and end-to-end runs.
 
 ## Layout
 
@@ -289,7 +303,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 71 tests
+tests/             # 83 tests
 ```
 
 ## License

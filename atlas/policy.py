@@ -22,7 +22,10 @@ class Policy:
     3. risk ceiling
     4. filesystem containment
     5. allow list (if set, everything else is denied)
-    6. approval threshold
+    6. approval threshold, or an action that asks for approval outright
+
+    Approval is last on purpose: a human cannot approve past the denylist, the
+    ceiling, or the workspace boundary. Those are refusals, not questions.
     """
 
     risk_ceiling: Risk = Risk.HIGH
@@ -54,7 +57,17 @@ class Policy:
         risk: Risk,
         args: Mapping[str, Any] | None = None,
         workspace: Path | None = None,
+        requires_approval: bool = False,
     ) -> tuple[Decision, str]:
+        """Judge one action.
+
+        ``requires_approval`` is the action saying "ask a human whatever my risk
+        level is" - a tool registered with ``needs_approval=True``. It is a
+        separate axis from ``risk``: risk says how dangerous the action is and
+        is measured against the ceiling, approval says who must agree to it.
+        Folding the second into the first would make a tool that wants a prompt
+        indistinguishable from one that is too dangerous to run at all.
+        """
         args = args or {}
 
         for prefix in self.deny_prefixes:
@@ -80,6 +93,12 @@ class Policy:
             allowed = any(_matches(action, p) for p in self.allow_prefixes)
             if not allowed:
                 return Decision.DENY, f"action {action!r} is not in the allow list"
+
+        if requires_approval:
+            return (
+                Decision.REQUIRE_APPROVAL,
+                f"action {action!r} always requires approval",
+            )
 
         if risk >= self.approval_at:
             return (
