@@ -1,0 +1,99 @@
+# Contributing
+
+The most useful thing you can do here is **adopt a catalogued system**.
+
+[agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
+systems and 265 governance rules that were designed and never executed. Two
+systems run. Thirty-eight do not.
+
+```bash
+pip install atlas-governed
+atlas catalog --with-tools    # the 20 with named tools: start here
+atlas systems                 # the 2 that run, and how much of their governance holds
+```
+
+## Adopting a system
+
+Pick one, then:
+
+```bash
+atlas catalog <slug>              # agents, tools, governance rules, sources
+atlas catalog <slug> --scaffold   # the structure the page determines
+```
+
+The scaffold gives you capabilities, workers and a stub per named tool. The
+work is everything else. Both existing implementations took between 300 and
+500 lines on top of a ~110-line scaffold, and almost none of that was wiring.
+
+### What an implementation has to do
+
+These are not style preferences. They are what made the first two honest, and
+each was learned by getting it wrong first.
+
+1. **Express the architecture, not the original code.** The source
+   conversations named C libraries, Redis, NATS, FastAPI, Rego. Atlas has no
+   dependencies and adding one is not the trade. Substitute the standard
+   library and *say which substitution you made*, in the module docstring and
+   in the registry entry.
+
+2. **Declare what you did not implement.** Every absence goes in
+   `not_implemented` and in the docstring. The Hub of Agents does not do
+   libgit2 commit repair; the Reflex Arc evaluates no Rego. Saying so costs
+   nothing and is the difference between a demonstration and a claim.
+
+3. **Map every governance rule, verbatim.** A system's rules come from its
+   catalogue page. Copy each one into a `Mechanism`, and either state the
+   mechanism that keeps it or leave the mechanism empty. A test checks the
+   text against the page in both directions, so you cannot invent a rule you
+   enforce or omit one you do not. **Leaving a rule unmet is fine. Hiding it
+   is not.**
+
+4. **Make the central rule falsifiable, then falsify it.** This is the whole
+   exercise. The Reflex Arc claims a Spoke survives the Hub going dark, so the
+   implementation *stops the Hub's socket* and runs the Spoke again. Asserting
+   that a check ran proves nothing; the first version of the Hub of Agents
+   asserted validation had *run* and happily stored a record that failed it.
+   Find your system's equivalent and measure it.
+
+5. **Declare expected outcomes up front and exit non-zero on a mismatch.**
+   Both systems name, before running, which inputs must be stored and which
+   refused. A script that prints what happened and exits 0 regardless is a
+   log, not a test.
+
+6. **Mutation-test each mechanism.** Break it on purpose and confirm a test
+   fails. If no test notices, the mechanism is decoration. This is also how
+   you discover that a guarantee has two sources - worth knowing, and worth
+   writing down when it happens.
+
+7. **No new dependencies, and no network beyond loopback.** A contributor on
+   a train must be able to run it.
+
+### Registering it
+
+Add a `RunnableSystem` to `atlas/systems/__init__.py` and put the module in
+`atlas/systems/`. Add the `## Implementation` section to the catalogue page in
+agent-atlas, so both repositories agree; a test asserts they do.
+
+## Running the checks
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
+
+No test dependencies. The suite runs on 3.10 through 3.13 and must pass under
+`-W error::ResourceWarning` - leaking a sqlite handle or a socket is a bug,
+not a warning.
+
+```bash
+python -W error::ResourceWarning -m unittest discover -s tests -q
+```
+
+## Other contributions
+
+Bug reports with a failing case are welcome. So are corrections to the
+catalogue: it was transcribed from conversation archives, and if a page
+misreports what a system was designed to do, that is worth fixing at the
+source.
+
+What this project will not take is a change that makes a governance claim
+bigger than its mechanism.

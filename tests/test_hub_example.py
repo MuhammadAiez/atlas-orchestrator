@@ -10,6 +10,7 @@ happily stored a record that failed it.
 from __future__ import annotations
 
 import contextlib
+import importlib.resources
 import importlib.util
 import io
 import sqlite3
@@ -17,12 +18,20 @@ import tempfile
 import unittest
 from pathlib import Path
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "hub_of_agents.py"
-
-
 def load():
-    spec = importlib.util.spec_from_file_location("hub_of_agents", EXAMPLE)
+    """A fresh copy of the module, so a test may patch it without leaking.
+
+    It lives in the package now (atlas/systems/hub_of_agents.py) rather than in
+    examples/, which is what lets `atlas systems run` reach it from an
+    ordinary pip install.
+    """
+    source = importlib.resources.files("atlas.systems").joinpath("hub_of_agents.py")
+    spec = importlib.util.spec_from_file_location(
+        "atlas.systems._hub_of_agents_under_test", str(source))
     module = importlib.util.module_from_spec(spec)
+    # Loading by path drops the package context, and the module uses relative
+    # imports; naming its package restores them.
+    module.__package__ = "atlas.systems"
     spec.loader.exec_module(module)
     return module
 

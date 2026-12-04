@@ -83,16 +83,26 @@ class TestTheSnapshot(unittest.TestCase):
 class TestItDoesNotOverclaim(unittest.TestCase):
     """The catalogue is designs. The API has to keep saying so."""
 
-    def test_only_one_system_is_implemented(self):
+    def test_two_systems_are_implemented(self):
+        """A hard count, so growth is a deliberate edit rather than a drift."""
         implemented = catalog.implemented()
-        self.assertEqual(len(implemented), 1)
-        self.assertEqual(implemented[0].slug,
-                         "hub-of-agents-data-integrity-layer")
-        self.assertTrue(implemented[0].implementation.startswith("https://"))
+        self.assertEqual(len(implemented), 2)
+        self.assertEqual(
+            [system.slug for system in implemented],
+            ["fde-reflex-arc-infrastructure",
+             "hub-of-agents-data-integrity-layer"])
+        for system in implemented:
+            self.assertTrue(system.implementation.startswith("https://"))
 
-    def test_the_other_thirty_nine_say_they_are_not(self):
+    def test_the_implemented_set_matches_the_runnable_registry(self):
+        """Two sources of truth for the same fact; they must not diverge."""
+        from atlas import systems
+        self.assertEqual(sorted(s.slug for s in catalog.implemented()),
+                         sorted(systems.slugs()))
+
+    def test_the_other_thirty_eight_say_they_are_not(self):
         unbuilt = [s for s in catalog.systems() if not s.is_implemented]
-        self.assertEqual(len(unbuilt), 39)
+        self.assertEqual(len(unbuilt), 38)
         for system in unbuilt:
             self.assertIsNone(system.implementation)
 

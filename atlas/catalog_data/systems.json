@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "bfd97d01465e53521d37722bbf8456c49f886c80"
+  "commit": "47630a629255d5e6408b07beaa64a29a6589bc30"
  },
  "systems": [
   {
@@ -1392,7 +1392,7 @@
      "date": "2026-09-22"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/fde_reflex_arc.py"
   },
   {
    "slug": "financial-system-stack-agi",
@@ -1532,7 +1532,7 @@
      "date": "2026-05-31"
     }
    ],
-   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/examples/hub_of_agents.py"
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/hub_of_agents.py"
   },
   {
    "slug": "multi-agent-financial-trading-system",

@@ -188,6 +188,86 @@ catalog.source()
 # {'repository': 'MuhammadAiez/agent-atlas', 'commit': 'bfd97d0...'}
 ```
 
+## The systems that run
+
+```bash
+pip install atlas-governed
+atlas systems
+```
+
+```
+  fde-reflex-arc-infrastructure
+    governance: 6/8 rules enforced
+  hub-of-agents-data-integrity-layer
+    governance: 5/5 rules enforced
+
+2 of 40 catalogued systems run.
+11 of 265 catalogued governance rules are enforced in code
+(2 stated by a running system's design and declared unmet).
+```
+
+Those are the numbers this project is actually about. A catalogue can report
+40 systems and 265 governance rules; a runtime has to report how many of them
+it keeps. Right now that is 11, and `atlas systems <slug>` prints them rule by
+rule, with the mechanism that enforces each one - or nothing, where nothing
+does:
+
+```
+  [enforced] Spokes must not depend on the Hub for runtime operation; the Hub
+             governs and evolves but does not execute, so sites degrade
+             gracefully instead of failing if it goes dark.
+      -> measured with the Hub's socket closed: the Spoke cycle still succeeds
+         and the event spools; remediation tools are scoped to the reflex
+         capability, so the Hub can only dispatch
+
+  [  NOT   ] Every Spoke runs a pull-based GitOps reconciliation agent that
+             fetches desired state on its own schedule.
+```
+
+Each rule's text is checked against the catalogue page it came from, in both
+directions, so an implementation cannot claim a rule nobody wrote or quietly
+drop one it does not keep.
+
+### FDE Reflex Arc Infrastructure
+
+```bash
+atlas systems fde-reflex-arc-infrastructure --run
+```
+
+Edge Spokes sample host telemetry, evaluate it against declarative
+invariants, and either autofix locally or escalate to a central Hub where a
+Correlator turns repeated field violations into feedback. Its central claim is
+falsifiable, so the run falsifies it: **Scene 2 stops the Hub's socket** and
+runs the same Spoke cycle again. Sampling, evaluation and local autofix all
+still succeed; the undeliverable event is spooled to disk and replayed when
+the Hub comes back.
+
+It also shows a HIGH-risk remediation - reimaging a site - refused when the
+operator says no and applied when they say yes, the Hub denied the ability to
+execute a remediation it may only dispatch, a tampered artifact refused
+admission, and per-site event storage trimmed to the newest 1,000. Twenty-four
+declared outcomes, and the script exits non-zero if any of them fails to hold.
+
+`sqlite3` stands in for Redis, `http.server` for FastAPI, `urllib` for httpx.
+Rego/OPA, NATS JetStream and image signing are **not implemented**, and the
+run says so.
+
+### Hub of Agents Data Integrity Layer
+
+```bash
+atlas systems hub-of-agents-data-integrity-layer --run
+```
+
+Described below under "Run a system that was designed two years ago".
+
+### Adopting one of the other 38
+
+[CONTRIBUTING.md](CONTRIBUTING.md) sets out what an implementation has to do.
+The short version: express the architecture rather than the original code,
+declare your substitutions and your absences, map every governance rule
+verbatim, make the central rule falsifiable and then falsify it, and
+mutation-test each mechanism. Leaving a rule unmet is fine. Hiding it is not.
+
 ## Run a system that was designed two years ago
 
 ```bash
@@ -512,6 +592,9 @@ atlas catalog                   # all 40 catalogued systems
 atlas catalog --with-tools      # only the 20 with named tools
 atlas catalog <slug>            # agents, governance rules and sources
 atlas catalog <slug> --scaffold # Python for that system's structure
+atlas systems                   # the systems that run, and their governance
+atlas systems <slug>            # which rules hold, and which do not
+atlas systems <slug> --run      # execute one
 atlas tools                     # registered tools and risk levels
 atlas info                      # runtime configuration as JSON
 atlas audit .atlas/audit.sqlite --tail 20
@@ -607,7 +690,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-239 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all three shipped examples end to end, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+298 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, both runnable systems end to end including the Hub-blackout measurement, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 ## Layout
 
@@ -628,13 +711,16 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   catalog.py       # the 40 catalogued systems, as data
   catalog_data/    # systems.json, generated from agent-atlas
+  systems/         # the 2 that run, and their governance coverage
+    hub_of_agents.py
+    fde_reflex_arc.py
   demo.py          # the demonstration system
-  cli.py           # atlas demo / catalog / tools / info / audit
+  cli.py           # atlas demo / catalog / systems / tools / info / audit
 examples/
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 239 tests
+tests/             # 298 tests
 ```
 
 ## License
