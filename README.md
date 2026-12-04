@@ -306,6 +306,41 @@ that proposes a capability or action nobody registered is refused by name and
 written to the audit trail. A model cannot widen the set of things the system
 can do by asking convincingly - only by you registering a tool.
 
+### Scoping a tool to a capability
+
+By default any worker may call any registered tool: a capability is a routing
+label, and the policy gate is what restricts the call. That is a real choice,
+but left implicit it misleads a planner - `capability_catalog()` offered every
+tool under every capability, and a live model took that at its word and routed
+a `send_email` step to `analysis`. Nothing refused it, because nothing had been
+told it was wrong.
+
+Declare the capabilities and the label becomes a boundary:
+
+```python
+atlas.tool("count_words", count_words)                          # any capability
+atlas.tool("write_note", write_note, capabilities="writing")    # one
+atlas.tool("send_email", send_email, capabilities=["delivery", "ops"])
+
+atlas.capability_catalog()
+# {'analysis': ['count_words'],
+#  'delivery': ['count_words', 'send_email'],
+#  'writing':  ['count_words', 'write_note']}
+```
+
+The catalogue then tells a planner the truth, and the registry refuses the call
+as well - a plan can arrive from anywhere, so the boundary does not rely on the
+planner having been honest. A mis-route is denied, written to the audit trail,
+and not retried.
+
+```python
+atlas.plan([Step("analysis", "send_email", {"to": "a@b.c", "subject": "hi"})])
+result = atlas.run("send it", halt_on_error=False)
+result.results[0].error
+# PolicyDenied: denied 'send_email': capability 'analysis' may not call
+# 'send_email' (allowed: delivery, ops)
+```
+
 ```python
 # The model is told what exists, and may still invent something.
 atlas.plan_with(LLMPlanner(capabilities=atlas.capability_catalog(), ...))
@@ -339,7 +374,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-124 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, the LLM planner over a real HTTP endpoint, tool introspection, and end-to-end runs.
+140 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, and end-to-end runs.
 
 ## Layout
 
@@ -360,7 +395,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 124 tests
+tests/             # 140 tests
 ```
 
 ## License

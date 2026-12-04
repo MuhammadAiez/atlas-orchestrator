@@ -371,3 +371,115 @@ class TestUnroutableStepIsAudited(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Recorded verbatim from openai/gpt-oss-120b via Groq's OpenAI-compatible
+# endpoint on 2026-12-04, for the request in TestRecordedLiveReply below. This
+# is the artifact of actually running the planner against a model, kept so CI
+# exercises the real reply shape - pretty-printed JSON, labels on some steps
+# and not others - without a network call or an API key.
+#
+# It is also evidence: every step is routed to "analysis", including two
+# actions registered against other capabilities. See the test.
+RECORDED_LIVE_REPLY = '''[
+  {
+    "capability": "analysis",
+    "action": "count_words",
+    "args": {
+      "text": "the meeting ran long today"
+    },
+    "label": "count"
+  },
+  {
+    "capability": "analysis",
+    "action": "write_note",
+    "args": {
+      "path": "summary.md",
+      "text": "${count}"
+    },
+    "label": "note"
+  },
+  {
+    "capability": "analysis",
+    "action": "send_email",
+    "args": {
+      "to": "lead@example.com",
+      "subject": "word count"
+    }
+  }
+]'''
+
+LIVE_REQUEST = ("Count the words in 'the meeting ran long today', write the "
+                "count to summary.md, then email it to lead@example.com with "
+                "subject 'word count'")
+
+
+class TestRecordedLiveReply(unittest.TestCase):
+    """Replay of a real model's reply, with no network.
+
+    What this pins is the thing a hand-written stub cannot: that a live model,
+    given this catalogue and these signatures, returns a plan Atlas can
+    actually execute. Before the signatures were sent it did not - it called
+    ``write_note(filename=..., content=...)`` and wrote ``{{count}}``.
+    """
+
+    CATALOG = {"analysis": ["count_words", "write_note", "send_email"],
+               "writing": ["count_words", "write_note", "send_email"],
+               "delivery": ["count_words", "write_note", "send_email"]}
+
+    def plan(self):
+        with StubEndpoint(ok(RECORDED_LIVE_REPLY)) as endpoint:
+            planner = LLMPlanner(base_url=endpoint.base_url,
+                                 capabilities=self.CATALOG)
+            return planner.plan(LIVE_REQUEST, {})
+
+    def test_the_real_reply_parses_into_three_steps(self):
+        steps = self.plan()
+        self.assertEqual([s.action for s in steps],
+                         ["count_words", "write_note", "send_email"])
+
+    def test_it_uses_the_tools_real_argument_names(self):
+        """The regression this round existed to fix."""
+        steps = self.plan()
+        self.assertEqual(set(steps[1].args), {"path", "text"})
+        self.assertEqual(set(steps[2].args), {"to", "subject"})
+
+    def test_it_uses_the_reference_syntax_that_resolves(self):
+        steps = self.plan()
+        self.assertEqual(steps[0].label, "count")
+        self.assertEqual(steps[1].args["text"], "${count}")
+
+    def test_a_step_with_no_label_is_not_an_error(self):
+        self.assertEqual(self.plan()[2].label, "")
+
+    def test_the_recorded_plan_runs_end_to_end(self):
+        with temp_workspace() as workspace:
+            asked = []
+            atlas = Atlas(workspace=workspace,
+                          approver=lambda a, r, g: asked.append(a) or True)
+            atlas.tool("count_words", lambda text: {"count": len(text.split())})
+            atlas.tool("write_note", lambda path, text: {"wrote": path},
+                       risk=Risk.MEDIUM)
+            atlas.tool("send_email", lambda to, subject: {"queued": True},
+                       risk=Risk.HIGH)
+            atlas.worker("analyst", capability="analysis")
+            try:
+                atlas.plan(self.plan())
+                result = atlas.run(LIVE_REQUEST, halt_on_error=False)
+                self.assertTrue(result.ok, [r.error for r in result.results])
+                self.assertEqual(result.results[0].output, {"count": 5})
+                self.assertEqual(asked, ["send_email"])
+            finally:
+                atlas.close()
+
+    def test_everything_was_routed_to_one_capability(self):
+        """Not an assertion that this is desirable - a record that it happened.
+
+        ``capability_catalog()`` advertises every registered tool under every
+        capability, so the model was told truthfully that "analysis" could
+        send email, and it believed us. The catalogue check cannot refuse a
+        mis-route it was never told was one. Governance still held - the
+        high-risk step went to the approver - but the worker separation the
+        capabilities imply is not a boundary the planner is given.
+        """
+        self.assertEqual({s.capability for s in self.plan()}, {"analysis"})

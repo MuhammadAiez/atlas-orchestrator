@@ -136,6 +136,7 @@ class Worker(BaseAgent):
                     action, args, actor=self.name,
                     correlation_id=message.correlation_id,
                     governor=self.governor, budget=self.budget,
+                    capability=self.capability,
                 )
                 self.tool_calls += 1
                 self.breaker.record_success()

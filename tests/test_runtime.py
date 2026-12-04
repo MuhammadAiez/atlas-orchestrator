@@ -369,3 +369,82 @@ class TestIntrospection(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCapabilityScopingEndToEnd(unittest.TestCase):
+    """The boundary has to hold at execution, not only in the catalogue.
+
+    Telling a planner the truth is half of it. A plan can arrive from
+    anywhere - a static list, a function, a model that ignored the
+    catalogue - so the registry refuses the call as well, and the refusal is
+    audited like any other.
+    """
+
+    def build(self, workspace):
+        atlas = Atlas(workspace=workspace,
+                      policy=Policy(workspace=workspace, risk_ceiling=Risk.HIGH,
+                                    approval_at=Risk.CRITICAL))
+        atlas.tool("count_words", lambda text: {"count": len(text.split())})
+        atlas.tool("send_email", lambda to, subject: {"queued": True},
+                   risk=Risk.HIGH, capabilities="delivery")
+        atlas.worker("analyst", capability="analysis")
+        atlas.worker("courier", capability="delivery")
+        return atlas
+
+    def test_the_catalogue_no_longer_offers_every_tool_everywhere(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                catalog = atlas.capability_catalog()
+                self.assertEqual(catalog["analysis"], ["count_words"])
+                self.assertEqual(catalog["delivery"],
+                                 ["count_words", "send_email"])
+            finally:
+                atlas.close()
+
+    def test_the_right_capability_may_still_call_it(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("delivery", "send_email",
+                                 {"to": "a@b.c", "subject": "hi"})])
+                result = atlas.run("send it", halt_on_error=False)
+                self.assertTrue(result.ok, [r.error for r in result.results])
+            finally:
+                atlas.close()
+
+    def test_a_mis_routed_step_is_refused_and_recorded(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("analysis", "send_email",
+                                 {"to": "a@b.c", "subject": "hi"})])
+                result = atlas.run("send it", halt_on_error=False)
+                self.assertFalse(result.ok)
+                self.assertIn("may not call", result.results[0].error)
+
+                rows = atlas.audit.for_correlation(
+                    result.results[0].correlation_id)
+                refusals = [r for r in rows if r["outcome"] == "refused"]
+                self.assertEqual(len(refusals), 1, rows)
+                self.assertEqual(refusals[0]["action"], "send_email")
+                self.assertEqual(refusals[0]["decision"], "deny")
+                self.assertIn("delivery", refusals[0]["reason"])
+            finally:
+                atlas.close()
+
+    def test_a_mis_route_is_not_retried(self):
+        """A refusal is deterministic; retrying would only double-log it."""
+        with temp_workspace() as workspace:
+            atlas = Atlas(workspace=workspace)
+            atlas.tool("send_email", lambda to: None, capabilities="delivery")
+            atlas.worker("analyst", capability="analysis", max_retries=3)
+            try:
+                atlas.plan([Step("analysis", "send_email", {"to": "a@b.c"})])
+                result = atlas.run("send it", halt_on_error=False)
+                self.assertFalse(result.ok)
+                rows = atlas.audit.tail(10)
+                self.assertEqual(
+                    len([r for r in rows if r["outcome"] == "refused"]), 1, rows)
+            finally:
+                atlas.close()

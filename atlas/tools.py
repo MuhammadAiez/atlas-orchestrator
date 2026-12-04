@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from .budget import Budget
 from .errors import PolicyDenied, ToolFailed, UnknownTool
@@ -41,6 +41,20 @@ class Tool:
     risk: Risk = Risk.LOW
     schema: dict[str, Any] = field(default_factory=dict)
     needs_approval: bool = False
+    capabilities: frozenset[str] | None = None
+
+    def allows(self, capability: str | None) -> bool:
+        """Whether a worker with this capability may call this tool.
+
+        ``capabilities=None`` means any of them, which is the default and
+        what every tool did before this existed. Declaring them turns the
+        capability from a routing label into a boundary, and makes
+        ``capability_catalog()`` tell a planner the truth about which
+        actions each capability can actually reach.
+        """
+        if self.capabilities is None or capability is None:
+            return True
+        return capability in self.capabilities
 
     def parameters(self) -> list[str]:
         """The argument names this tool accepts.
@@ -82,6 +96,8 @@ class Tool:
             "parameters": self.schema,
             "accepts": self.parameters(),
             "signature": self.signature(),
+            "capabilities": (None if self.capabilities is None
+                             else sorted(self.capabilities)),
         }
 
 
@@ -98,12 +114,16 @@ class ToolRegistry:
         description: str = "",
         schema: Mapping[str, Any] | None = None,
         needs_approval: bool = False,
+        capabilities: Iterable[str] | str | None = None,
     ) -> Tool:
         if name in self._tools:
             raise ValueError(f"tool {name!r} is already registered")
+        if isinstance(capabilities, str):
+            capabilities = [capabilities]
         tool = Tool(
             name=name, fn=fn, description=description, risk=risk,
             schema=dict(schema or {}), needs_approval=needs_approval,
+            capabilities=None if capabilities is None else frozenset(capabilities),
         )
         self._tools[name] = tool
         return tool
@@ -120,6 +140,11 @@ class ToolRegistry:
     def names(self) -> list[str]:
         return sorted(self._tools)
 
+    def for_capability(self, capability: str) -> list[str]:
+        """The actions a worker with this capability may actually call."""
+        return sorted(name for name, tool in self._tools.items()
+                      if tool.allows(capability))
+
     def specs(self) -> list[dict[str, Any]]:
         return [t.spec() for t in sorted(self._tools.values(), key=lambda t: t.name)]
 
@@ -132,10 +157,22 @@ class ToolRegistry:
         correlation_id: str,
         governor: Governor,
         budget: Budget,
+        capability: str | None = None,
     ) -> Any:
         tool = self.get(name)
         args = dict(args or {})
         budget.spend_tool_call()
+
+        if not tool.allows(capability):
+            # Refused before policy sees it: policy rules are about the
+            # action, and this is about who may ask for it. It still belongs
+            # in the audit trail, for the same reason an invented action does.
+            reason = (f"capability {capability!r} may not call {name!r} "
+                      f"(allowed: {', '.join(sorted(tool.capabilities or ()))})")
+            governor.record_refusal(
+                action=name, actor=actor, correlation_id=correlation_id,
+                reason=reason, risk=tool.risk)
+            raise PolicyDenied(name, reason)
 
         risk = tool.risk
         decision, reason = await governor.review(

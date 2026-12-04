@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from .agents import Supervisor, Worker
 from .audit import AuditSink
@@ -93,10 +93,12 @@ class Atlas:
         description: str = "",
         schema: Mapping[str, Any] | None = None,
         needs_approval: bool = False,
+        capabilities: Iterable[str] | str | None = None,
     ) -> Tool:
         return self.tools.register(
             name, fn, risk=Risk(risk) if isinstance(risk, str) else risk,
             description=description, schema=schema, needs_approval=needs_approval,
+            capabilities=capabilities,
         )
 
     def worker(
@@ -191,8 +193,8 @@ class Atlas:
 
     # -- introspection -------------------------------------------------
     def capability_catalog(self) -> dict[str, list[str]]:
-        actions = self.tools.names()
-        return {capability: list(actions) for capability in sorted(self._routes)}
+        return {capability: self.tools.for_capability(capability)
+                for capability in sorted(self._routes)}
 
     def summary(self) -> dict[str, Any]:
         return {

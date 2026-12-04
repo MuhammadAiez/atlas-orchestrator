@@ -113,5 +113,61 @@ class TestSpec(unittest.TestCase):
                          ["alpha", "zebra"])
 
 
+
+class TestCapabilityScoping(unittest.TestCase):
+    """A capability can be a boundary, not only a routing label.
+
+    Before this, ``capability_catalog()`` advertised every registered tool
+    under every capability. A live model took that at its word and routed a
+    `send_email` step to "analysis"; nothing refused it, because nothing had
+    ever been told it was wrong. Governance still held - the high-risk step
+    went to the approver - but the worker separation the capabilities imply
+    was not a boundary at all.
+    """
+
+    def registry(self):
+        registry = ToolRegistry()
+        registry.register("count_words", lambda text: {"n": 1})
+        registry.register("write_note", write_note, capabilities="writing")
+        registry.register("send_email", lambda to, subject: None,
+                          capabilities=["delivery", "ops"])
+        return registry
+
+    def test_an_unscoped_tool_is_open_to_every_capability(self):
+        tool = Tool(name="count_words", fn=lambda text: None)
+        self.assertTrue(tool.allows("analysis"))
+        self.assertTrue(tool.allows("anything-at-all"))
+        self.assertTrue(tool.allows(None))
+
+    def test_a_scoped_tool_admits_only_its_own(self):
+        registry = self.registry()
+        self.assertTrue(registry.get("write_note").allows("writing"))
+        self.assertFalse(registry.get("write_note").allows("analysis"))
+
+    def test_a_single_capability_may_be_given_as_a_string(self):
+        self.assertEqual(self.registry().get("write_note").capabilities,
+                         frozenset({"writing"}))
+
+    def test_several_capabilities_may_share_a_tool(self):
+        email = self.registry().get("send_email")
+        self.assertTrue(email.allows("delivery"))
+        self.assertTrue(email.allows("ops"))
+        self.assertFalse(email.allows("writing"))
+
+    def test_the_catalogue_reports_only_what_a_capability_can_reach(self):
+        registry = self.registry()
+        self.assertEqual(registry.for_capability("analysis"), ["count_words"])
+        self.assertEqual(registry.for_capability("writing"),
+                         ["count_words", "write_note"])
+        self.assertEqual(registry.for_capability("delivery"),
+                         ["count_words", "send_email"])
+
+    def test_scoping_is_visible_in_the_spec_sent_to_a_planner(self):
+        by_name = {s["name"]: s for s in self.registry().specs()}
+        self.assertIsNone(by_name["count_words"]["capabilities"])
+        self.assertEqual(by_name["send_email"]["capabilities"],
+                         ["delivery", "ops"])
+
+
 if __name__ == "__main__":
     unittest.main()
