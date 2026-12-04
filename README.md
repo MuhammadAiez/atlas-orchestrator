@@ -136,7 +136,7 @@ result = atlas.run("summarise the meeting", context={"request": "the meeting ran
 |---|---|
 | `Orchestrator` | Plans, dispatches, resolves `${refs}`, verifies, halts on failure |
 | `Supervisor` | Routes a capability to the worker that owns it |
-| `Worker` | Executes a tool, retries transient failures, quarantines itself |
+| `Worker` | Executes a tool, retries transient failures, refuses deterministic ones, quarantines itself |
 | `EventBus` | In-process async queues, one inbox per agent |
 | `Governor` | Applies policy, resolves approvals, writes audit rows |
 | `AuditSink` | Append-only JSONL plus a queryable SQLite mirror |
@@ -262,6 +262,23 @@ Action signatures - use these argument names exactly:
 
 Signatures come from an explicit `schema=` if you gave one, otherwise from the
 callable itself, so most tools need no extra declaration.
+
+Arguments are also checked against the signature *before* the call, so a plan
+that guesses wrong is refused once rather than retried. It used to cost four
+budget spends and eight audit rows - four allow/error pairs, reading as four
+attempts policy had approved - for a call that could not succeed:
+
+```python
+atlas.plan([Step("writing", "write_note", {"filename": "x.md", "content": "hi"})])
+result = atlas.run("go", halt_on_error=False)
+result.results[0].error
+# InvalidArguments: cannot call 'write_note': missing a required argument:
+# 'path' (accepts: write_note(path, text))
+```
+
+`InvalidArguments` is deliberately not `ToolFailed`: the tool never ran. A
+transient `RuntimeError` from a tool that did run is still retried, because
+that one might succeed next time.
 
 ## Data flow between steps
 
@@ -390,7 +407,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-151 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, and end-to-end runs.
+162 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, and end-to-end runs.
 
 ## Layout
 
@@ -411,7 +428,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 151 tests
+tests/             # 162 tests
 ```
 
 ## License

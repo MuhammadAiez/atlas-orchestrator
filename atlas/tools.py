@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping
 
 from .budget import Budget
-from .errors import PolicyDenied, ToolFailed, UnknownTool
+from .errors import InvalidArguments, PolicyDenied, ToolFailed, UnknownTool
 from .governor import Governor
 from .model import Decision, Risk
 
@@ -82,6 +82,25 @@ class Tool:
             name for name, param in signature.parameters.items()
             if param.kind in (param.POSITIONAL_OR_KEYWORD, param.KEYWORD_ONLY)
         ]
+
+    def argument_error(self, args: Mapping[str, Any]) -> str:
+        """Why ``args`` cannot be passed to this tool, or ``""`` if they can.
+
+        Checked before the call rather than discovered by making it. A
+        ``TypeError`` from a bad keyword argument is deterministic, so a
+        worker that retries it burns its budget and writes the same failure
+        into the audit trail once per attempt - four allow/error pairs for a
+        call that was never going to work.
+        """
+        try:
+            signature = inspect.signature(self.fn)
+        except (TypeError, ValueError):
+            return ""   # not introspectable: nothing to check against
+        try:
+            signature.bind(**args)
+        except TypeError as exc:
+            return str(exc)
+        return ""
 
     def signature(self) -> str:
         """``write_note(path, text)`` - for prompts and the CLI."""
@@ -173,6 +192,14 @@ class ToolRegistry:
                 action=name, actor=actor, correlation_id=correlation_id,
                 reason=reason, risk=tool.risk)
             raise PolicyDenied(name, reason)
+
+        problem = tool.argument_error(args)
+        if problem:
+            reason = f"{problem} (accepts: {tool.signature()})"
+            governor.record_refusal(
+                action=name, actor=actor, correlation_id=correlation_id,
+                reason=reason, risk=tool.risk)
+            raise InvalidArguments(name, reason)
 
         risk = tool.risk
         decision, reason = await governor.review(

@@ -10,6 +10,7 @@ that fixed it.
 from __future__ import annotations
 
 import unittest
+import unittest.mock
 
 from atlas.model import Risk
 from atlas.tools import Tool, ToolRegistry
@@ -171,3 +172,48 @@ class TestCapabilityScoping(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestArgumentChecking(unittest.TestCase):
+    """Arguments are checked before the call, not discovered by making it."""
+
+    def tool(self):
+        return Tool(name="write_note", fn=write_note)
+
+    def test_correct_arguments_pass(self):
+        self.assertEqual(self.tool().argument_error({"path": "a", "text": "b"}), "")
+
+    def test_an_unexpected_keyword_is_named(self):
+        problem = self.tool().argument_error(
+            {"filename": "a", "content": "b"})
+        self.assertTrue(problem)
+
+    def test_a_missing_argument_is_named(self):
+        problem = self.tool().argument_error({"path": "a"})
+        self.assertIn("text", problem)
+
+    def test_a_tool_taking_kwargs_accepts_anything(self):
+        tool = Tool(name="flexible", fn=lambda **kw: None)
+        self.assertEqual(tool.argument_error({"whatever": 1}), "")
+
+    def test_a_positional_only_parameter_cannot_be_passed_by_name(self):
+        """True of several builtins: ``len(obj=[1])`` really does fail."""
+        self.assertIn("obj", Tool(name="len", fn=len).argument_error({"obj": [1]}))
+
+    def test_an_uninspectable_callable_is_not_second_guessed(self):
+        """Better to let the call fail than to refuse a valid one.
+
+        Not every callable can be introspected. Where the signature cannot be
+        read there is nothing to check against, and inventing a restriction
+        would refuse calls that would have worked.
+        """
+        class Opaque:
+            def __call__(self, **kw):
+                return kw
+
+        opaque = Opaque()
+        with unittest.mock.patch("atlas.tools.inspect.signature",
+                                 side_effect=ValueError("no signature")):
+            tool = Tool(name="opaque", fn=opaque)
+            self.assertEqual(tool.argument_error({"anything": 1}), "")
+            self.assertEqual(tool.parameters(), [])

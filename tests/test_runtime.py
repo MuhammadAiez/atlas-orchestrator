@@ -631,3 +631,90 @@ class TestForRunWithoutSqlite(unittest.TestCase):
 
             self.assertEqual(from_jsonl, ["run1", "run1.0", "run1.1"])
             self.assertEqual(from_sqlite, from_jsonl)
+
+
+class TestBadArgumentsAreNotRetried(unittest.TestCase):
+    """A deterministic failure must not be retried.
+
+    A live model, before it was sent the signatures, called
+    ``write_note(filename=..., content=...)`` against a tool taking ``path``
+    and ``text``. The worker retried it four times: four budget spends and
+    four allow/error pairs in the audit trail, which read as four attempts
+    that policy had approved, for a call that could never succeed.
+    """
+
+    def build(self, workspace, **kwargs):
+        atlas = Atlas(workspace=workspace)
+        atlas.tool("write_note", lambda path, text: {"wrote": path})
+        atlas.worker("writer", capability="writing", max_retries=3, **kwargs)
+        return atlas
+
+    def run_bad(self, atlas):
+        atlas.plan([Step("writing", "write_note",
+                         {"filename": "x.md", "content": "hi"})])
+        return atlas.run("go", halt_on_error=False)
+
+    def test_it_is_refused_once(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                result = self.run_bad(atlas)
+                self.assertFalse(result.ok)
+                rows = atlas.audit.for_run(result.run_id)
+                self.assertEqual(len(rows), 1, rows)
+                self.assertEqual(rows[0]["outcome"], "refused")
+            finally:
+                atlas.close()
+
+    def test_the_error_names_the_signature_the_caller_should_have_used(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                result = self.run_bad(atlas)
+                self.assertIn("write_note(path, text)", result.results[0].error)
+            finally:
+                atlas.close()
+
+    def test_it_is_never_reported_as_allowed(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                result = self.run_bad(atlas)
+                rows = atlas.audit.for_run(result.run_id)
+                self.assertNotIn("allowed", [r["outcome"] for r in rows])
+            finally:
+                atlas.close()
+
+    def test_it_spends_the_budget_once(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                before = atlas.budget.snapshot().get("tool_calls", 0)
+                self.run_bad(atlas)
+                spent = atlas.budget.snapshot().get("tool_calls", 0) - before
+                self.assertEqual(spent, 1)
+            finally:
+                atlas.close()
+
+    def test_a_genuine_runtime_failure_is_still_retried(self):
+        """The distinction is the point: this one might succeed next time."""
+        with temp_workspace() as workspace:
+            attempts = []
+
+            def flaky(path, text):
+                attempts.append(path)
+                if len(attempts) < 3:
+                    raise RuntimeError("transient")
+                return {"wrote": path}
+
+            atlas = Atlas(workspace=workspace)
+            atlas.tool("write_note", flaky)
+            atlas.worker("writer", capability="writing", max_retries=3)
+            try:
+                atlas.plan([Step("writing", "write_note",
+                                 {"path": "x.md", "text": "hi"})])
+                result = atlas.run("go", halt_on_error=False)
+                self.assertTrue(result.ok, [r.error for r in result.results])
+                self.assertEqual(len(attempts), 3)
+            finally:
+                atlas.close()
