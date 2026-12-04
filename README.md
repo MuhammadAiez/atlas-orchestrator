@@ -201,10 +201,26 @@ A low-risk tool you simply want eyes on is the common case, and it does not need
 
 ```python
 atlas.audit.tail(10)                                  # newest last
+atlas.audit.for_run(result.run_id)                    # one whole run, in order
 cid = result.results[0].correlation_id                # one step
 atlas.audit.for_correlation(cid)                      # everything that step caused
 atlas.audit.count("deny")                             # how often policy said no
 ```
+
+A step is filed under `<run_id>.<index>`, so `for_run` returns the run's own
+rows and every step's, oldest first, and `for_correlation` still narrows to a
+single step. A run that went partly wrong comes back whole:
+
+```
+<run>.0  allow  count_words  allowed   within policy
+<run>.0  allow  count_words  ok        executed
+<run>.1  deny   count_words  refused   argument resolution: unknown reference 'nope'; available: ['count_words', 'step0']
+<run>.2  deny   whatever     refused   no route for capability 'ghost'
+```
+
+Note the last two. Neither step reached a worker, so no policy rule ever
+evaluated them - which is exactly why they are written down. An audit trail
+that only records the calls that happened is not evidence of what was refused.
 
 ```bash
 atlas audit .atlas/audit.sqlite --tail 20
@@ -350,7 +366,7 @@ result.ok                 # False
 result.halted_reason      # planning failed: planner proposed steps outside
                           # the catalogue: step 0 uses unknown capability
                           # 'database'
-atlas.audit.for_correlation(result.run_id)   # the refusal, with risk 'unknown'
+atlas.audit.for_run(result.run_id)           # the refusal, with risk 'unknown'
 ```
 
 An action the system does not have carries no declared risk, so it is recorded
@@ -374,7 +390,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-140 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, and end-to-end runs.
+151 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, and end-to-end runs.
 
 ## Layout
 
@@ -395,7 +411,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   demo.py          # the demonstration system
   cli.py           # atlas demo / tools / info / audit
-tests/             # 140 tests
+tests/             # 151 tests
 ```
 
 ## License

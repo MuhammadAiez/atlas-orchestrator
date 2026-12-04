@@ -448,3 +448,186 @@ class TestCapabilityScopingEndToEnd(unittest.TestCase):
                     len([r for r in rows if r["outcome"] == "refused"]), 1, rows)
             finally:
                 atlas.close()
+
+
+class TestARunsTrailIsRetrievable(unittest.TestCase):
+    """You must be able to ask for one run's audit trail.
+
+    `audit.for_correlation(result.run_id)` - the call the README showed -
+    returned nothing for every run, successful or not: each step was filed
+    under a fresh uuid that appeared in no result the caller held, so a
+    complete trail existed and was unreachable by the only identifier the
+    caller had. For a tool whose whole claim is the audit trail, that is the
+    defect that matters most.
+    """
+
+    def build(self, workspace):
+        atlas = Atlas(workspace=workspace)
+        atlas.tool("count_words", lambda text: {"count": len(text.split())})
+        atlas.worker("analyst", capability="analysis")
+        return atlas
+
+    def test_a_successful_run_is_retrievable_by_its_run_id(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("analysis", "count_words", {"text": "one two"}),
+                            Step("analysis", "count_words", {"text": "three"})])
+                result = atlas.run("go")
+                self.assertTrue(result.ok)
+                rows = atlas.audit.for_run(result.run_id)
+                self.assertEqual([r["outcome"] for r in rows],
+                                 ["allowed", "ok", "allowed", "ok"])
+            finally:
+                atlas.close()
+
+    def test_each_step_keeps_its_own_id_within_the_run(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("analysis", "count_words", {"text": "a"}),
+                            Step("analysis", "count_words", {"text": "b"})])
+                result = atlas.run("go")
+                first, second = (r.correlation_id for r in result.results)
+                self.assertNotEqual(first, second)
+                self.assertTrue(first.startswith(result.run_id))
+                self.assertTrue(second.startswith(result.run_id))
+            finally:
+                atlas.close()
+
+    def test_a_single_step_is_still_retrievable_on_its_own(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("analysis", "count_words", {"text": "a"}),
+                            Step("analysis", "count_words", {"text": "b"})])
+                result = atlas.run("go")
+                rows = atlas.audit.for_correlation(
+                    result.results[1].correlation_id)
+                self.assertEqual(len(rows), 2, rows)
+            finally:
+                atlas.close()
+
+    def test_an_unroutable_step_appears_in_its_runs_trail(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("ghost", "whatever", {})])
+                result = atlas.run("go", halt_on_error=False)
+                rows = atlas.audit.for_run(result.run_id)
+                self.assertEqual([r["outcome"] for r in rows], ["refused"])
+            finally:
+                atlas.close()
+
+    def test_an_unresolvable_argument_is_audited_at_all(self):
+        """This step was previously refused with no audit row whatsoever."""
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("analysis", "count_words", {"text": "${nope}"})])
+                result = atlas.run("go", halt_on_error=False)
+                self.assertFalse(result.ok)
+                rows = atlas.audit.for_run(result.run_id)
+                self.assertEqual(len(rows), 1, rows)
+                self.assertEqual(rows[0]["decision"], "deny")
+                self.assertEqual(rows[0]["outcome"], "refused")
+                self.assertIn("nope", rows[0]["reason"])
+                self.assertEqual(rows[0]["correlation_id"],
+                                 result.results[0].correlation_id)
+            finally:
+                atlas.close()
+
+    def test_a_mixed_run_comes_back_whole_and_in_order(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([
+                    Step("analysis", "count_words", {"text": "one two"}),
+                    Step("analysis", "count_words", {"text": "${nope}"}),
+                    Step("ghost", "whatever", {}),
+                ])
+                result = atlas.run("go", halt_on_error=False)
+                rows = atlas.audit.for_run(result.run_id)
+                self.assertEqual([r["outcome"] for r in rows],
+                                 ["allowed", "ok", "refused", "refused"])
+            finally:
+                atlas.close()
+
+    def test_one_runs_rows_do_not_leak_into_anothers(self):
+        with temp_workspace() as workspace:
+            atlas = self.build(workspace)
+            try:
+                atlas.plan([Step("analysis", "count_words", {"text": "a"})])
+                first = atlas.run("go")
+                atlas.plan([Step("analysis", "count_words", {"text": "b"})])
+                second = atlas.run("go again")
+                self.assertNotEqual(first.run_id, second.run_id)
+                self.assertEqual(len(atlas.audit.for_run(first.run_id)), 2)
+                self.assertEqual(len(atlas.audit.for_run(second.run_id)), 2)
+            finally:
+                atlas.close()
+
+
+class TestForRunWithoutSqlite(unittest.TestCase):
+    """The JSONL sink has to answer the same question the same way.
+
+    It is the fallback when sqlite is unavailable, and it filters in Python
+    rather than in SQL, so the two implementations can disagree. They must
+    not: an audit trail that depends on which backend is configured is not
+    an audit trail.
+    """
+
+    def sink(self, workspace, **kwargs):
+        from atlas.audit import AuditSink
+        from atlas.model import AuditEvent
+        sink = AuditSink(jsonl_path=workspace / "audit.jsonl", **kwargs)
+        for correlation_id in ("run1", "run1.0", "run1.1", "run2", "run10.0",
+                               "run1xyz"):
+            sink.record(AuditEvent(
+                actor="a", action="act", risk=Risk.LOW, decision=Decision.ALLOW,
+                reason="r", correlation_id=correlation_id, outcome="allowed"))
+        return sink
+
+    def test_it_finds_the_run_and_its_steps(self):
+        with temp_workspace() as workspace:
+            with self.sink(workspace) as sink:
+                found = {r["correlation_id"] for r in sink.for_run("run1")}
+                self.assertEqual(found, {"run1", "run1.0", "run1.1"})
+
+    def test_a_longer_run_id_is_not_a_prefix_match(self):
+        """``run1`` must not collect ``run10.0`` or ``run1xyz``."""
+        with temp_workspace() as workspace:
+            with self.sink(workspace) as sink:
+                found = {r["correlation_id"] for r in sink.for_run("run1")}
+                self.assertNotIn("run10.0", found)
+                self.assertNotIn("run1xyz", found)
+                self.assertNotIn("run2", found)
+
+    def test_an_unknown_run_is_empty_not_an_error(self):
+        with temp_workspace() as workspace:
+            with self.sink(workspace) as sink:
+                self.assertEqual(sink.for_run("nope"), [])
+
+    def test_the_sqlite_backend_agrees_with_the_jsonl_one(self):
+        """Same events, same question, both backends - and the tricky ids.
+
+        The SQL side matches with ``LIKE 'run1.%'`` and the Python side with
+        ``startswith("run1.")``. Those are different mechanisms, so the
+        near-miss ids are the interesting part: ``run10.0`` and ``run1xyz``
+        must be excluded by both.
+        """
+        with temp_workspace() as workspace:
+            jsonl_dir = workspace / "jsonl"
+            sqlite_dir = workspace / "sqlite"
+            jsonl_dir.mkdir()
+            sqlite_dir.mkdir()
+
+            with self.sink(jsonl_dir) as jsonl_only:
+                from_jsonl = [r["correlation_id"]
+                              for r in jsonl_only.for_run("run1")]
+            with self.sink(sqlite_dir,
+                           sqlite_path=sqlite_dir / "audit.sqlite") as both:
+                from_sqlite = [r["correlation_id"] for r in both.for_run("run1")]
+
+            self.assertEqual(from_jsonl, ["run1", "run1.0", "run1.1"])
+            self.assertEqual(from_sqlite, from_jsonl)

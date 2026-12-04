@@ -125,6 +125,26 @@ class AuditSink:
         keys = ("ts", "actor", "action", "risk", "decision", "reason", "outcome", "detail")
         return [dict(zip(keys, row)) for row in cur.fetchall()]
 
+    def for_run(self, run_id: str) -> list[dict[str, Any]]:
+        """Every row of one run: its own rows and all of its steps'.
+
+        Step rows are filed under ``<run_id>.<index>`` (see
+        :func:`atlas.model.step_id`), and run-level rows - a planning
+        refusal, say - under the run id itself. This returns both, which is
+        what a caller holding a :class:`RunResult` actually wants.
+        """
+        if self._conn is None:
+            return [r for r in self._read_jsonl(10_000)
+                    if _in_run(str(r.get("correlation_id", "")), run_id)]
+        cur = self._conn.execute(
+            "SELECT ts, actor, action, risk, decision, reason, outcome, detail,"
+            " correlation_id FROM audit"
+            " WHERE correlation_id = ? OR correlation_id LIKE ? ORDER BY id",
+            (run_id, f"{run_id}.%"))
+        keys = ("ts", "actor", "action", "risk", "decision", "reason",
+                "outcome", "detail", "correlation_id")
+        return [dict(zip(keys, row)) for row in cur.fetchall()]
+
     def close(self) -> None:
         with self._lock:
             if self._conn is not None:
@@ -143,3 +163,7 @@ def count_decisions(events: Iterable[AuditEvent]) -> dict[str, int]:
     for e in events:
         out[e.decision.value] = out.get(e.decision.value, 0) + 1
     return out
+
+
+def _in_run(correlation_id: str, run_id: str) -> bool:
+    return correlation_id == run_id or correlation_id.startswith(f"{run_id}.")

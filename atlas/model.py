@@ -52,6 +52,19 @@ def new_id() -> str:
     return uuid.uuid4().hex
 
 
+def step_id(run_id: str, index: int) -> str:
+    """The correlation id for one step of a run: ``<run_id>.<index>``.
+
+    Each step needs its own id - the bus matches a worker's reply by
+    correlation id, so two steps sharing one would cross-match. But an id
+    drawn fresh from :func:`new_id` has nothing in it that ties it back to
+    the run, which left ``audit.for_run`` with no way to find a run's rows:
+    every step was filed under an identifier the caller never saw. Deriving
+    it keeps the steps distinct and the run recoverable.
+    """
+    return f"{run_id}.{index}"
+
+
 @dataclass(frozen=True)
 class AgentMessage:
     """The one envelope every component speaks.
