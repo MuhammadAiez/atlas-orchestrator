@@ -30,11 +30,7 @@ Atlas starts from that end. Every tool call is risk-classified, checked against 
 
 ## Install
 
-```bash
-pip install atlas-orchestrator
-```
-
-Or from source:
+From source, which is the only place this lives today:
 
 ```bash
 git clone https://github.com/MuhammadAiez/atlas-orchestrator.git
@@ -43,6 +39,9 @@ pip install -e .
 ```
 
 Python 3.10+. No runtime dependencies - the standard library only.
+
+> Not on PyPI yet. `pip install atlas-orchestrator` installs an unrelated
+> project that already holds that name, so do not run it expecting this one.
 
 ## The 60-second tour
 
