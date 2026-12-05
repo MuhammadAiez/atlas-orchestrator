@@ -26,8 +26,8 @@ import importlib
 from dataclasses import dataclass
 from functools import lru_cache
 
-from . import (fde_reflex_arc, hub_of_agents, urdu_language_algorithms,
-               urdu_learning)
+from . import (aurgus_control_plane, fde_reflex_arc, hub_of_agents,
+               urdu_language_algorithms, urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
 
@@ -287,7 +287,109 @@ _URDU_LEARNING = RunnableSystem(
     ),
 )
 
-_REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING)
+_AURGUS = RunnableSystem(
+    slug='aurgus-control-plane',
+    module='atlas.systems.aurgus_control_plane',
+    summary="A curator agent's skill proposals are swept for credentials, "
+            "scored on a held-out set, gated by policy and a human, then "
+            "promoted with evidence and rolled back on canary regression.",
+    substitutions=('path containment and capability scoping for CELL sandboxes',
+                   'append-only JSONL and SQLite for an immutable audit log',
+                   'a second held-out pass for oracle or second-model review'),
+    not_implemented=('token-per-day budget accounting',
+                     'consent, data minimization, bias check and incident disclosure',
+                     'routing blocked proposals to a governance-audit MCP server',
+                     'the negative-evidence pull request after an auto-rollback'),
+    rules=(
+        Mechanism(
+            'Sessions are created with an explicit capability set and '
+            'the tool list is filtered by capability, enforcing least '
+            'privilege.',
+            'one capability per role and every tool scoped to the roles'
+            ' entitled to it, so capability_catalog() IS the filtered '
+            'list. The run shows no role seeing all seven tools and '
+            'five roles entitled to nothing'),
+        Mechanism(
+            'A policy engine gates every action with allow / ask / '
+            'refuse before execution.',
+            'Policy, exercised to all three verdicts in one run - allow'
+            ' on MEDIATE, require_approval on promote, deny on the '
+            "frozen core. The check reads the audit trail's own "
+            "decision words rather than the design's"),
+        Mechanism(
+            'Execute only inside CELL sandboxes with scoped capability.',
+            'workspace containment plus capability scoping. Weaker than'
+            ' a CELL: it refuses the request, where a sandbox would '
+            'confine the process. The run proves the refusal by letting'
+            ' the tool really write when allowed'),
+        Mechanism(
+            'Every call produces a trace, DAG edge, and immutable audit'
+            ' entry retrievable via the audit endpoint.',
+            'AuditSink, with executed steps counted against retrievable'
+            ' rows. Append-only by construction, not tamper-proof - the'
+            ' measurable half'),
+        Mechanism(
+            'Human approval plus a promotion-request artifact is '
+            'required before a skill is promoted (Gate 3).',
+            'promote carries needs_approval=True and the approver '
+            'writes the promotion-request artifact. The run checks the '
+            'artifact exists, names its approver, and that promotions '
+            'and approvals are one for one'),
+        Mechanism(
+            'L1 skills require oracle or second-model review; '
+            'L0-adjacent proposals are blocked and routed to '
+            'governance-audit MCP for manual review.',
+            'a second held-out pass for L1, and L0-adjacent blocked two'
+            " ways: the policy's deny_patterns on the arguments, and "
+            'tier_permitted on the resolved tier. A candidate named '
+            'innocuously proves the tier gate does the work alone. '
+            'Routing to governance-audit MCP is not built'),
+        Mechanism(
+            'The L0 frozen core (constitution, keys, audit root, '
+            'disclosure protocol) never evolves; L0 violations block '
+            'promotion.',
+            'deny_prefixes on edit_core, which the policy evaluates '
+            'before it asks anyone, so no approval reaches past it; and'
+            ' the L0 tree is hashed before and after the whole run and '
+            'compared file by file'),
+        Mechanism(
+            'Candidates must pass sandboxed evals on a held-out task '
+            'set with a positive score delta and a blast-radius '
+            'classification before promotion.',
+            'eval_cleared, a verifier postcondition on the eval step: a'
+            ' non-positive delta or a missing blast class halts the '
+            'plan before promote is reached. A candidate scoring -0.034'
+            ' is refused there'),
+        Mechanism(
+            'Per-plugin budgets cap tokens per day and wallclock per '
+            'run, resolved during MEDIATE.',
+            ""),
+        Mechanism(
+            'Rollback to any prior version is always available, and '
+            'regression in canary triggers auto-rollback plus a '
+            'negative-evidence PR.',
+            'Checkpoint around the canary: the promoted file is '
+            'checkpointed, the canary regresses it, and the restore is '
+            'compared byte for byte. The run also shows the bytes '
+            'really had changed, so the compare is not vacuous. The '
+            'negative-evidence PR needs a network and is not built'),
+        Mechanism(
+            'The curator agent runs read-only except writing to '
+            '_proposals/, and a threat-detection job scans all '
+            'proposals.',
+            "the curator's only tool is refused outside the workspace, "
+            'and atlas.secrets sweeps every proposal by AST before any '
+            "is gated. The sweep reports a finding's kind and line, "
+            'never its value'),
+        Mechanism(
+            'Human-override controls, consent, data minimization, '
+            'redaction, rate limits, bias check, explainability, and '
+            'incident disclosure are mandatory guardrails.',
+            ""),
+    ),
+)
+
+_REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS)
 
 
 @lru_cache(maxsize=1)
