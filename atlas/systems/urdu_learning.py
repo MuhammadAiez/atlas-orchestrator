@@ -70,6 +70,7 @@ from .. import secrets
 from ..agents import Supervisor
 from ..audit import AuditSink
 from ..budget import Budget, CircuitBreaker
+from ..console import banner, use_utf8_stdout
 from ..bus import EventBus
 from ..governor import Governor
 from ..healing import GeneralIntelligenceMind, SelfHealingAgent
@@ -339,8 +340,7 @@ async def _settle(seconds: float = 0.15) -> None:
     await asyncio.sleep(seconds)
 
 
-def banner(title: str) -> None:
-    print(f"\n{'─' * 72}\n{title}\n{'─' * 72}")
+
 
 
 async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
@@ -354,7 +354,7 @@ async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
     orch = institute.orchestrator
     try:
         # ── Scene 1 ─ the eleven named agents ────────────────────────────
-        banner("Scene 1 — the eleven agents the source names")
+        banner("Scene 1 - the eleven agents the source names")
         registered = institute.bus.registered()
         print(f"  L0       {L0}")
         print(f"  L1       {', '.join(L1)}")
@@ -383,7 +383,7 @@ async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
               f"dispatched to {target}, {len(orch.results)} result(s)")
 
         # ── Scene 2 ─ rule 1: the self-error-rectification loop ──────────
-        banner("Scene 2 — the self-error-rectification loop (rule 1)")
+        banner("Scene 2 - the self-error-rectification loop (rule 1)")
         MindHandler.verdict = {"action": "retry", "reason": "transient upstream error"}
         worker = institute.workers[2]          # CourseApiAgent
         before = institute.mind.calls
@@ -420,7 +420,7 @@ async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
               f"{len(institute.monitor.seen)} error(s) monitored")
 
         # ── Scene 3 ─ rule 2: a failed heal stops the agent ──────────────
-        banner("Scene 3 — a failed heal takes the agent out of service (rule 2)")
+        banner("Scene 3 - a failed heal takes the agent out of service (rule 2)")
         MindHandler.verdict = {"action": "quarantine",
                                "reason": "the agent cannot be trusted to continue"}
         doomed = institute.workers[3]          # OpenResourceAgent
@@ -457,7 +457,7 @@ async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
               f"{len(orch.dispatches)} dispatches, none to {doomed.name}")
 
         # ── Scene 4 ─ rule 3: health, load balancing, lifecycle ──────────
-        banner("Scene 4 — global health, load balancing, lifecycle (rule 3)")
+        banner("Scene 4 - global health, load balancing, lifecycle (rule 3)")
         healthy = institute.workers[0]         # UrduWebScraper
         other = institute.workers[1]           # BookParser
         # Skew one inbox without letting it drain: publish while it is stopped.
@@ -493,7 +493,7 @@ async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
               f"retired {other.name}")
 
         # ── Scene 5 ─ rule 4: credentials live in the environment ────────
-        banner("Scene 5 — credentials come from the environment (rule 4)")
+        banner("Scene 5 - credentials come from the environment (rule 4)")
         findings = secrets.scan_package()
         print(f"  atlas package scanned: {len(findings)} embedded credential(s)")
         check("no credential is embedded anywhere in the shipped package",
@@ -561,6 +561,10 @@ async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Before anything prints. This run emits Urdu, and a console
+    # defaulting to cp1252 cannot encode Arabic script at all - the
+    # first such line killed the Windows CI job before any check ran.
+    use_utf8_stdout()
     parser = argparse.ArgumentParser(
         prog="urdu-learning",
         description=__doc__,

@@ -89,6 +89,14 @@ each was learned by getting it wrong first.
 7. **No new dependencies, and no network beyond loopback.** A contributor on
    a train must be able to run it.
 
+   If your system prints anything outside ASCII, call
+   `atlas.console.use_utf8_stdout()` at the top of `main()` and use
+   `atlas.console.banner`. Windows defaults stdout to cp1252, which cannot
+   encode Arabic script, CJK, or even a box-drawing rule; on Linux you will
+   never see it, and the run dies before its first check. There is a test
+   that runs every registered system against a cp1252 stdout, so a new one
+   is covered the moment it is registered.
+
 8. **A refusal is not a fault.** `PolicyDenied`, `ApprovalRejected` and
    `InvalidArguments` must never reach a retry, a fallback or a
    recovery-plan request. A fallback that fires on a denial hands the caller

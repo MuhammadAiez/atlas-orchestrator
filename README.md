@@ -861,11 +861,13 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-433 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all four runnable systems end to end including the Hub-blackout measurement and the mind-blackout measurement, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+446 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all four runnable systems end to end including the Hub-blackout measurement and the mind-blackout measurement, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 The suite is order-independent: it passes shuffled, which matters because
 several of these tests swap a module-level verdict or close a socket and have
-to put it back.
+to put it back. It also runs each system against a stdout encoded as cp1252 -
+the Windows default, which cannot encode Arabic script at all - so a
+Windows-only encoding failure is caught on Linux rather than by CI.
 
 ## Layout
 
@@ -886,6 +888,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   catalog.py       # the 40 catalogued systems, as data
   catalog_data/    # systems.json, generated from agent-atlas
+  console.py       # UTF-8 stdout, so non-ASCII output survives Windows
   healing.py       # checkpoints, recovery plans, a mind over HTTP
   secrets.py       # AST scan for embedded credentials
   systems/         # the 4 that run, and their governance coverage
@@ -899,7 +902,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 433 tests
+tests/             # 446 tests
 ```
 
 ## License

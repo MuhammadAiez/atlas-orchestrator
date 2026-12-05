@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import __version__
 from .audit import AuditSink
+from .console import use_utf8_stdout
 from .demo import build_demo, cleanup_plan, brief_plan, run_demo
 from .model import Risk
 
@@ -281,6 +282,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Every subcommand prints something, and some of it is outside ASCII: a
+    # system's Urdu output, or a file path in a `secrets` finding. Windows
+    # defaults stdout to cp1252, which cannot encode either.
+    use_utf8_stdout()
     parser = build_parser()
     # `atlas systems <slug> --run` forwards whatever follows to the system
     # itself, which has its own flags. Everywhere else an unknown argument is

@@ -64,6 +64,7 @@ from typing import Any, Mapping
 from ..agents import Supervisor, Worker
 from ..audit import AuditSink
 from ..budget import Budget, CircuitBreaker
+from ..console import banner, use_utf8_stdout
 from ..bus import EventBus
 from ..governor import Governor
 from ..healing import GeneralIntelligenceMind, RecoveryPlan, SelfHealingAgent
@@ -549,8 +550,7 @@ async def _tick() -> None:
     await asyncio.sleep(0.005)
 
 
-def banner(title: str) -> None:
-    print(f"\n{'─' * 72}\n{title}\n{'─' * 72}")
+
 
 
 async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
@@ -569,7 +569,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
 
     try:
         # ── Scene 1 ─ the platform at the size the design states ─────────
-        banner("Scene 1 — 48 agents on one bus")
+        banner("Scene 1 - 48 agents on one bus")
         registered = platform.bus.registered()
         print(f"  registered agents: {len(registered)}")
         print(f"  L0: superintendent    L1: {len(platform.supervisors)} supervisors"
@@ -598,7 +598,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
               f"routed={platform.supervisor_for('content').routed}")
 
         # ── Scene 2 ─ the Urdu algorithms, against the Unicode database ──
-        banner("Scene 2 — the algorithms are real")
+        banner("Scene 2 - the algorithms are real")
         urdu = discriminate_urdu_arabic(URDU_SAMPLE)
         arabic = discriminate_urdu_arabic(ARABIC_SAMPLE)
         print(f"  urdu sample   : {URDU_SAMPLE}")
@@ -627,7 +627,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
               f"hits={search.payload['output']['hits'] if search else '-'}")
 
         # ── Scene 3 ─ rule 1: 3 retries, exponential backoff, a fallback ──
-        banner("Scene 3 — bounded self-healing (rule 1)")
+        banner("Scene 3 - bounded self-healing (rule 1)")
         # The worker that will actually serve the request below, not one built
         # here: a policy this check does not read is a policy it cannot test.
         serving = next(w for w in platform.workers if w.capability == "resource")
@@ -668,7 +668,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
               "payload carries fallback=True and the error it stands in for")
 
         # ── Scene 4 ─ the hole this could have opened, closed ─────────────
-        banner("Scene 4 — a refusal is never papered over by the fallback")
+        banner("Scene 4 - a refusal is never papered over by the fallback")
         denied = await platform.request("urdu_algo", "translate",
                                         {"text": URDU_SAMPLE, "target": "en"})
         print(f"  translate -> {denied.kind if denied else 'none'}: "
@@ -704,7 +704,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
               f"{len(sup.plans)} plans after a denial, {platform.mind.calls} mind calls")
 
         # ── Scene 5 ─ rules 2 and 3: errors reach L0, plans come from the mind ─
-        banner("Scene 5 — errors reach the Superintendent, plans come from the mind")
+        banner("Scene 5 - errors reach the Superintendent, plans come from the mind")
         reports_before = len(sup.reports)
         plans_before = len(sup.plans)
         # A worker whose tool keeps failing, with no fallback, so the error
@@ -747,7 +747,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
         await bare.stop()
 
         # ── Scene 6 ─ the mind goes dark ──────────────────────────────────
-        banner("Scene 6 — the mind goes dark, and nothing is invented")
+        banner("Scene 6 - the mind goes dark, and nothing is invented")
         platform.mind_server.stop()
         print("  mind socket closed")
         plan = platform.mind.analyze_error("worker_01", "connection reset",
@@ -769,7 +769,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
               f"cached entries={still.payload['output']['cached_entries'] if still else '-'}")
 
         # ── Scene 7 ─ rule 4: recover_state to the last known good ────────
-        banner("Scene 7 — recover_state() returns to the last known good state")
+        banner("Scene 7 - recover_state() returns to the last known good state")
         fresh = Superintendent("probe_l0", platform.bus, platform.mind, {}, 2)
         check("recovery refuses when there is no checkpoint",
               fresh.recover_state() is False,
@@ -793,7 +793,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
               f"saves={sup.checkpoint.saves} restores={sup.checkpoint.restores}")
 
         # ── Scene 8 ─ what 48 agents cost ────────────────────────────────
-        banner("Scene 8 — what the size actually cost")
+        banner("Scene 8 - what the size actually cost")
         stats = {
             "platform_agents": 1 + len(platform.supervisors) + len(platform.workers),
             "registered_incl_probes": len(platform.bus.registered()),
@@ -820,6 +820,10 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Before anything prints. This run emits Urdu, and a console
+    # defaulting to cp1252 cannot encode Arabic script at all - the
+    # first such line killed the Windows CI job before any check ran.
+    use_utf8_stdout()
     parser = argparse.ArgumentParser(
         prog="urdu-language-algorithms",
         description=__doc__,
