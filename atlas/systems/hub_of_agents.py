@@ -55,13 +55,15 @@ import zlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from ..blueprint import Blueprint
 from ..budget import Budget
+from ..console import RULE, use_utf8_stdout
 from ..model import Risk, Step
 from ..policy import Policy
 from ..runtime import Atlas
 from ..verify import has_keys
 
-RULE = "=" * 74
+
 
 # -- the fixture web, so this runs offline -----------------------------------
 # Three pages. One clean, one whose payload fails its checksum, one naming a
@@ -105,6 +107,19 @@ EXPECTED = {
     "mercurial:legacy": ("refused", "no Particular Hub is registered for this "
                                      "repository type"),
 }
+
+
+def blueprint() -> Blueprint:
+    """What this run promises, declared before it runs.
+
+    Derived from EXPECTED, which this system already declared up front - it
+    had the right shape before there was a type for it. One outcome per
+    reference, plus the access boundary that is not about any one reference.
+    """
+    bp = Blueprint("Charter outcomes", width=46)
+    bp.declare_each(f"{ref} is {expected}" for ref, (expected, _) in EXPECTED.items())
+    bp.declare("a hub outside storage cannot reach the database")
+    return bp
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -380,11 +395,18 @@ def main(argv: list[str] | None = None) -> int:
     # (it is often read-only, and a run's audit trail does not belong there).
     parser.add_argument("--workspace", type=Path,
                         default=Path(".hub-of-agents-run"))
+    parser.add_argument("--blueprint", action="store_true",
+                        help="print what the run promises, without running it")
     args = parser.parse_args(argv)
-    workspace = Path(args.workspace).resolve()
 
+    use_utf8_stdout()
+    bp = blueprint()
+    if args.blueprint:
+        print(bp.listing())
+        return 0
+
+    workspace = Path(args.workspace).resolve()
     approvals: list[str] = []
-    exit_code = 0
 
     with FixtureWeb() as web:
         atlas = build(workspace, approvals, args.echo)
@@ -404,7 +426,10 @@ def main(argv: list[str] | None = None) -> int:
             report(atlas, scan)
             if not scan.ok:
                 print("\nthe crawl failed, so there is nothing to delegate")
-                return 1
+                # Report anyway: every outcome then prints as never reached,
+                # which is the truth. Returning 1 silently would say the run
+                # failed without saying what went undemonstrated.
+                return bp.report()
             refs = scan.results[0].output["refs"]
             print(f"\n  found {len(refs)}: {', '.join(refs)}")
 
@@ -423,11 +448,10 @@ def main(argv: list[str] | None = None) -> int:
                 outcome = atlas.run(f"integrate {ref}")
                 report(atlas, outcome)
                 actual = "stored" if outcome.ok else "refused"
-                verdicts.append((ref, expected, actual))
-                if actual != expected:
+                if not bp.hold(f"{ref} is {expected}", actual == expected,
+                               f"got {actual}"):
                     print(f"\n  MISMATCH: expected this reference to be "
                           f"{expected}, and it was {actual}.")
-                    exit_code = 1
 
             # -- the db_lock boundary ---------------------------------------
             print(f"\n{RULE}\n3. A hub that is not storage tries to write "
@@ -441,9 +465,11 @@ def main(argv: list[str] | None = None) -> int:
             ])
             direct = atlas.run("store it myself", halt_on_error=False)
             report(atlas, direct)
-            if direct.ok:
+            if not bp.hold("a hub outside storage cannot reach the database",
+                           not direct.ok,
+                           "refused for asking at all" if not direct.ok
+                           else "IT REACHED THE DATABASE"):
                 print("\n  FAILURE: a hub outside storage reached the database.")
-                exit_code = 1
 
             # -- what landed -------------------------------------------------
             print(f"\n{RULE}\nThe central approved-repositories database\n{RULE}")
@@ -457,20 +483,14 @@ def main(argv: list[str] | None = None) -> int:
             for row in stored:
                 print(f"  {row[0]:<16} kind={row[1]:<5} owner={row[2]:<13} "
                       f"crc={row[3]}")
-            print(f"\n{RULE}\nCharter outcomes\n{RULE}")
-            for ref, expected, actual in verdicts:
-                mark = "ok " if expected == actual else "BAD"
-                print(f"  [{mark}] {ref:<17} expected {expected:<8} "
-                      f"got {actual}")
-
-            print(f"\napprovals requested: {len(approvals)}")
-            for item in approvals:
-                print(f"  {item}")
-            print(f"\naudit database: {atlas.audit.sqlite_path}")
-            if exit_code:
+            trailer = [f"\napprovals requested: {len(approvals)}"]
+            trailer += [f"  {item}" for item in approvals]
+            trailer.append(f"\naudit database: {atlas.audit.sqlite_path}")
+            code = bp.report(trailer)
+            if code:
                 print("\nExit code 1: a run did not take the shape the Charter "
                       "describes. See the NOTEs above.")
-            return exit_code
+            return code
         finally:
             atlas.close_database()
             atlas.close()

@@ -187,8 +187,9 @@ def cmd_systems(args: argparse.Namespace) -> int:
               f"catalogued governance rules are enforced in code")
         print(f"({numbers['rules_declared_unmet']} stated by a running "
               f"system's design and declared unmet).")
-        print("\natlas systems <slug>          what holds and what does not")
-        print("atlas systems <slug> --run    execute it")
+        print("\natlas systems <slug>              what holds and what does not")
+        print("atlas systems <slug> --blueprint  what its run promises")
+        print("atlas systems <slug> --run        execute it")
         return 0
 
     try:
@@ -197,6 +198,14 @@ def cmd_systems(args: argparse.Namespace) -> int:
         print(exc, file=sys.stderr)
         print("runnable: " + ", ".join(systems.slugs()), file=sys.stderr)
         return 1
+
+    if getattr(args, "blueprint", False):
+        bp = system.blueprint()
+        print(f"{system.slug}")
+        print(bp.listing())
+        print(f"\nRun it with --run; it exits non-zero unless every one of "
+              f"these {len(bp.declared)} outcomes is answered and holds.")
+        return 0
 
     if args.run:
         return int(system.run(list(getattr(args, "passthrough", []))))
@@ -264,6 +273,9 @@ def build_parser() -> argparse.ArgumentParser:
                              help="show one runnable system")
     systems_cmd.add_argument("--run", action="store_true",
                              help="execute the system")
+    systems_cmd.add_argument("--blueprint", action="store_true",
+                             help="list the outcomes its run promises, "
+                                  "without running it")
     systems_cmd.set_defaults(func=cmd_systems)
 
     secrets_cmd = sub.add_parser(
