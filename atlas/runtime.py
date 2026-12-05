@@ -13,11 +13,11 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .agents import Supervisor, Worker
 from .audit import AuditSink
-from .budget import Budget
+from .budget import Budget, CircuitBreaker
 from .bus import EventBus
 from .governor import Approver, Governor
 from .memory import MemoryStore
@@ -109,13 +109,27 @@ class Atlas:
         *,
         max_retries: int = 1,
         retry_delay: float = 0.0,
+        retry_backoff: float = 1.0,
+        retry_max_delay: float | None = None,
+        fallback: Callable[[str, Mapping[str, Any], str], Any] | None = None,
+        breaker: CircuitBreaker | None = None,
     ) -> Worker:
+        """Register a worker for one capability.
+
+        ``retry_backoff`` defaults to 1.0 - a constant ``retry_delay``, which
+        is what this did before backoff existed. ``fallback`` is called only
+        after the retries are spent on errors that might have gone either
+        way; it is never reached from a policy denial, a rejected approval or
+        bad arguments, so it cannot hand back a value the governor refused.
+        """
         if name in self._workers:
             raise ValueError(f"worker {name!r} already exists")
         worker = Worker(
             name=name, bus=self.bus, tools=self.tools, governor=self.governor,
             budget=self.budget, capability=capability, memory=self.memory,
             max_retries=max_retries, retry_delay=retry_delay,
+            retry_backoff=retry_backoff, retry_max_delay=retry_max_delay,
+            fallback=fallback, breaker=breaker,
         )
         self._workers[name] = worker
         self._routes.setdefault(capability, name)

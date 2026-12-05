@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 from .budget import Budget, CircuitBreaker
 from .bus import EventBus
@@ -98,6 +98,9 @@ class Worker(BaseAgent):
         memory: MemoryStore | None = None,
         max_retries: int = 1,
         retry_delay: float = 0.0,
+        retry_backoff: float = 1.0,
+        retry_max_delay: float | None = None,
+        fallback: Callable[[str, Mapping[str, Any], str], Any] | None = None,
         breaker: CircuitBreaker | None = None,
     ):
         super().__init__(name, bus, memory)
@@ -107,8 +110,29 @@ class Worker(BaseAgent):
         self.capability = capability
         self.max_retries = max(0, max_retries)
         self.retry_delay = max(0.0, retry_delay)
+        # 1.0 is a constant delay, which is what this class did before backoff
+        # existed. Defaulting to anything else would silently change the timing
+        # of every caller that already passes retry_delay.
+        self.retry_backoff = max(1.0, retry_backoff)
+        self.retry_max_delay = retry_max_delay
+        self.fallback = fallback
         self.breaker = breaker or CircuitBreaker()
         self.tool_calls = 0
+        self.fallbacks_used = 0
+
+    def delay_before(self, attempt: int) -> float:
+        """Seconds to wait before ``attempt`` (1-based), exposed so it is testable.
+
+        Attempt 1 is never delayed. Attempt 2 waits ``retry_delay``, and each
+        later attempt multiplies by ``retry_backoff``, capped at
+        ``retry_max_delay`` when one is set.
+        """
+        if attempt <= 1 or not self.retry_delay:
+            return 0.0
+        delay = self.retry_delay * (self.retry_backoff ** (attempt - 2))
+        if self.retry_max_delay is not None:
+            delay = min(delay, self.retry_max_delay)
+        return delay
 
     async def handle(self, message: AgentMessage) -> AgentMessage | None:
         if message.kind != "task":
@@ -165,14 +189,38 @@ class Worker(BaseAgent):
             except Exception as exc:  # noqa: BLE001
                 last_error = f"{type(exc).__name__}: {exc}"
 
-            if attempts <= self.max_retries and self.retry_delay:
-                await asyncio.sleep(self.retry_delay)
+            if attempts <= self.max_retries:
+                delay = self.delay_before(attempts + 1)
+                if delay:
+                    await asyncio.sleep(delay)
 
         self.breaker.record_failure()
         if self.memory is not None:
             self.memory.add_episode(
                 message.correlation_id, "tool_error",
                 {"worker": self.name, "action": action, "error": last_error})
+
+        # A fallback runs only once the retries are spent on errors that might
+        # have gone either way. It is deliberately unreachable from the
+        # deterministic-refusal branch above: a policy denial, a rejected
+        # approval or bad arguments return before this point, so no fallback
+        # can paper over a refusal and hand the caller a value the governor
+        # declined to produce.
+        if self.fallback is not None:
+            try:
+                value = self.fallback(action, args, last_error)
+            except Exception as exc:  # noqa: BLE001 - a broken fallback is still a failure
+                return self._reply(
+                    message, reply_to, kind="error",
+                    payload={"error": last_error, "attempts": attempts,
+                             "fallback_error": f"{type(exc).__name__}: {exc}"})
+            self.fallbacks_used += 1
+            return self._reply(
+                message, reply_to, kind="result",
+                payload={"output": value, "action": action, "attempts": attempts,
+                         "worker": self.name, "fallback": True,
+                         "fallback_after": last_error})
+
         return self._reply(message, reply_to, kind="error",
                            payload={"error": last_error, "attempts": attempts})
 

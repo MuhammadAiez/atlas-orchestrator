@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the ones with code behind
+``atlas.catalog`` holds all 40 designs. This holds the four with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 2,
-    #  'rules_catalogued': 265, 'rules_enforced': 11, 'rules_declared_unmet': 2}
+    # {'systems_catalogued': 40, 'systems_runnable': 4,
+    #  'rules_catalogued': 265, 'rules_enforced': 19, 'rules_declared_unmet': 2}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 11 are enforced in code. A platform that reported "40 systems,
+designed and 19 are enforced in code. A platform that reported "40 systems,
 265 rules" would be describing a catalogue and calling it a runtime.
 
 Each rule's text is checked against the catalogue page it came from, so a
@@ -26,7 +26,8 @@ import importlib
 from dataclasses import dataclass
 from functools import lru_cache
 
-from . import fde_reflex_arc, hub_of_agents
+from . import (fde_reflex_arc, hub_of_agents, urdu_language_algorithms,
+               urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
 
@@ -168,7 +169,114 @@ _FDE = RunnableSystem(
     ),
 )
 
-_REGISTRY = (_FDE, _HUB)
+_URDU_ALGO = RunnableSystem(
+    slug="urdu-language-algorithms-multi-agent-platform",
+    module="atlas.systems.urdu_language_algorithms",
+    summary="One Superintendent backed by an LLM mind, seven domain "
+            "supervisors and forty workers on one asynchronous bus.",
+    substitutions=(
+        "http.server for FastAPI",
+        "a local stub endpoint for gpt-4-turbo",
+        "the in-process EventBus for Redis Pub/Sub",
+        "sqlite3 for the local cache",
+    ),
+    not_implemented=(
+        "machine translation",
+        "docker-compose deployment",
+    ),
+    rules=(
+        Mechanism(
+            "A self_healing decorator wraps each agent's process method, "
+            "capping work at 3 retries with exponential backoff and a "
+            "fallback value.",
+            "Worker(max_retries=3, retry_delay, retry_backoff=2.0, "
+            "fallback) on every worker. The attempt count and the 1:2:4 "
+            "backoff ratio are measured on the worker that serves the "
+            "request, not on one built for the test, and the fallback is "
+            "marked so it cannot pass for a result. Deterministic refusals "
+            "return before any retry or fallback runs"),
+        Mechanism(
+            "Every agent reports errors to the Superintendent Agent, which "
+            "drives global healing and coordinates recovery.",
+            "every worker's error reply is addressed to the Superintendent, "
+            "which counts faults per agent and trips that agent's breaker. "
+            "A refusal is not a fault: PolicyDenied, ApprovalRejected and "
+            "InvalidArguments are recorded and never sent for a recovery "
+            "plan"),
+        Mechanism(
+            "Error analysis and recovery plans are routed through the LLM "
+            "(GeneralIntelligence.analyze_error) acting as a fault-tolerant "
+            "system architect.",
+            "GeneralIntelligenceMind posts to an OpenAI-compatible "
+            "/chat/completions endpoint over a real socket, and the "
+            "Superintendent holds no local decision logic. Closing that "
+            "socket yields a plan labelled source='default', never "
+            "attributed to a model that did not answer. The model behind "
+            "the endpoint is a stub, not gpt-4-turbo"),
+        Mechanism(
+            "recover_state() resets an agent to its last known good state "
+            "after repeated failures.",
+            "SelfHealingAgent.checkpoint and recover_state, deep-copied so "
+            "a later mutation cannot reach backwards into the checkpoint "
+            "and make the restore a no-op. Restoring without a checkpoint "
+            "refuses rather than inventing state"),
+    ),
+)
+
+
+_URDU_LEARNING = RunnableSystem(
+    slug="urdu-learning-multi-agent-platform",
+    module="atlas.systems.urdu_learning",
+    summary="An L0 orchestrator, five named domain supervisors, an error "
+            "monitor and four self-healing workers.",
+    substitutions=(
+        "the in-process EventBus for Redis Pub/Sub",
+        "a local stub endpoint for GPT-4 or Llama 3 via Ollama",
+        "atlas.secrets for Pydantic settings' env loading",
+        "atlas.model dataclasses for the Pydantic AgentMessage schema",
+    ),
+    not_implemented=(
+        "Docker and docker-compose deployment",
+        "Kubernetes manifests and nginx",
+        "the 40-45 unnamed L2 workers",
+    ),
+    rules=(
+        Mechanism(
+            "Every agent runs a self-error-rectification loop: runtime "
+            "exceptions increment a failure count and invoke _self_heal(), "
+            "which may consult the LLM to retry, fall back, or reconfigure.",
+            "SelfHealingAgent.record_failure counts the exception, then "
+            "_self_heal routes to GeneralIntelligenceMind.analyze_error. "
+            "The logged count is asserted rather than the live counter, "
+            "which a successful heal resets"),
+        Mechanism(
+            "An agent whose _self_heal() fails is logged as critical and "
+            "stops itself by clearing its running flag.",
+            "go_critical sets critical, clears _running and stops the task. "
+            "The other ten agents are asserted to keep serving and the "
+            "platform to keep answering, because the rule is worth nothing "
+            "if the platform dies with the agent"),
+        Mechanism(
+            "The L0 SystemOrchestrator performs global health monitoring, "
+            "load balancing, and agent lifecycle control across the "
+            "hierarchy.",
+            "SystemOrchestrator.health, .dispatch (least-loaded of the "
+            "candidates that can serve a capability, critical agents "
+            "excluded from the pool) and .retire. One inbox is skewed and "
+            "first-fit is shown to have picked differently"),
+        Mechanism(
+            "LLM API credentials are supplied through environment variables "
+            "(OPENAI_API_KEY) loaded via Pydantic settings from a "
+            ".env.example template rather than hardcoded keys.",
+            "the mind reads its key from os.environ at call time and holds "
+            "no default, and atlas.secrets scans the shipped package by AST "
+            "for an embedded credential. Three probes show the check is not "
+            "vacuous: a prefixed key, an unprefixed one under a sensitive "
+            "name, and prose that merely looks key-shaped"),
+    ),
+)
+
+_REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING)
 
 
 @lru_cache(maxsize=1)

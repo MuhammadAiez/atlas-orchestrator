@@ -19,12 +19,12 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_two_systems_run(self):
-        self.assertEqual(len(systems.runnable()), 2)
-        self.assertEqual(
-            systems.slugs(),
-            ("fde-reflex-arc-infrastructure",
-             "hub-of-agents-data-integrity-layer"))
+    def test_four_systems_run(self):
+        self.assertEqual(len(systems.runnable()), 4)
+        self.assertEqual(systems.slugs(), ("fde-reflex-arc-infrastructure",
+             "hub-of-agents-data-integrity-layer",
+             "urdu-language-algorithms-multi-agent-platform",
+             "urdu-learning-multi-agent-platform"))
 
     def test_every_runnable_system_is_in_the_catalogue(self):
         for system in systems.runnable():
@@ -110,7 +110,12 @@ class TestCoverageIsNotFlattering(unittest.TestCase):
             sum(len(s.enforced) for s in systems.runnable()))
 
     def test_most_catalogued_governance_is_not_enforced(self):
-        """11 of 265. If this ever inverts it will be because of real work."""
+        """19 of 265. If this ever inverts it will be because of real work.
+
+        The threshold is a tripwire, not a ceiling: crossing it means
+        reading this test and raising it deliberately, rather than letting
+        the headline figure creep up unexamined.
+        """
         numbers = systems.coverage()
         self.assertLess(numbers["rules_enforced"],
                         numbers["rules_catalogued"] / 10)

@@ -91,6 +91,17 @@ class CircuitBreaker:
             return False
         return True
 
+    def trip(self) -> None:
+        """Open the circuit deliberately, without waiting for the threshold.
+
+        A supervisor that has decided an agent cannot be trusted should be
+        able to say so once. Counting synthetic failures until the threshold
+        happens to be crossed reports a number that never occurred.
+        """
+        self.failures = max(self.failures, self.threshold)
+        if self.opened_at is None:
+            self.opened_at = time.monotonic()
+
     def guard(self, component: str) -> None:
         if self.is_open():
             raise CircuitOpen(f"{component} is quarantined after {self.failures} failures")

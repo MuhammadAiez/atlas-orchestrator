@@ -3,13 +3,13 @@
 The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
-systems and 265 governance rules that were designed and never executed. Two
-systems run. Thirty-eight do not.
+systems and 265 governance rules that were designed and never executed. Four
+systems run. Thirty-six do not.
 
 ```bash
 pip install atlas-governed
 atlas catalog --with-tools    # the 20 with named tools: start here
-atlas systems                 # the 2 that run, and how much of their governance holds
+atlas systems                 # the 4 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
@@ -22,12 +22,33 @@ atlas catalog <slug> --scaffold   # the structure the page determines
 ```
 
 The scaffold gives you capabilities, workers and a stub per named tool. The
-work is everything else. Both existing implementations took between 300 and
-500 lines on top of a ~110-line scaffold, and almost none of that was wiring.
+work is everything else. The existing implementations took between 300 and
+900 lines on top of a ~110-line scaffold, and almost none of that was wiring.
+
+### Reuse before you write
+
+Before implementing a rule, check whether the library already keeps it. Three
+mechanisms came out of implementations and moved into the library because more
+than one design asked for them, and the next adopter should not write a fourth
+copy:
+
+- `Worker(max_retries=…, retry_delay=…, retry_backoff=…, retry_max_delay=…,
+  fallback=…)` - bounded exponential backoff and a marked fallback value.
+  Four catalogued systems specify retry-with-backoff.
+- `atlas.healing` - `SelfHealingAgent`, deep-copied `Checkpoint`,
+  `GeneralIntelligenceMind` for routing error analysis to a model.
+- `atlas.secrets` / `atlas secrets` - an AST scan for embedded credentials.
+  **Five** catalogued systems state that rule, which makes it the most
+  repeated one in the catalogue.
+
+Where your system's rule is the same rule in different words, map it to the
+library mechanism and say so in the `Mechanism` text. Where it genuinely
+differs, implement it - and if a second system later wants the same thing,
+that is the signal to move it here.
 
 ### What an implementation has to do
 
-These are not style preferences. They are what made the first two honest, and
+These are not style preferences. They are what made the first ones honest, and
 each was learned by getting it wrong first.
 
 1. **Express the architecture, not the original code.** The source
@@ -68,6 +89,22 @@ each was learned by getting it wrong first.
 7. **No new dependencies, and no network beyond loopback.** A contributor on
    a train must be able to run it.
 
+   If your system prints anything outside ASCII, call
+   `atlas.console.use_utf8_stdout()` at the top of `main()` and use
+   `atlas.console.banner`. Windows defaults stdout to cp1252, which cannot
+   encode Arabic script, CJK, or even a box-drawing rule; on Linux you will
+   never see it, and the run dies before its first check. There is a test
+   that runs every registered system against a cp1252 stdout, so a new one
+   is covered the moment it is registered.
+
+8. **A refusal is not a fault.** `PolicyDenied`, `ApprovalRejected` and
+   `InvalidArguments` must never reach a retry, a fallback or a
+   recovery-plan request. A fallback that fires on a denial hands the caller
+   a value the governor refused to produce and tells them it worked. This is
+   the single easiest way to make an implementation dishonest, and it is
+   easy to do by accident: the Urdu Language Algorithms system did it, and
+   the symptom was a fault count one higher than the number of faults.
+
 ### Registering it
 
 Add a `RunnableSystem` to `atlas/systems/__init__.py` and put the module in
@@ -82,7 +119,9 @@ python -m unittest discover -s tests -t . -v
 
 No test dependencies. The suite runs on 3.10 through 3.13 and must pass under
 `-W error::ResourceWarning` - leaking a sqlite handle or a socket is a bug,
-not a warning.
+not a warning. It must also pass in a shuffled order: several tests swap a
+module-level verdict or close a socket, and a test that leaves one swapped
+makes a later test pass for the wrong reason.
 
 ```bash
 python -W error::ResourceWarning -m unittest discover -s tests -q

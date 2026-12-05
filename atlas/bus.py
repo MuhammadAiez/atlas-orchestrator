@@ -27,19 +27,35 @@ class EventBus:
 
     # -- loop-aware queue plumbing -------------------------------------
     @staticmethod
-    def _loop() -> asyncio.AbstractEventLoop:
+    def _current_loop() -> asyncio.AbstractEventLoop | None:
+        """The running loop, or None. Never creates one.
+
+        This used to return ``asyncio.new_event_loop()`` when nothing was
+        running, which leaked a loop and its self-pipe sockets on every call
+        from synchronous code - including from read-only accessors like
+        ``inbox_size``, where a loop was neither wanted nor used. Five calls
+        leaked five loops and ten file descriptors.
+        """
         try:
             return asyncio.get_running_loop()
         except RuntimeError:
-            return asyncio.new_event_loop()
+            return None
 
     def _queue_for(self, name: str, create: bool) -> asyncio.Queue[AgentMessage] | None:
-        loop = self._loop()
+        loop = self._current_loop()
         entry = self._queues.get(name)
-        if entry is not None and entry[0] is loop:
+        # With no loop running the caller is synchronous and only wants to
+        # look: answer from whichever loop owns the queue.
+        if entry is not None and (loop is None or entry[0] is loop):
             return entry[1]
         if not create:
             return None
+        if loop is None:
+            raise RuntimeError(
+                f"cannot register {name!r} with no running event loop: the "
+                "queue would be bound to a loop that never runs, and every "
+                "message sent to this name would be dropped in silence. "
+                "Register from inside the coroutine instead.")
         queue: asyncio.Queue[AgentMessage] = asyncio.Queue()
         self._queues[name] = (loop, queue)
         return queue
