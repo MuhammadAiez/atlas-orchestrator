@@ -531,6 +531,59 @@ that only records the calls that happened is not evidence of what was refused.
 atlas audit .atlas/audit.sqlite --tail 20
 ```
 
+## What a run promises, and what it exits
+
+Every runnable system declares its outcomes before it runs, and
+`atlas systems <slug> --blueprint` prints them without running anything:
+
+```bash
+atlas systems urdu-learning-multi-agent-platform --blueprint
+```
+
+```
+Blueprint outcomes: 29 declared outcomes
+
+  every named agent is running
+  the named count matches the catalogue's 11
+  ...
+  and stays quiet on prose that merely looks key-shaped
+
+Run it with --run; it exits non-zero unless every one of these 29 outcomes
+is answered and holds.
+```
+
+That last sentence is the point, and it took a fix. The number these runs
+printed used to be whatever executed. Silencing one scene - seven outcomes,
+the whole no-embedded-credentials rule - produced this, and exit code 0:
+
+```
+all 22 blueprint checks held
+```
+
+Twenty-nine declared, twenty-two answered, one governance rule
+undemonstrated, and the run called itself green while `atlas systems` went
+on reporting 4 of 4 rules enforced. `atlas.blueprint` makes three things
+mechanisms instead of conventions:
+
+- An outcome answered but never declared **raises**. A check appended after
+  its result is known is a description, not an expectation.
+- An outcome answered twice **raises** - the second would hide the first,
+  and a loop reusing a name hides every iteration but one.
+- An outcome declared and never reached **fails the run**. A check that did
+  not run is not a check that passed.
+
+```
+  [ok  ] a failed heal marks the agent critical    critical=True
+  [FAIL] load balancing avoids the loaded worker   picked UrduWebScraper
+  [GONE] the scan catches a credential             gone
+
+7 DECLARED BUT NEVER REACHED: ...
+A check that did not run is not a check that passed.
+```
+
+`[FAIL]` and `[GONE]` are deliberately different: a system that failed a
+check and a system that never asked are not in the same condition.
+
 ## Retries, fallbacks, and what a refusal is not
 
 A `Worker` retries what might succeed next time and refuses to retry what
@@ -764,6 +817,7 @@ atlas catalog <slug>            # agents, governance rules and sources
 atlas catalog <slug> --scaffold # Python for that system's structure
 atlas systems                   # the systems that run, and their governance
 atlas systems <slug>            # which rules hold, and which do not
+atlas systems <slug> --blueprint # what its run promises, without running it
 atlas systems <slug> --run      # execute one
 atlas secrets [path]            # scan Python source for embedded credentials
 atlas tools                     # registered tools and risk levels
@@ -861,11 +915,13 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-446 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all four runnable systems end to end including the Hub-blackout measurement and the mind-blackout measurement, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+477 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all four runnable systems end to end including the Hub-blackout measurement and the mind-blackout measurement, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 The suite is order-independent: it passes shuffled, which matters because
 several of these tests swap a module-level verdict or close a socket and have
-to put it back. It also runs each system against a stdout encoded as cp1252 -
+to put it back. It asserts that each system answers every outcome its blueprint declares,
+and that a subset cannot pass. It also runs each system against a stdout
+encoded as cp1252 -
 the Windows default, which cannot encode Arabic script at all - so a
 Windows-only encoding failure is caught on Linux rather than by CI.
 
@@ -888,6 +944,7 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   catalog.py       # the 40 catalogued systems, as data
   catalog_data/    # systems.json, generated from agent-atlas
+  blueprint.py     # declared outcomes, and the exit code
   console.py       # UTF-8 stdout, so non-ASCII output survives Windows
   healing.py       # checkpoints, recovery plans, a mind over HTTP
   secrets.py       # AST scan for embedded credentials
@@ -902,7 +959,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 446 tests
+tests/             # 477 tests
 ```
 
 ## License

@@ -90,6 +90,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from ..blueprint import Blueprint
+from ..console import banner, use_utf8_stdout
 from ..model import Risk, Step
 from ..policy import Policy
 from ..runtime import Atlas
@@ -122,6 +124,16 @@ GOLDEN_HASH = hashlib.sha256(GOLDEN_CONFIG.encode()).hexdigest()[:16]
 CORRELATION_WINDOW_S = 300.0
 CORRELATION_THRESHOLD = 3
 EVENTS_PER_SITE = 1000
+
+#: Artifact admission cases: the label, and whether the gate must admit it.
+#: Hoisted out of the loop so the blueprint can declare them by name before
+#: the run - an outcome the blueprint cannot see is an outcome that can go
+#: missing without anyone noticing.
+ADMISSION_CASES = (
+    ("complete provenance", True),
+    ("no source commit or dependency manifest", False),
+    ("checksum mismatch", False),
+)
 
 
 # --- the Hub: a loopback ingester (stands in for FastAPI + Redis) -----------
@@ -574,12 +586,6 @@ def spoke_cycle(site: str, pressure: str, hub_url: str,
 # --- the scenes -------------------------------------------------------------
 
 
-def banner(title: str) -> None:
-    print("\n" + "=" * 74)
-    print(title)
-    print("=" * 74)
-
-
 def show(atlas, result, note: str = "") -> None:
     print(f"\nok: {result.ok}   steps: {len(result.results)}   "
           f"{result.duration:.2f}s")
@@ -594,22 +600,65 @@ def show(atlas, result, note: str = "") -> None:
               f"{str(value)[:88]}")
 
 
+def blueprint() -> Blueprint:
+    """What this run promises, declared before it runs.
+
+    The admission cases and the storage bound come from ADMISSION_CASES and
+    EVENTS_PER_SITE, so the declaration cannot drift from the loop and the
+    check that answer them.
+    """
+    bp = Blueprint("Blueprint outcomes", width=52)
+    bp.declare(
+        "hub-up cycle completes",
+        "event reached the Hub",
+        "Spoke keeps running with the Hub dark",
+        "autofix still applied locally",
+        "event spooled rather than lost or raised",
+        "no escalation while dark",
+        "a HIGH-risk reimage is refused when the operator says no",
+        "the same reimage proceeds once approved",
+        "the reimage asked a human both times",
+        "Hub may dispatch",
+        "Hub may not execute remediation",
+    )
+    bp.declare_each(f"artifact admission: {label}"
+                    for label, _ in ADMISSION_CASES)
+    bp.declare(
+        "served from the local cache",
+        "runtime fetch denied",
+        "spooled event delivered once the Hub returned",
+        "repeated violation across sites files a platform gap",
+        "a single site does not file a platform gap",
+        f"site storage bounded at {EVENTS_PER_SITE}",
+        "the oldest events are the ones dropped",
+        "the run trail is retrievable by run id",
+        "the capability refusal is audited",
+        "the deny-list refusal is audited",
+    )
+    return bp
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", default=".fde-reflex-arc-run")
     parser.add_argument("--echo", action="store_true",
                         help="stream audit rows as they happen")
+    parser.add_argument("--blueprint", action="store_true",
+                        help="print what the run promises, without running it")
     args = parser.parse_args(argv)
+
+    use_utf8_stdout()
+    bp = blueprint()
+    if args.blueprint:
+        print(bp.listing())
+        return 0
 
     root = Path(args.workspace).resolve()
     root.mkdir(parents=True, exist_ok=True)
     approvals: list = []
     decisions = {"approve": True}
     atlas = build(root, approvals, echo=args.echo, decisions=decisions)
-    verdicts: list[tuple[str, bool, str]] = []
-
-    def check(name: str, condition: bool, detail: str) -> None:
-        verdicts.append((name, condition, detail))
+    check = bp.hold
 
     banner("FDE Reflex Arc Infrastructure  (agent-atlas, 2026-09-22)")
     print("Stands in for: FastAPI->http.server, Redis->sqlite3, httpx->urllib,")
@@ -723,11 +772,11 @@ def main(argv: list[str] | None = None) -> int:
         no_provenance = artifact("mystery-build", "payload", commit=None,
                                  deps=None)
         tampered = artifact("tampered-agent", "payload", corrupt=True)
-        for label, candidate, expected in (
-                ("complete provenance", good, True),
-                ("no source commit or dependency manifest", no_provenance,
-                 False),
-                ("checksum mismatch", tampered, False)):
+        candidates = {"complete provenance": good,
+                      "no source commit or dependency manifest": no_provenance,
+                      "checksum mismatch": tampered}
+        for label, expected in ADMISSION_CASES:
+            candidate = candidates[label]
             atlas.plan([Step("admission", "admit_artifact",
                              {"artifact": candidate}, label="admit")])
             outcome = atlas.run(f"admit {candidate['name']}")
@@ -849,22 +898,13 @@ def main(argv: list[str] | None = None) -> int:
               "runtime fetch recorded")
 
         # -- verdict ------------------------------------------------------
-        banner("Blueprint outcomes")
-        for name, ok, detail in verdicts:
-            print(f"  [{'ok ' if ok else 'FAIL'}] {name:<52} {detail}")
-        failed = [name for name, ok, _ in verdicts if not ok]
-        print(f"\napprovals requested: {len(approvals)}")
-        for action, risk, answer in approvals:
-            print(f"  {action} (risk {risk}) -> "
-                  f"{'granted' if answer else 'REFUSED'}")
-        print(f"\naudit database: {root / '.atlas' / 'audit.sqlite'}")
-        print(f"spool: {atlas.spool}")
-
-        if failed:
-            print(f"\n{len(failed)} MISMATCH: " + "; ".join(failed))
-            return 1
-        print(f"\nall {len(verdicts)} blueprint checks held")
-        return 0
+        trailer = [f"\napprovals requested: {len(approvals)}"]
+        trailer += [f"  {action} (risk {risk}) -> "
+                    f"{'granted' if answer else 'REFUSED'}"
+                    for action, risk, answer in approvals]
+        trailer.append(f"\naudit database: {root / '.atlas' / 'audit.sqlite'}")
+        trailer.append(f"spool: {atlas.spool}")
+        return bp.report(trailer)
     finally:
         try:
             atlas.hub.stop()

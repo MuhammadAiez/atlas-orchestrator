@@ -76,6 +76,17 @@ class RunnableSystem:
         """Execute it. Returns the process exit code it would have used."""
         return importlib.import_module(self.module).main(argv or [])
 
+    def blueprint(self):
+        """The outcomes its run promises, declared before anything runs.
+
+        Separate from ``rules``: a rule is what the design states, and an
+        outcome is a specific thing this implementation demonstrates. One
+        rule usually needs several outcomes, and a run that leaves any of
+        them unanswered exits non-zero rather than reporting a smaller
+        number of checks as a pass.
+        """
+        return importlib.import_module(self.module).blueprint()
+
 
 _HUB = RunnableSystem(
     slug="hub-of-agents-data-integrity-layer",

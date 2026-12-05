@@ -70,6 +70,7 @@ from .. import secrets
 from ..agents import Supervisor
 from ..audit import AuditSink
 from ..budget import Budget, CircuitBreaker
+from ..blueprint import Blueprint
 from ..console import banner, use_utf8_stdout
 from ..bus import EventBus
 from ..governor import Governor
@@ -343,11 +344,49 @@ async def _settle(seconds: float = 0.15) -> None:
 
 
 
-async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
-    verdicts: list[tuple[str, bool, str]] = []
+def blueprint() -> Blueprint:
+    """What this run promises, declared before it runs.
 
-    def check(name: str, condition: bool, detail: str) -> None:
-        verdicts.append((name, bool(condition), detail))
+    Grouped by the governance rule each outcome belongs to, so a rule
+    whose scene is skipped shows up as outcomes nobody reached rather
+    than as a smaller headline number.
+    """
+    bp = Blueprint("Blueprint outcomes")
+    bp.declare(
+        'every named agent is running',
+        "the named count matches the catalogue's 11",
+        'the unnamed 40-45 workers are absent, not invented',
+        'a supervisor with no named worker refuses rather than guessing',
+        'L0 dispatches and an L2 worker answers',
+        'a runtime exception increments the failure count',
+        'the failure invoked _self_heal',
+        '_self_heal consulted the LLM rather than deciding locally',
+        'a successful heal leaves the agent in service',
+        'the ErrorMonitor saw it too',
+        'a failed heal marks the agent critical',
+        'and the agent clears its running flag, stopping itself',
+        'the critical state is logged by the agent itself',
+        'the other ten agents keep serving',
+        'the platform still answers after losing an agent',
+        'a critical agent is removed from the candidate pool',
+        'and so is never dispatched to again',
+        'the loaded inbox really is loaded',
+        'load balancing avoids the loaded worker',
+        'and first-fit would not have: the choice is doing work',
+        'L0 reports global health across the hierarchy',
+        'L0 controls agent lifecycle',
+        'no credential is embedded anywhere in the shipped package',
+        "the mind holds no key of its own, only the variable's name",
+        'the scan catches a credential when one is there',
+        'and the finding never quotes the credential it found',
+        'a key under an innocuous name is caught by its prefix alone',
+        'a key with no recognisable prefix is caught by its name',
+        'and stays quiet on prose that merely looks key-shaped',
+    )
+    return bp
+
+async def run(root: Path, echo: bool, bp: Blueprint) -> Blueprint:
+    check = bp.hold
 
     institute = Institute(root, echo=echo)
     await institute.start()
@@ -553,7 +592,7 @@ async def run(root: Path, echo: bool) -> list[tuple[str, bool, str]]:
               not noise,
               f"{len(noise)} findings across four false-positive traps")
 
-        return verdicts
+        return bp
     finally:
         MindHandler.verdict = {"action": "quarantine",
                                "reason": "repeated failures, cannot be trusted"}
@@ -573,25 +612,23 @@ def main(argv: list[str] | None = None) -> int:
                         help="stream audit rows as they are written")
     parser.add_argument("--workspace", type=Path,
                         default=Path(".urdu-learning-run"))
+    parser.add_argument("--blueprint", action="store_true",
+                        help="print what the run promises, without running it")
     args = parser.parse_args(argv)
+
+    bp = blueprint()
+    if args.blueprint:
+        print(bp.listing())
+        return 0
+
     root = Path(args.workspace).resolve()
     root.mkdir(parents=True, exist_ok=True)
 
     print("Urdu Learning Multi-Agent Platform  (agent-atlas, 2026-04-30)")
     print("11 named agents of a designed 47-52; the unnamed ones are declared, "
           "not invented")
-    verdicts = asyncio.run(run(root, args.echo))
-
-    banner("Blueprint outcomes")
-    for name, ok, detail in verdicts:
-        print(f"  [{'ok ' if ok else 'FAIL'}] {name:<58} {detail}")
-    failed = [name for name, ok, _ in verdicts if not ok]
-    print(f"\naudit database: {root / '.atlas' / 'audit.sqlite'}")
-    if failed:
-        print(f"\n{len(failed)} MISMATCH: " + "; ".join(failed))
-        return 1
-    print(f"\nall {len(verdicts)} blueprint checks held")
-    return 0
+    asyncio.run(run(root, args.echo, bp))
+    return bp.report([f"\naudit database: {root / '.atlas' / 'audit.sqlite'}"])
 
 
 if __name__ == "__main__":

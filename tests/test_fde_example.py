@@ -74,10 +74,27 @@ class TestTheBlueprintHolds(unittest.TestCase):
         with run_example() as (code, _, output):
             self.assertEqual(code, 0, output[-4000:])
 
-    def test_all_the_declared_checks_held(self):
+    def test_all_the_declared_outcomes_held(self):
         with run_example() as (_, _, output):
-            self.assertIn("blueprint checks held", output)
+            self.assertIn("blueprint outcomes held", output)
             self.assertNotIn("MISMATCH", output)
+            self.assertNotIn("NEVER REACHED", output)
+
+    def test_the_run_answers_every_outcome_its_blueprint_declares(self):
+        """The count in the headline is the declared count, not the run's.
+
+        Before the blueprint existed this was unenforceable: the number
+        printed was however many checks happened to execute, so silencing a
+        scene lowered it and still read as a pass.
+        """
+        from atlas.systems.fde_reflex_arc import blueprint
+
+        declared = blueprint().declared
+        with run_example() as (_, _, output):
+            self.assertIn(f"all {len(declared)} blueprint outcomes held",
+                          output)
+            for name in declared:
+                self.assertIn(name, output, f"{name!r} is not in the report")
 
     def test_the_echo_flag_works(self):
         with run_example("--echo") as (code, _, _):

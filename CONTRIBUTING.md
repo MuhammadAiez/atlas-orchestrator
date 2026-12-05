@@ -40,6 +40,9 @@ copy:
 - `atlas.secrets` / `atlas secrets` - an AST scan for embedded credentials.
   **Five** catalogued systems state that rule, which makes it the most
   repeated one in the catalogue.
+- `atlas.blueprint` - declared outcomes, and the exit code. Required: see
+  point 5 below. All four implementations had hand-rolled a weaker version.
+- `atlas.console` - `banner`, `RULE`, and UTF-8 stdout.
 
 Where your system's rule is the same rule in different words, map it to the
 library mechanism and say so in the `Mechanism` text. Where it genuinely
@@ -76,10 +79,28 @@ each was learned by getting it wrong first.
    asserted validation had *run* and happily stored a record that failed it.
    Find your system's equivalent and measure it.
 
-5. **Declare expected outcomes up front and exit non-zero on a mismatch.**
-   Both systems name, before running, which inputs must be stored and which
-   refused. A script that prints what happened and exits 0 regardless is a
-   log, not a test.
+5. **Declare expected outcomes up front, with `atlas.blueprint`.** Not a
+   convention any more - a type:
+
+   ```python
+   def blueprint() -> Blueprint:
+       bp = Blueprint("Blueprint outcomes")
+       bp.declare("a corrupt payload is refused before the push")
+       return bp
+
+   # ... during the run
+   bp.hold("a corrupt payload is refused before the push", refused, detail)
+   return bp.report()
+   ```
+
+   `hold` on an undeclared name raises: a check recorded after its result is
+   known is a description, not an expectation. Answering one twice raises.
+   And **an outcome declared but never reached fails the run** - this is the
+   one that matters, and it is the one the first four implementations got
+   wrong. Silencing a scene of Urdu Learning used to print `all 22 blueprint
+   checks held` and exit 0, with twenty-nine declared and one whole
+   governance rule undemonstrated. `atlas systems <slug> --blueprint` prints
+   the promise without running it.
 
 6. **Mutation-test each mechanism.** Break it on purpose and confirm a test
    fails. If no test notices, the mechanism is decoration. This is also how

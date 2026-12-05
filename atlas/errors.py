@@ -76,6 +76,16 @@ class Timeout(AtlasError):
     """A reply did not arrive in time."""
 
 
+class BlueprintBroken(AtlasError):
+    """An outcome was claimed that the blueprint does not declare, or twice.
+
+    Not a failure of the system under test - a failure of its own honesty
+    machinery, which is why it raises instead of being recorded as a failed
+    outcome. A run that can invent outcomes as it goes cannot be trusted to
+    report how many it kept.
+    """
+
+
 class UnknownSystem(AtlasError):
     """No catalogued system has that slug.
 

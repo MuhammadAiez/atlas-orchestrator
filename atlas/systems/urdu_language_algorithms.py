@@ -64,6 +64,7 @@ from typing import Any, Mapping
 from ..agents import Supervisor, Worker
 from ..audit import AuditSink
 from ..budget import Budget, CircuitBreaker
+from ..blueprint import Blueprint
 from ..console import banner, use_utf8_stdout
 from ..bus import EventBus
 from ..governor import Governor
@@ -553,13 +554,55 @@ async def _tick() -> None:
 
 
 
-async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
+def blueprint() -> Blueprint:
+    """What this run promises, declared before it runs."""
+    bp = Blueprint("Blueprint outcomes")
+    bp.declare(
+        'the platform runs at the designed size',
+        'every domain has a supervisor',
+        'workers are spread across all seven domains',
+        'supervisors structurally cannot execute',
+        'a request routes L0 -> L1 -> L2 and returns',
+        'the supervisor recorded the routing',
+        'Urdu is told from Arabic by Urdu-only letters',
+        'the sample is detected as right-to-left Arabic script',
+        'Urdu text is caseless, so case folding is a no-op',
+        'Extended Arabic-Indic digits convert by Unicode digit value',
+        'cached Urdu text is searchable',
+        "the serving worker's backoff is exponential, not constant",
+        'the serving worker carries the catalogued retry cap',
+        'work is capped at 3 retries: four attempts, never five',
+        'the run actually waited between attempts',
+        'the fallback value is returned once retries are spent',
+        'and it is marked as a fallback, not passed off as a result',
+        'a policy-denied action returns the refusal',
+        'the fallback did not fire for a refusal',
+        'only one attempt was made: retrying a denial is pointless',
+        'translation refuses at the function too, not just at the gate',
+        'the refusal reached L0 and was recorded as a refusal',
+        'no recovery plan was sought for a refusal',
+        'every failure is reported to the Superintendent',
+        'the Superintendent routed each one to the mind',
+        'the plans came from the model, not from local logic',
+        'a repeatedly failing agent is quarantined',
+        'the quarantine is enforced by the breaker, not just recorded',
+        'an unreachable mind yields no plan attributed to a model',
+        'the reason says the model did not answer',
+        'the default is conservative: quarantine, not carry on',
+        'the platform keeps serving while the mind is down',
+        'recovery refuses when there is no checkpoint',
+        'the checkpoint is restored, not re-initialised',
+        'a mutation after the checkpoint cannot reach back into it',
+        'the restore is counted',
+        'the shared budget held at this size',
+    )
+    return bp
+
+async def run(root: Path, echo: bool, retry_base: float,
+              bp: Blueprint) -> dict:
     import asyncio
 
-    verdicts: list[tuple[str, bool, str]] = []
-
-    def check(name: str, condition: bool, detail: str) -> None:
-        verdicts.append((name, bool(condition), detail))
+    check = bp.hold
 
     platform = Platform(root, echo=echo, retry_base=retry_base)
     started = time.monotonic()
@@ -814,7 +857,7 @@ async def run(root: Path, echo: bool, retry_base: float) -> tuple[list, dict]:
               "  48 registered participants across three levels. It is not a\n"
               "  throughput test. The traffic above is a handful of messages;\n"
               "  nothing here says what this platform does under real load.")
-        return verdicts, stats
+        return stats
     finally:
         await platform.stop()
 
@@ -838,28 +881,26 @@ def main(argv: list[str] | None = None) -> int:
                         help="base retry delay in seconds (the designed policy "
                              "is 1.0s; the default keeps the demonstration fast "
                              "while preserving the 1:2:4 ratio)")
+    parser.add_argument("--blueprint", action="store_true",
+                        help="print what the run promises, without running it")
     args = parser.parse_args(argv)
+
+    bp = blueprint()
+    if args.blueprint:
+        print(bp.listing())
+        return 0
+
     root = Path(args.workspace).resolve()
     root.mkdir(parents=True, exist_ok=True)
 
     import asyncio
     print("Urdu Language Algorithms Multi-Agent Platform  (agent-atlas, 2026-05-25)")
     print("48 agents: 1 Superintendent, 7 domain supervisors, 40 workers")
-    verdicts, stats = asyncio.run(run(root, args.echo, args.retry_base))
-
-    banner("Blueprint outcomes")
-    for name, ok, detail in verdicts:
-        print(f"  [{'ok ' if ok else 'FAIL'}] {name:<58} {detail}")
-    failed = [name for name, ok, _ in verdicts if not ok]
-
-    print(f"\naudit database: {root / '.atlas' / 'audit.sqlite'}")
-    print(f"urdu cache:     {root / 'cache.sqlite'}")
-
-    if failed:
-        print(f"\n{len(failed)} MISMATCH: " + "; ".join(failed))
-        return 1
-    print(f"\nall {len(verdicts)} blueprint checks held")
-    return 0
+    asyncio.run(run(root, args.echo, args.retry_base, bp))
+    return bp.report([
+        f"\naudit database: {root / '.atlas' / 'audit.sqlite'}",
+        f"urdu cache:     {root / 'cache.sqlite'}",
+    ])
 
 
 if __name__ == "__main__":
