@@ -230,7 +230,7 @@ def write_fixture_repository(root: Path) -> Path:
     """
     (root / "L0").mkdir(parents=True, exist_ok=True)
     for name, text in L0_CORE.items():
-        (root / "L0" / name).write_text(text, encoding="utf-8")
+        (root / "L0" / name).write_bytes(text.encode("utf-8"))
 
     proposals = root / "skills" / "_proposals"
     proposals.mkdir(parents=True, exist_ok=True)
@@ -244,7 +244,10 @@ def write_fixture_repository(root: Path) -> Path:
             body = ("TOKEN = " + repr("sk-" + "ant-api03-"
                                       + "A" * 52 + "fixture")
                     + "\n\n\ndef run(config):\n    return fetch(config, TOKEN)\n")
-        (proposals / f"{name}.py").write_text(body, encoding="utf-8")
+        # write_bytes, not write_text: write_text applies the platform's
+        # newline translation, so the fixture would differ between Linux
+        # and Windows and nothing downstream could compare bytes.
+        (proposals / f"{name}.py").write_bytes(body.encode("utf-8"))
     return proposals
 
 
@@ -300,10 +303,16 @@ def make_tools(root: Path, scanned: list[str], approvals: list[dict]):
                 "agrees": delta > 0}
 
     def promote(skill: str, delta: float) -> dict:
-        """ACT: promote, and write the promotion-request artifact."""
-        body = (proposals / f"{skill}.py").read_text(encoding="utf-8")
+        """ACT: promote, and write the promotion-request artifact.
+
+        The skill is copied as bytes. Through text it would pick up the
+        platform's newline translation, and a registry whose promoted copy
+        differs from the proposal it came from cannot support a rollback
+        that claims to restore an exact prior version.
+        """
+        body = (proposals / f"{skill}.py").read_bytes()
         target = promoted / f"{skill}.py"
-        target.write_text(body, encoding="utf-8")
+        target.write_bytes(body)
         artifact = promoted / f"{skill}.promotion.json"
         artifact.write_text(json.dumps({
             "skill": skill, "delta": delta,
@@ -723,17 +732,22 @@ def main(argv: list[str] | None = None) -> int:
         else:
             checkpoint = Checkpoint()
             good = live.read_bytes()
-            checkpoint.save({"path": str(live), "bytes": good.decode("utf-8")})
+            # Bytes, not text. Decoding here and re-encoding on restore put
+            # the value through the platform's newline translation twice:
+            # on Windows a promoted "\r\n" came back as "\r\r\n", so the
+            # restore was not the prior version. This check compares bytes,
+            # which is the only reason that was ever noticed.
+            checkpoint.save({"path": str(live), "bytes": good})
             print(f"  checkpointed {live.name}: "
                   f"sha256 {hashlib.sha256(good).hexdigest()[:16]}...")
             # The canary: a new version that scores worse in production.
-            live.write_text("def run(trace):\n    return None  # regressed\n",
-                            encoding="utf-8")
+            live.write_bytes(
+                b"def run(trace):\n    return None  # regressed\n")
             canary_delta = -0.12
             print(f"  canary delta: {canary_delta:+.3f} -> regression")
             regressed = live.read_bytes()
             restored = checkpoint.restore()
-            live.write_text(restored["bytes"], encoding="utf-8")
+            live.write_bytes(restored["bytes"])
             after = live.read_bytes()
             print(f"  after rollback: sha256 "
                   f"{hashlib.sha256(after).hexdigest()[:16]}...")

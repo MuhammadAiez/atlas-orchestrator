@@ -229,6 +229,89 @@ class TestTheRollbackIsReal(unittest.TestCase):
             self.assertEqual(live.read_text(encoding="utf-8"), expected)
 
 
+class TestThePromotionPathIsByteExact(unittest.TestCase):
+    """CRLF content, so the Windows failure is reproducible on Linux.
+
+    The rollback check compares bytes. On Windows that caught a real
+    defect: `promote` copied the skill through text, so the promoted file
+    picked up the platform's newline translation, and the checkpoint
+    carried the bytes out through `.decode()` and back in through
+    `write_text`. A promoted "\r\n" was restored as "\r\r\n" - the
+    rollback did not restore the prior version.
+
+    Nothing here depends on the platform now, but a text round trip would
+    pass on Linux and fail only in CI, so these feed it CRLF directly.
+    """
+
+    CRLF = b"def run(trace):\r\n    return trace[:400]\r\n"
+
+    def test_promote_copies_bytes_not_text(self):
+        module = load()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            module.write_fixture_repository(root)
+            source = root / "skills" / "_proposals" / "summarise-trace-v3.py"
+            source.write_bytes(self.CRLF)
+            tools = module.make_tools(root, [], [{"by": "someone"}])
+            tools["promote"]("summarise-trace-v3", 0.1)
+            copied = (root / "skills" / "_promoted"
+                      / "summarise-trace-v3.py").read_bytes()
+            self.assertEqual(copied, self.CRLF)
+
+    def test_a_checkpoint_restore_is_byte_identical(self):
+        from atlas.healing import Checkpoint
+
+        with tempfile.TemporaryDirectory() as tmp:
+            live = Path(tmp) / "skill.py"
+            live.write_bytes(self.CRLF)
+            good = live.read_bytes()
+            checkpoint = Checkpoint()
+            checkpoint.save({"bytes": good})
+            live.write_bytes(b"regressed\r\n")
+            self.assertNotEqual(live.read_bytes(), good)
+            live.write_bytes(checkpoint.restore()["bytes"])
+            self.assertEqual(live.read_bytes(), good)
+
+    def test_the_fixtures_are_the_same_bytes_on_every_platform(self):
+        """write_text would make them differ between Linux and Windows."""
+        module = load()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            module.write_fixture_repository(root)
+            for name, entry in module.CANDIDATES.items():
+                if entry["body"] is None:
+                    continue
+                with self.subTest(name):
+                    written = (root / "skills" / "_proposals"
+                               / f"{name}.py").read_bytes()
+                    self.assertEqual(written, entry["body"].encode("utf-8"))
+                    self.assertNotIn(b"\r\n", written)
+            for name, text in module.L0_CORE.items():
+                with self.subTest(f"L0/{name}"):
+                    self.assertEqual(
+                        (root / "L0" / name).read_bytes(),
+                        text.encode("utf-8"))
+
+    def test_the_promoted_skill_is_byte_identical_to_its_proposal(self):
+        """The property itself, on a real run's output.
+
+        Checked here rather than by scanning the source for `write_text`:
+        the artifact beside the skill is JSON and text is right for it, so
+        a source scan reports the wrong thing. This compares the bytes
+        that actually landed.
+        """
+        with run_example() as (code, workspace, _):
+            self.assertEqual(code, 0)
+            proposals = workspace / "skills" / "_proposals"
+            promoted = workspace / "skills" / "_promoted"
+            copies = list(promoted.glob("*.py"))
+            self.assertTrue(copies)
+            for copy in copies:
+                with self.subTest(copy.name):
+                    self.assertEqual(copy.read_bytes(),
+                                     (proposals / copy.name).read_bytes())
+
+
 class TestTheSweepScansEverything(unittest.TestCase):
     """The rule says a job scans all proposals, not that each gate scans one.
 

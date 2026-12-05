@@ -1019,7 +1019,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-539 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all five runnable systems end to end including the Hub-blackout measurement, the mind-blackout measurement and the AURGUS control plane's five candidates each refused by a different mechanism, the reserved orchestrator name and every other way two agents could share one, the resolvability of the public type annotations, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+543 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all five runnable systems end to end including the Hub-blackout measurement, the mind-blackout measurement and the AURGUS control plane's five candidates each refused by a different mechanism, the reserved orchestrator name and every other way two agents could share one, the resolvability of the public type annotations, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 The suite is order-independent: it passes shuffled, which matters because
 several of these tests swap a module-level verdict or close a socket and have
@@ -1064,7 +1064,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 539 tests
+tests/             # 543 tests
 ```
 
 ## License
