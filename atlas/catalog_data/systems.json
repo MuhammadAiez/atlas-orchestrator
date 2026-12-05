@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "47630a629255d5e6408b07beaa64a29a6589bc30"
+  "commit": "30698a8a303e9ab83790a3e3857b69b5d8eb6ea0"
  },
  "systems": [
   {
@@ -2532,7 +2532,7 @@
      "date": "2026-05-25"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/urdu_language_algorithms.py"
   },
   {
    "slug": "urdu-learning-multi-agent-platform",
@@ -2622,7 +2622,7 @@
      "date": "2026-04-30"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/urdu_learning.py"
   },
   {
    "slug": "who-ai-orchestrator",

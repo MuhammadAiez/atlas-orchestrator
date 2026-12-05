@@ -78,6 +78,33 @@ def cmd_tools(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_secrets(args: argparse.Namespace) -> int:
+    """Scan Python source for embedded credentials.
+
+    Exposed on the command line because this is the one mechanism here that
+    is worth running against code this project did not write: five
+    catalogued systems state the rule, and anyone adopting a sixth will want
+    to check their own implementation before publishing it.
+    """
+    from . import secrets
+
+    findings = (secrets.scan_package() if args.path is None
+                else secrets.scan_path(args.path))
+    target = "the installed atlas package" if args.path is None else args.path
+    if not findings:
+        print(f"no embedded credentials found in {target}")
+        return 0
+
+    print(f"{len(findings)} embedded credential(s) in {target}:\n")
+    for finding in findings:
+        print(f"  {finding}")
+    print("\nValues are never printed. Read each key from the environment "
+          "instead,\nand treat any key that has been committed as exposed: "
+          "rotate it.")
+    return 1
+
+
 def cmd_info(args: argparse.Namespace) -> int:
     workspace = Path(args.workspace or "atlas-demo").resolve()
     atlas = build_demo(workspace)
@@ -237,6 +264,15 @@ def build_parser() -> argparse.ArgumentParser:
     systems_cmd.add_argument("--run", action="store_true",
                              help="execute the system")
     systems_cmd.set_defaults(func=cmd_systems)
+
+    secrets_cmd = sub.add_parser(
+        "secrets",
+        help="scan Python source for embedded API keys and credentials")
+    secrets_cmd.add_argument(
+        "path", nargs="?", default=None,
+        help="a .py file or a directory to scan; omit to scan the installed "
+             "atlas package")
+    secrets_cmd.set_defaults(func=cmd_secrets)
 
     info = sub.add_parser("info", help="print runtime configuration as JSON")
     info.add_argument("--workspace", default=None)

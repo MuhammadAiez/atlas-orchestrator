@@ -30,18 +30,16 @@ Atlas starts from that end. Every tool call is risk-classified, checked against 
 
 ## Install
 
-From source, which is where it lives until the first release:
+```bash
+pip install atlas-governed
+```
+
+Or from source, to run the tests:
 
 ```bash
 git clone https://github.com/MuhammadAiez/atlas-orchestrator.git
 cd atlas-orchestrator
 pip install -e .
-```
-
-From the first release onward:
-
-```bash
-pip install atlas-governed
 ```
 
 Python 3.10+. No runtime dependencies - the standard library only. Tested on
@@ -133,7 +131,7 @@ from atlas import catalog
 
 catalog.totals()
 # {'systems': 40, 'agents': 240, 'agents_with_tools_specified': 57,
-#  'systems_with_tools_specified': 20, 'systems_implemented': 1,
+#  'systems_with_tools_specified': 20, 'systems_implemented': 4,
 #  'governance_rules': 265}
 
 system = catalog.get("hub-of-agents-data-integrity-layer")
@@ -185,7 +183,7 @@ the shipped data cannot quietly drift from the published catalogue.
 
 ```python
 catalog.source()
-# {'repository': 'MuhammadAiez/agent-atlas', 'commit': 'bfd97d0...'}
+# {'repository': 'MuhammadAiez/agent-atlas', 'commit': '30698a8...'}
 ```
 
 ## The systems that run
@@ -197,18 +195,26 @@ atlas systems
 
 ```
   fde-reflex-arc-infrastructure
+    Edge Spokes sample host state, autofix locally and escalate to a Hub that governs but does not execute.
     governance: 6/8 rules enforced
   hub-of-agents-data-integrity-layer
+    Swarm and Particular Hubs pull, validate, fix and push repository data behind one Charter interface.
     governance: 5/5 rules enforced
+  urdu-language-algorithms-multi-agent-platform
+    One Superintendent backed by an LLM mind, seven domain supervisors and forty workers on one asynchronous bus.
+    governance: 4/4 rules enforced
+  urdu-learning-multi-agent-platform
+    An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
+    governance: 4/4 rules enforced
 
-2 of 40 catalogued systems run.
-11 of 265 catalogued governance rules are enforced in code
+4 of 40 catalogued systems run.
+19 of 265 catalogued governance rules are enforced in code
 (2 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 11, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 19, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -259,6 +265,57 @@ atlas systems hub-of-agents-data-integrity-layer --run
 ```
 
 Described below under "Run a system that was designed two years ago".
+
+### Urdu Language Algorithms Multi-Agent Platform
+
+```bash
+atlas systems urdu-language-algorithms-multi-agent-platform --run
+```
+
+Forty-eight agents on one asynchronous bus, at the size the design states:
+one Superintendent backed by a General Intelligence Mind, seven domain
+supervisors, forty workers. That makes it a test of topology rather than of
+throughput - one governor and one audit sink addressed by forty-eight
+participants across three levels - and the run says so rather than implying
+it measured load.
+
+Its central claim is that error analysis is routed to the mind, so **the run
+closes the mind's socket** and shows what comes back: a recovery plan
+labelled `source='default'`, never attributed to a model that did not answer.
+The retry policy is measured on the worker that serves the request - three
+attempts, a 1:2:4 backoff ratio - and a fallback value is marked so it cannot
+pass for a result. A refusal is not a fault: `PolicyDenied`,
+`ApprovalRejected` and `InvalidArguments` return before any retry or fallback
+runs, and are never sent off for a recovery plan.
+
+Translation is **refused rather than stubbed**. The design lists it among the
+workers' tasks, no model ships here, so `translate` raises instead of
+returning plausible text. What Urdu work there is, is real: script detection,
+Urdu-versus-Arabic discrimination by the letters Urdu has and Arabic does
+not, caselessness and Extended Arabic-Indic digits are all checked against
+`unicodedata` at runtime. Those are facts about Unicode, not claims about
+language.
+
+### Urdu Learning Multi-Agent Platform
+
+```bash
+atlas systems urdu-learning-multi-agent-platform --run
+```
+
+**Eleven agents run, not the designed 47-52.** The source names eleven and
+states a total of roughly 47-52, of which 40-45 are L2 workers it never
+names. Inventing thirty-six agent names to reach a headline figure would
+break the catalogue's one rule, that nothing in it was invented. The
+consequence is visible in the run: four of the five named supervisors have no
+named worker and refuse rather than guess.
+
+The rule worth running it for is self-healing that ends in death: an agent
+whose heal fails is logged critical and **stops itself**, and the run then
+asserts that the other ten keep serving and the platform still answers. A
+rule about an agent dying cleanly is worth nothing if the platform dies with
+it. The orchestrator's load balancing is checked the same way - one inbox is
+skewed, and first-fit is shown to have picked differently, so "least-loaded"
+is a measurement rather than a label.
 
 ### Adopting one of the other 38
 
@@ -474,6 +531,119 @@ that only records the calls that happened is not evidence of what was refused.
 atlas audit .atlas/audit.sqlite --tail 20
 ```
 
+## Retries, fallbacks, and what a refusal is not
+
+A `Worker` retries what might succeed next time and refuses to retry what
+cannot. `PolicyDenied`, `ApprovalRejected` and `InvalidArguments` return
+immediately: retrying cannot change the answer, and retrying would log the
+denial twice.
+
+```python
+atlas.worker("fetcher", capability="io",
+             max_retries=3, retry_delay=0.1, retry_backoff=2.0,
+             retry_max_delay=5.0, fallback=lambda action, args, err: None)
+```
+
+Delays are bounded exponential - `0.1, 0.2, 0.4 …` up to
+`retry_max_delay` - and `retry_backoff` defaults to `1.0`, a constant delay,
+so adding backoff did not silently change the timing of anything that was
+already passing `retry_delay`.
+
+The `fallback` is the part worth being careful about. It runs **only** after
+the retries are spent on errors that might have gone either way, and it is
+unreachable from the refusal branch above. A fallback that could fire on a
+`PolicyDenied` would hand the caller a value the governor declined to
+produce, and tell them it succeeded. When one does fire, the result carries
+`fallback: True` and the error it stood in for, so it cannot pass for a real
+answer:
+
+```python
+# {'output': None, 'fallback': True, 'fallback_after': 'TimeoutError: ...'}
+```
+
+## Self-healing that can admit defeat
+
+`atlas.healing` is the mechanism behind two of the catalogued designs: an
+agent that counts its own failures, asks a mind what to do, and checkpoints
+state it can return to.
+
+```python
+from atlas.healing import GeneralIntelligenceMind, SelfHealingAgent
+
+mind = GeneralIntelligenceMind(base_url="http://localhost:11434/v1",
+                               model="llama3",
+                               api_key_env="OLLAMA_API_KEY",
+                               default_action="quarantine")
+
+plan = mind.analyze_error("fetcher", "TimeoutError: upstream",
+                          history={"failures": 3})
+plan.action, plan.source       # ('retry', 'mind') - or (…, 'default')
+```
+
+The key is read from `os.environ` at call time, under the name you give, and
+there is no default value to fall back on.
+
+Two properties matter more than the feature. **A plan is never attributed to
+a model that did not answer**: if the endpoint is unreachable, the returned
+plan is labelled `source="default"` and says so in its reason, rather than
+quietly presenting local logic as the mind's verdict. And **a checkpoint is
+deep-copied**, so mutating live state afterwards cannot reach backwards into
+the checkpoint and turn the restore into a silent no-op. Restoring without a
+checkpoint refuses rather than inventing state.
+
+```python
+agent = SelfHealingAgent("fetcher", bus, heal_after=1, critical_after=3)
+agent.checkpoint.save({"cursor": 10})
+agent.recover_state()          # True; False when nothing was checkpointed
+```
+
+`go_critical()` clears the running flag and stops the agent's task. That is
+the designed behaviour for a heal that keeps failing, and the systems that
+use it assert the platform keeps serving afterwards - a rule about one agent
+dying cleanly is worth nothing if everything dies with it.
+
+## The credential check
+
+Five of the forty catalogued designs state the same rule in nearly the same
+words: keys come from the environment, never from the source. It is the most
+repeated governance rule in the catalogue, which is why it is a library
+module rather than one system's internal detail - and the one mechanism here
+worth running against code this project did not write.
+
+```bash
+atlas secrets                  # the installed atlas package
+atlas secrets src/             # a tree of your own
+```
+
+```
+1 embedded credential(s) in src/:
+
+  src/client.py:12: provider (sk-): a string literal carries the 'sk-' prefix
+                    and is 51 characters long
+```
+
+It exits non-zero when it finds one, and the value is never printed - the
+finding carries the file, the line and the shape, so it cannot copy the key
+into a CI log.
+
+The check is an AST walk, not a regex over text, because the distinction is
+syntactic:
+
+```python
+api_key_env = "OPENAI_API_KEY"   # a variable name. Fine.
+api_key     = "sk-..."           # a value. Not fine.
+```
+
+A scanner that flags the first is a scanner nobody runs twice, and a scanner
+nobody runs enforces nothing. `atlas.secrets.assert_clean()` is the same
+check as an assertion, for a test of your own:
+
+```python
+from atlas import secrets
+
+secrets.assert_clean("src")      # raises with the findings, or returns
+```
+
 ## Planners
 
 The orchestrator does not care where the plan came from.
@@ -595,6 +765,7 @@ atlas catalog <slug> --scaffold # Python for that system's structure
 atlas systems                   # the systems that run, and their governance
 atlas systems <slug>            # which rules hold, and which do not
 atlas systems <slug> --run      # execute one
+atlas secrets [path]            # scan Python source for embedded credentials
 atlas tools                     # registered tools and risk levels
 atlas info                      # runtime configuration as JSON
 atlas audit .atlas/audit.sqlite --tail 20
@@ -690,7 +861,11 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-300 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, circuit breaking, budgets, scoped verification, capability scoping, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, both runnable systems end to end including the Hub-blackout measurement, the refusal of either system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+433 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all four runnable systems end to end including the Hub-blackout measurement and the mind-blackout measurement, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+
+The suite is order-independent: it passes shuffled, which matters because
+several of these tests swap a module-level verdict or close a socket and have
+to put it back.
 
 ## Layout
 
@@ -711,16 +886,20 @@ atlas/
   runtime.py       # Atlas: wiring and public API
   catalog.py       # the 40 catalogued systems, as data
   catalog_data/    # systems.json, generated from agent-atlas
-  systems/         # the 2 that run, and their governance coverage
+  healing.py       # checkpoints, recovery plans, a mind over HTTP
+  secrets.py       # AST scan for embedded credentials
+  systems/         # the 4 that run, and their governance coverage
     hub_of_agents.py
     fde_reflex_arc.py
+    urdu_language_algorithms.py
+    urdu_learning.py
   demo.py          # the demonstration system
-  cli.py           # atlas demo / catalog / systems / tools / info / audit
-examples/
+  cli.py           # atlas demo / catalog / systems / secrets / tools / info / audit
+examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 300 tests
+tests/             # 433 tests
 ```
 
 ## License
