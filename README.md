@@ -166,10 +166,35 @@ def libgit2(**kwargs):
 The governance rules come through as text under a heading that says they are
 unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
-governance would be producing theatre. One of the forty has had that work
-done - `examples/hub_of_agents.py`, below - and the distance between its
-110-line scaffold and the 477 lines it actually took is exactly the part no
-generator can do for you.
+governance would be producing theatre.
+
+Five of the forty have had that work done. The most recent, the AURGUS
+control plane, is the clearest measure of what the generator is and is not
+for. It placed 1,327 characters of rule text verbatim in two files, and a
+test confirms not one character changed on the way in - hand-transcription is
+where a rule quietly becomes a paraphrase. It also mapped twelve agents to
+twelve capabilities and declared one blueprint outcome per rule. What it
+could not supply: the 2,040 characters of mechanism prose saying what
+actually keeps each rule, the 780-line module, and the judgement that two of
+the twelve rules are not kept here at all. The scaffold is a transcription
+aid and a set of safe defaults, not a labour saver.
+
+Two of those defaults are load-bearing. The approver it emits **refuses**:
+
+```python
+def refuse_until_you_decide(action, risk, args):
+    print(f"  [approval refused] {action!r} (risk {risk}): no approver "
+          f"has been wired yet")
+    return False
+```
+
+It used to emit `approver=lambda action, risk, args: True`, which handed
+every adopter a gate wired open - a HIGH-risk action marked
+`needs_approval` ran unattended and the run reported success. Deny-by-default
+is this library's principle and generated code was the one place it did not
+apply. The other default is the blueprint: the scaffold declares one outcome
+per governance rule and prints the listing rather than a pass, so a fresh
+scaffold says plainly that nothing has been demonstrated yet.
 
 All 40 scaffolds are executed in the test suite, not merely compiled.
 
@@ -183,7 +208,7 @@ the shipped data cannot quietly drift from the published catalogue.
 
 ```python
 catalog.source()
-# {'repository': 'MuhammadAiez/agent-atlas', 'commit': '30698a8...'}
+# {'repository': 'MuhammadAiez/agent-atlas', 'commit': '1fc0cac...'}
 ```
 
 ## The systems that run
@@ -194,6 +219,9 @@ atlas systems
 ```
 
 ```
+  aurgus-control-plane
+    A curator agent's skill proposals are swept for credentials, scored on a held-out set, gated by policy and a human, then promoted with evidence and rolled back on canary regression.
+    governance: 10/12 rules enforced
   fde-reflex-arc-infrastructure
     Edge Spokes sample host state, autofix locally and escalate to a Hub that governs but does not execute.
     governance: 6/8 rules enforced
@@ -207,9 +235,9 @@ atlas systems
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-4 of 40 catalogued systems run.
-19 of 265 catalogued governance rules are enforced in code
-(2 stated by a running system's design and declared unmet).
+5 of 40 catalogued systems run.
+29 of 265 catalogued governance rules are enforced in code
+(4 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
@@ -317,7 +345,82 @@ it. The orchestrator's load balancing is checked the same way - one inbox is
 skewed, and first-fit is shown to have picked differently, so "least-loaded"
 is a measurement rather than a label.
 
-### Adopting one of the other 38
+### AURGUS Control Plane
+
+```bash
+atlas systems aurgus-control-plane --run
+```
+
+A control plane for self-evolving skills: a curator agent writes proposals
+from traces, an eval harness scores each against a held-out task set, a policy
+engine and a human gate decide whether it is promoted, and a canary run rolls
+it back on regression. It follows the design's own six-stage loop - MEDIATE,
+PREDICT, GATE, ACT, RECORD, LEARN.
+
+Of the forty systems in the catalogue this one states the most governance
+rules - twelve - and is the only one whose subject *is* governance, which
+makes it the fairest test available of whether this library governs anything.
+The design was written years before the library and gets no say in the result.
+
+Five candidates go through the plane and four are refused, each by a
+different mechanism, because a plane that refused everything for one reason
+would prove much less:
+
+| Candidate | Outcome | What stopped it |
+|---|---|---|
+| `summarise-trace-v3` | promoted | clears every gate; one human asked, one artifact written |
+| `rewrite-prompt-v2` | refused | eval postcondition: score delta `-0.034` is not positive |
+| `patch-constitution` | refused | the policy's deny pattern, on its arguments |
+| `tune-retry-window` | refused | the tier gate - named innocuously, so no pattern fires |
+| `fetch-remote-config` | refused | the credential sweep found an embedded key |
+
+The last two are the ones worth looking at. `tune-retry-window` exists so the
+L0 block cannot pass on a word filter: it is L0-tier under a harmless name,
+and a postcondition on the resolved tier is what refuses it. And the frozen
+core is not asserted to be safe - it is hashed before the run and compared
+file by file after, including after a Builder asks to edit it by name and is
+refused by the denylist, which the policy evaluates before it asks anyone.
+
+Seventeen declared outcomes, and the script exits non-zero if any fails.
+
+**Ten of the twelve rules are enforced; two are not, and it says so when it
+runs.** Rule 9 wants per-plugin budgets capping *tokens per day*: wallclock
+and step caps per run are enforced, but there is no token accounting, so the
+rule as written is not kept. Rule 12 bundles eight guardrails, four of which
+have mechanisms here and four of which do not exist at all. A rule half kept
+is reported unmet:
+
+```python
+from atlas import systems
+[rule.rule for rule in systems.get("aurgus-control-plane").unmet]
+```
+
+Path containment and capability scoping stand in for CELL sandboxes - the
+policy refuses the *request* where a sandbox would confine the process.
+Append-only JSONL and SQLite stand in for an immutable audit log; nothing
+cryptographically stops a later hand editing either, so what is enforced is
+that every call produces a retrievable entry. A second held-out pass stands
+in for oracle or second-model review; there is no model here at all.
+
+**Adopting it found a defect in the orchestrator.** Four of the forty
+catalogued systems name an agent "Orchestrator", which is the name the
+runtime's own orchestrator answers to on its message bus. A worker registered
+under that name took the orchestrator's replies, and the step reported
+success with its output silently dropped:
+
+```
+[ok ] orchestrator/mediate: None
+```
+
+With more workers registered it became a run-wide timeout waiting for itself.
+A run that reports `ok` and quietly drops a result is the worst failure this
+library can have, since every other mechanism here is a check whose answer
+someone trusts. `Atlas.worker` and `Atlas.supervisor` now refuse the name
+with an error that says what to use instead, the same refusal covers every
+other way two agents could share one name, and the scaffold generator no
+longer emits it.
+
+### Adopting one of the other 35
 
 [CONTRIBUTING.md](CONTRIBUTING.md) sets out what an implementation has to do.
 The short version: express the architecture rather than the original code,
@@ -815,6 +918,7 @@ atlas catalog                   # all 40 catalogued systems
 atlas catalog --with-tools      # only the 20 with named tools
 atlas catalog <slug>            # agents, governance rules and sources
 atlas catalog <slug> --scaffold # Python for that system's structure
+atlas catalog <slug> --registration # its registry entry, rules verbatim
 atlas systems                   # the systems that run, and their governance
 atlas systems <slug>            # which rules hold, and which do not
 atlas systems <slug> --blueprint # what its run promises, without running it
@@ -915,7 +1019,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-477 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all four runnable systems end to end including the Hub-blackout measurement and the mind-blackout measurement, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+543 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all five runnable systems end to end including the Hub-blackout measurement, the mind-blackout measurement and the AURGUS control plane's five candidates each refused by a different mechanism, the reserved orchestrator name and every other way two agents could share one, the resolvability of the public type annotations, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 The suite is order-independent: it passes shuffled, which matters because
 several of these tests swap a module-level verdict or close a socket and have
@@ -948,7 +1052,8 @@ atlas/
   console.py       # UTF-8 stdout, so non-ASCII output survives Windows
   healing.py       # checkpoints, recovery plans, a mind over HTTP
   secrets.py       # AST scan for embedded credentials
-  systems/         # the 4 that run, and their governance coverage
+  systems/         # the 5 that run, and their governance coverage
+    aurgus_control_plane.py
     hub_of_agents.py
     fde_reflex_arc.py
     urdu_language_algorithms.py
@@ -959,7 +1064,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 477 tests
+tests/             # 543 tests
 ```
 
 ## License

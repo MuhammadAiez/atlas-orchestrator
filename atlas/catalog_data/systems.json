@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "30698a8a303e9ab83790a3e3857b69b5d8eb6ea0"
+  "commit": "1fc0cac01caf47613f0b29e2e477143ad7e7ef47"
  },
  "systems": [
   {
@@ -752,7 +752,7 @@
      "date": "2026-11-06"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/aurgus_control_plane.py"
   },
   {
    "slug": "aurora-x1-command-os",

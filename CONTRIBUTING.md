@@ -9,7 +9,7 @@ systems run. Thirty-six do not.
 ```bash
 pip install atlas-governed
 atlas catalog --with-tools    # the 20 with named tools: start here
-atlas systems                 # the 4 that run, and how much of their governance holds
+atlas systems                 # the 5 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
@@ -17,13 +17,32 @@ atlas systems                 # the 4 that run, and how much of their governance
 Pick one, then:
 
 ```bash
-atlas catalog <slug>              # agents, tools, governance rules, sources
-atlas catalog <slug> --scaffold   # the structure the page determines
+atlas catalog <slug>                  # agents, tools, governance rules, sources
+atlas catalog <slug> --scaffold       # the structure the page determines
+atlas catalog <slug> --registration   # the registry entry, rules verbatim
 ```
 
-The scaffold gives you capabilities, workers and a stub per named tool. The
-work is everything else. The existing implementations took between 300 and
-900 lines on top of a ~110-line scaffold, and almost none of that was wiring.
+The scaffold gives you capabilities, workers, a stub per named tool, a
+blueprint declaring one outcome per governance rule, and an approver that
+**refuses**. Leave that approver refusing until you have a real decision to
+put there - a prompt, a ticket, a rule. It used to emit one that returned
+`True`, and a HIGH-risk action marked `needs_approval` then ran unattended
+while the run reported success.
+
+`--registration` writes the `RunnableSystem` entry for
+`atlas/systems/__init__.py` with every governance rule placed verbatim and
+every mechanism left empty for you to fill. Use it rather than retyping the
+rules: a test compares the registry's rule text against the catalogue in both
+directions, and hand-transcription is where a rule quietly becomes a
+paraphrase. It deliberately pre-fills no mechanism, because generating one
+would be generating a claim nobody implemented.
+
+The work is everything else. The existing implementations took between 300
+and 900 lines on top of a ~110-line scaffold, and almost none of that was
+wiring. For the most recent, the AURGUS control plane, the generator placed
+1,327 characters of rule text and twelve capability mappings; the module came
+to 780 lines and 2,040 characters of mechanism prose. Treat the scaffold as a
+transcription aid and a set of safe defaults, not a labour saver.
 
 ### Reuse before you write
 
@@ -128,9 +147,35 @@ each was learned by getting it wrong first.
 
 ### Registering it
 
-Add a `RunnableSystem` to `atlas/systems/__init__.py` and put the module in
-`atlas/systems/`. Add the `## Implementation` section to the catalogue page in
-agent-atlas, so both repositories agree; a test asserts they do.
+Generate the entry with `atlas catalog <slug> --registration`, fill in each
+mechanism, and paste it into `atlas/systems/__init__.py` with the module in
+`atlas/systems/`. Leave the mechanism empty for any rule you do not keep -
+that is what `[  NOT   ]` in `atlas systems <slug>` reports, and it is the
+honest answer. A rule only half kept is not kept: the AURGUS control plane
+reports two of its twelve unmet, one because the rule asks for token
+accounting that does not exist and one because it bundles eight guardrails of
+which four are absent.
+
+Add the `## Implementation` section to the catalogue page in agent-atlas and
+regenerate the snapshot with `scripts/build_catalog_data.py --source
+../agent-atlas`, so both repositories agree; a test asserts they do. Name
+your declared absences specifically enough to be checkable - a test requires
+each one's longest word to appear in the module docstring, so "the rest" will
+not do.
+
+Expect the headline coverage tripwire in `tests/test_systems.py` to fire once
+enforcement crosses 15% of the catalogue. It is a tripwire, not a ceiling:
+read the test, then raise `COVERAGE_TRIPWIRE` deliberately.
+
+### Naming agents
+
+Do not name a worker or supervisor `orchestrator`. The runtime's own
+orchestrator answers to that name on the message bus, and a second holder
+took its replies: the step reported success with its output silently dropped,
+and a run with more workers timed out waiting for itself. `Atlas.worker`
+refuses the name now, and the scaffold generator renames it to
+`orchestrator_role` with the capability left as `orchestrator`. The same
+refusal covers any two agents sharing one name.
 
 ## Running the checks
 

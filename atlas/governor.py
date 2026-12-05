@@ -17,7 +17,11 @@ from .errors import ApprovalRejected, PolicyDenied
 from .model import AuditEvent, Decision, Risk
 from .policy import Policy
 
-Approver = Callable[[str, Risk, Mapping[str, Any]], "bool | Awaitable[bool]"]
+#: An approver may be sync or async. Written unquoted so that the alias
+#: is evaluated here, where Awaitable is imported: quoted, it was
+#: resolved in whichever module used it, and typing.get_type_hints on
+#: Atlas.__init__ raised NameError for a public signature.
+Approver = Callable[[str, Risk, Mapping[str, Any]], bool | Awaitable[bool]]
 
 
 class Governor:
