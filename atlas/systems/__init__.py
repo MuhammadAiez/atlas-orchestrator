@@ -1,21 +1,26 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the four with code behind
+``atlas.catalog`` holds all 40 designs. This holds the six with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 4,
-    #  'rules_catalogued': 265, 'rules_enforced': 19, 'rules_declared_unmet': 2}
+    # {'systems_catalogued': 40, 'systems_runnable': 6,
+    #  'rules_catalogued': 265, 'rules_enforced': 47, 'rules_declared_unmet': 6}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 19 are enforced in code. A platform that reported "40 systems,
+designed and 47 are enforced in code. A platform that reported "40 systems,
 265 rules" would be describing a catalogue and calling it a runtime.
+
+These figures are checked against ``coverage()`` by the suite. This docstring
+spent two adoptions saying four systems and 19 rules while the code reported
+six and 48, which is the same drift the README carried and the same reason
+not to trust a number nobody reads back.
 
 Each rule's text is checked against the catalogue page it came from, so a
 system cannot claim to enforce a rule nobody wrote, nor quietly drop one.
@@ -27,7 +32,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from . import (aurgus_control_plane, fde_reflex_arc, hub_of_agents,
-               urdu_language_algorithms, urdu_learning)
+               spim_agent_hub, urdu_language_algorithms, urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
 
@@ -389,7 +394,171 @@ _AURGUS = RunnableSystem(
     ),
 )
 
-_REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS)
+_SPIM_AGENT_HUB = RunnableSystem(
+    slug='spim-agent-hub',
+    module='atlas.systems.spim_agent_hub',
+    summary="A central orchestrator decomposes a goal into tasks for ten "
+            "specialist roles on a bus, a Governess validates every output "
+            "before it is accepted, and failures are rectified before they "
+            "propagate.",
+    substitutions=("an in-process EventBus for Redis Pub/Sub: same "
+                   "addressing and at-most-one delivery, no network, no "
+                   "persistence",
+                   "plan ordering with per-worker retry bounds for a Redis "
+                   "sorted-set priority queue with Streams-style retries",
+                   "Step and StepResult for Pydantic Task/Agent/Skill "
+                   "models: the status and error fields, no schema "
+                   "validation",
+                   "a 2-second heartbeat TTL, which the design requires "
+                   "but gives no value for",
+                   "a mandatory SQLite audit store for an optional one: "
+                   "the one substitution here that is stricter than the "
+                   "design, not weaker"),
+    not_implemented=("a WebSocket dashboard for real-time human oversight",
+                     "the Team Leaders middle tier, which the design "
+                     "itself records as not implemented in its own base",
+                     "Docker and docker-compose packaging",
+                     "YAML configuration (orchestrator.yaml, "
+                     "agent_profiles.yaml, logging.yaml)"),
+    rules=(
+        Mechanism(
+            'The Governess agent enforces policies and validates agent '
+            'outputs before they are accepted.',
+            'a Verifier postcondition on every step, so no output is '
+            'accepted unvalidated. The run includes a tool that returns '
+            'a result without passing a governed path, and the step is '
+            'refused rather than recorded'),
+        Mechanism(
+            'An optional SQLite store records task status and agent '
+            'metadata for audit.',
+            'the AuditSink SQLite table, which is not optional here - '
+            'stricter than the rule asks. actor carries the agent '
+            'metadata and outcome the task status; the run counts '
+            'distinct values of both'),
+        Mechanism(
+            'The orchestrator exposes a WebSocket dashboard so humans '
+            'can oversee real-time activity.',
+            ""),
+        Mechanism(
+            'Tasks carry a 300-second timeout and a bounded maximum of '
+            '3 retries to limit runaway work.',
+            'Budget(max_seconds=300) and max_retries=3 on every worker. '
+            'The run shows a permanently failing task attempted four '
+            'times: one call plus the three retries the rule allows, '
+            'not three in total'),
+        Mechanism(
+            'Agents must register on startup and keep sending '
+            'heartbeats, so the registry tracks live membership.',
+            'AgentRegistry, where registration and a live heartbeat are '
+            'separate facts: an agent that registered and went quiet '
+            'reports registered but not live, and a heartbeat from an '
+            'unregistered agent is refused'),
+        Mechanism(
+            'The governess cognitive processor enforces governance '
+            'rules and returns a compliance status per processing run.',
+            'Governess.compliance(), one status for the whole run '
+            'carrying the oversight level, the validation and rejection '
+            'counts, and the error rate against its threshold'),
+        Mechanism(
+            'Per-agent retry and timeout bounds are fixed in '
+            'AgentConfig (max_retries = 3, timeout = 30 seconds).',
+            ""),   # half kept: see the module docstring on rule 7
+        Mechanism(
+            'Separate development, staging, production and Palantir '
+            'environments are selected through environment variables.',
+            'select_environment() reads SPIM_ENV and refuses an unknown '
+            'value instead of defaulting. The run selects all four '
+            "environments and then refuses 'prod', because a hub that "
+            'believes it is in staging is the failure this prevents'),
+        Mechanism(
+            'The Palantir API key and endpoint are loaded from '
+            'environment variables (.env.example) rather than hard-'
+            'coded.',
+            'os.environ only, under two named variables, with the value '
+            "never printed. The run scans this module's own source with "
+            'atlas.secrets and finds no credential literal'),
+        Mechanism(
+            'A dedicated error-rectification service detects and '
+            'rectifies agent errors before results propagate.',
+            'Debugger.rectify() supplies the adjusted parameter, and '
+            'the run shows the unrectified call refused and only the '
+            'rectified value reaching the next step - the harder half '
+            'of the rule'),
+        Mechanism(
+            'A Governess capability supervises and oversees results '
+            "each cycle at a configured 'high' oversight level.",
+            'Governess.supervise(cycle) at OVERSIGHT_LEVEL, called once '
+            'per cycle and checked against the list of cycles that '
+            'actually ran'),
+        Mechanism(
+            'A system error_threshold of 0.05 is configured to '
+            'constrain acceptable error rates.',
+            'ErrorRateMonitor, consulted before more work is accepted. '
+            'Both sides are measured: at exactly 0.05 the hub still '
+            'accepts, and above it stops'),
+        Mechanism(
+            'The Debugger records every error, fix and timestamp in '
+            'memory, creating an audit trail of corrections.',
+            'Debugger.corrections, each entry carrying the task, the '
+            'error, the fix and a timestamp, and logged at ERROR '
+            "through the agent's own logger"),
+        Mechanism(
+            'MetricsTracker and a dedicated logger monitor efficiency, '
+            'resource usage and agent state each cycle.',
+            'MetricsTracker.record() once per cycle with efficiency, '
+            'live agent count and knowledge size, both retained and '
+            'logged - a metric nobody can read after the run is not '
+            'monitoring'),
+        Mechanism(
+            'A dedicated Governess agent role enforces compliance, '
+            'ethics, and rules across the hub.',
+            'a registered role with its own capability, so governance '
+            'is an agent on the bus rather than a function the '
+            'orchestrator happens to call'),
+        Mechanism(
+            'All agent instances are declared centrally in config.py '
+            'AgentRole/AGENT_COUNT, with one instance per role by '
+            'default (scalable).',
+            'AGENT_ROLES is that central declaration. The run asserts '
+            'every registered worker appears in it and that the count '
+            'is roles x AGENT_COUNT, so an undeclared agent cannot '
+            'appear'),
+        Mechanism(
+            'Every agent logs through a per-agent logger '
+            '(logging.getLogger(f"Agent.{agent_id}")) at '
+            'INFO/DEBUG/ERROR for starts, task processing, failures, '
+            'and shutdowns.',
+            "logging.getLogger(f'Agent.{agent_id}') verbatim, with the "
+            'records captured and read back, so all four events the '
+            'rule names are checked rather than trusted to the code '
+            'that writes them'),
+        Mechanism(
+            'Tasks carry status and error fields, and exceptions during'
+            ' process_task mark the task FAILED with the error string '
+            'before it is returned to the hub.',
+            'StepResult.ok and StepResult.error. The run asserts the '
+            "failed task carries the tool's own message in its error "
+            'string, not a generic one'),
+        Mechanism(
+            'Shared knowledge is held to a fixed retention bound '
+            '(KNOWLEDGE_CAPACITY = 10_000) with oldest-entry eviction '
+            'and an RLock for safe concurrent access.',
+            'KnowledgeStore: bounded with oldest-first eviction behind '
+            'an RLock, exercised by four threads writing past capacity. '
+            'Held plus evicted must equal written, which a lost update '
+            'would break'),
+        Mechanism(
+            'Agents are stopped explicitly via an async stop() that '
+            'clears their running flag, rather than being left to run '
+            'unbounded.',
+            'SpimAgent.stop() clears the running flag and deregisters, '
+            'and the run reads the flag back rather than assuming the '
+            'call worked'),
+    ),
+)
+
+_REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
+             _SPIM_AGENT_HUB)
 
 
 @lru_cache(maxsize=1)
