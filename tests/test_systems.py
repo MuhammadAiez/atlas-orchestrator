@@ -19,13 +19,14 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_five_systems_run(self):
+    def test_six_systems_run(self):
         """A hard count and a hard list, so growth is a deliberate edit."""
-        self.assertEqual(len(systems.runnable()), 5)
+        self.assertEqual(len(systems.runnable()), 6)
         self.assertEqual(systems.slugs(), (
              "aurgus-control-plane",
              "fde-reflex-arc-infrastructure",
              "hub-of-agents-data-integrity-layer",
+             "spim-agent-hub",
              "urdu-language-algorithms-multi-agent-platform",
              "urdu-learning-multi-agent-platform"))
 
@@ -116,17 +117,25 @@ class TestCoverageIsNotFlattering(unittest.TestCase):
     #: catalogue. Raised once, from 1/10, when adopting the AURGUS control
     #: plane took enforcement from 19 rules to 29 and tripped it - which is
     #: what it is for. Read the test before raising it again.
-    COVERAGE_TRIPWIRE = 0.15
+    COVERAGE_TRIPWIRE = 0.20
 
     def test_most_catalogued_governance_is_not_enforced(self):
-        """29 of 265. If this ever inverts it will be because of real work.
+        """48 of 265. If this ever inverts it will be because of real work.
 
         The threshold is a tripwire, not a ceiling: crossing it means
         reading this test and raising it deliberately, rather than letting
-        the headline figure creep up unexamined. It has been crossed once,
-        by the fifth system, and raised from a tenth to 15% - which still
-        leaves 89% of the catalogued governance unenforced, and the claim
-        this test protects is that the unenforced share stays the large one.
+        the headline figure creep up unexamined. It has been crossed twice,
+        by the fifth system and then the sixth, and raised from a tenth to
+        15% and now to a fifth - which still leaves 82% of the catalogued
+        governance unenforced, and the claim this test protects is that the
+        unenforced share stays the large one.
+
+        A fifth is as far as this number can be raised. The test below
+        holds the real claim - four fifths of the catalogued governance is
+        not enforced - and 0.20 is exactly the point where a tripwire stops
+        implying it. So the next crossing cannot be answered by editing a
+        constant: it means either enforcing a great deal more, or saying
+        something weaker than "most" out loud.
         """
         numbers = systems.coverage()
         self.assertLess(
@@ -136,8 +145,15 @@ class TestCoverageIsNotFlattering(unittest.TestCase):
             "then raise COVERAGE_TRIPWIRE deliberately")
 
     def test_the_tripwire_still_leaves_most_of_it_unenforced(self):
-        """The tripwire itself must keep the claim it exists to protect."""
-        self.assertLess(self.COVERAGE_TRIPWIRE, 0.5)
+        """The tripwire itself must keep the claim it exists to protect.
+
+        0.20 rather than some looser bound because the two are the same
+        statement: a tripwire above a fifth would let enforcement pass four
+        fifths without anything failing, and four fifths unenforced is the
+        claim. Tying them together means the constant above cannot drift
+        past the sentence it is supposed to defend.
+        """
+        self.assertLessEqual(self.COVERAGE_TRIPWIRE, 0.20)
         numbers = systems.coverage()
         unenforced = (numbers["rules_catalogued"]
                       - numbers["rules_enforced"]) / numbers["rules_catalogued"]
@@ -208,12 +224,71 @@ class TestWhatIsNotImplementedIsDeclared(unittest.TestCase):
                     self.assertIn(word.lower(), doc)
 
 
+class TestTheModuleDocstringIsCurrent(unittest.TestCase):
+    """``atlas.systems``'s own docstring quotes the coverage figures.
+
+    It spent two adoptions saying four systems and 19 rules while
+    ``coverage()`` returned six and 48 - nobody reads a module docstring
+    back, which is exactly why it drifted. The README has had this check
+    since the figures disagreed there; this is the same check on the other
+    place the numbers are written down by hand.
+    """
+
+    def figures(self) -> dict[str, int]:
+        import re
+        doc = systems.__doc__ or ""
+        found = dict(re.findall(r"'(\w+)': (\d+)", doc))
+        self.assertTrue(found, "the docstring no longer quotes coverage() at "
+                               "all; if the example changed, change this "
+                               "test with it")
+        return {key: int(value) for key, value in found.items()}
+
+    def test_the_quoted_dictionary_is_what_coverage_returns(self):
+        self.assertEqual(self.figures(), systems.coverage())
+
+    def test_the_sentence_under_it_quotes_the_same_two_numbers(self):
+        """Prose, so nothing regenerates it. This is the half that drifted."""
+        import re
+        doc = systems.__doc__ or ""
+        numbers = systems.coverage()
+        found = re.findall(r"(\d+) governance rules were\ndesigned and (\d+) "
+                           r"are enforced in code", doc)
+        self.assertTrue(found, "the sentence this test watches is gone; if "
+                               "the wording changed, change this test with it")
+        for catalogued, enforced in found:
+            self.assertEqual(int(catalogued), numbers["rules_catalogued"])
+            self.assertEqual(int(enforced), numbers["rules_enforced"])
+
+    def test_it_says_how_many_systems_have_code_in_words(self):
+        import re
+        doc = systems.__doc__ or ""
+        words = {"four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+                 "nine": 9, "ten": 10}
+        found = re.findall(r"This holds the (\w+) with code behind", doc)
+        self.assertTrue(found, "the opening sentence changed; change this "
+                               "test with it")
+        self.assertIn(found[0], words,
+                      f"{found[0]!r} is not a number this test knows; add it")
+        self.assertEqual(words[found[0]],
+                         systems.coverage()["systems_runnable"])
+
+
 class TestTheSystemsRun(unittest.TestCase):
     """Through the registry's own entry point, as the CLI does."""
 
     def test_running_through_the_registry_exits_zero(self):
+        """And answers at least one blueprint outcome per governance rule.
+
+        Both facts come from one run of each system, because running six
+        systems twice to check two things would double the slowest test in
+        the suite for no more evidence. The floor is the scaffold's own
+        claim: it tells a new system's author that one outcome per rule is
+        a floor and not a target, which is only worth saying if the built
+        systems keep it.
+        """
         import contextlib
         import io
+        import re
         import tempfile
 
         for system in systems.runnable():
@@ -223,7 +298,17 @@ class TestTheSystemsRun(unittest.TestCase):
                     with contextlib.redirect_stdout(buffer), \
                             contextlib.redirect_stderr(buffer):
                         code = system.run(["--workspace", workspace])
-                self.assertEqual(code, 0, buffer.getvalue()[-2500:])
+                output = buffer.getvalue()
+                self.assertEqual(code, 0, output[-2500:])
+                held = re.search(r"all (\d+) blueprint outcomes held", output)
+                self.assertIsNotNone(
+                    held, f"{system.slug} exited zero without reporting that "
+                          f"its blueprint held:\n{output[-2500:]}")
+                self.assertGreaterEqual(
+                    int(held.group(1)), len(system.rules),
+                    f"{system.slug} answers {held.group(1)} outcomes for "
+                    f"{len(system.rules)} governance rules, so at least one "
+                    f"rule is demonstrated by nothing")
 
 
 if __name__ == "__main__":
