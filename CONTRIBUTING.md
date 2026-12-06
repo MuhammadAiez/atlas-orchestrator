@@ -3,13 +3,13 @@
 The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
-systems and 265 governance rules that were designed and never executed. Four
-systems run. Thirty-six do not.
+systems and 265 governance rules that were designed and never executed. Six
+systems run. Thirty-four do not.
 
 ```bash
 pip install atlas-governed
 atlas catalog --with-tools    # the 20 with named tools: start here
-atlas systems                 # the 5 that run, and how much of their governance holds
+atlas systems                 # the 6 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
@@ -37,12 +37,13 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The existing implementations took between 300
-and 900 lines on top of a ~110-line scaffold, and almost none of that was
-wiring. For the most recent, the AURGUS control plane, the generator placed
-1,327 characters of rule text and twelve capability mappings; the module came
-to 780 lines and 2,040 characters of mechanism prose. Treat the scaffold as a
-transcription aid and a set of safe defaults, not a labour saver.
+The work is everything else. The six existing implementations run from 500
+to 1,188 lines on top of a scaffold that is 105 lines for the median
+catalogue page, and almost none of that is wiring. For the most recent, the
+SPIM Agent Hub, the scaffold placed twenty governance rules verbatim and ten
+capability mappings; the module came to 1,188 lines, with 478 more in its
+tests. Treat the scaffold as a transcription aid and a set of safe defaults,
+not a labour saver.
 
 ### Reuse before you write
 
@@ -60,7 +61,8 @@ copy:
   **Five** catalogued systems state that rule, which makes it the most
   repeated one in the catalogue.
 - `atlas.blueprint` - declared outcomes, and the exit code. Required: see
-  point 5 below. All four implementations had hand-rolled a weaker version.
+  point 5 below. The first four implementations had each hand-rolled a
+  weaker version.
 - `atlas.console` - `banner`, `RULE`, and UTF-8 stdout.
 
 Where your system's rule is the same rule in different words, map it to the
@@ -121,6 +123,19 @@ each was learned by getting it wrong first.
    governance rule undemonstrated. `atlas systems <slug> --blueprint` prints
    the promise without running it.
 
+   **Answer each outcome with something the run produced.** An outcome is
+   only as good as what its condition reads, and a condition can be decided
+   before the program starts. The SPIM hub declared "per-agent bounds are 3
+   retries and 30 seconds" and answered it with `AGENT_MAX_RETRIES == 3 and
+   AGENT_TIMEOUT_SECONDS == 30.0` - two module constants compared with
+   themselves. It held on every run, and it would have held with both values
+   passed to nobody, which is what was happening: the retry bound reached
+   the workers and the timeout reached nothing. The fix reads the bound back
+   off the ten registered workers. `tests/test_outcomes_read_the_run.py`
+   parses every `bp.hold` in this package and fails on a condition that
+   mentions no name the run computed, so a new system is covered the moment
+   it is added.
+
 6. **Mutation-test each mechanism.** Break it on purpose and confirm a test
    fails. If no test notices, the mechanism is decoration. This is also how
    you discover that a guarantee has two sources - worth knowing, and worth
@@ -163,9 +178,14 @@ your declared absences specifically enough to be checkable - a test requires
 each one's longest word to appear in the module docstring, so "the rest" will
 not do.
 
-Expect the headline coverage tripwire in `tests/test_systems.py` to fire once
-enforcement crosses 15% of the catalogue. It is a tripwire, not a ceiling:
-read the test, then raise `COVERAGE_TRIPWIRE` deliberately.
+Expect the headline coverage tripwire in `tests/test_systems.py` to fire
+once enforcement crosses 20% of the catalogue - 53 of the 265 rules, against
+47 today, so the next adoption of any size will trip it. Unlike the previous
+two times, raising the constant is no longer the answer: the test beside it
+holds the project's actual claim, that four fifths of the catalogued
+governance is unenforced, and a fifth is exactly where a tripwire stops
+implying that. Tripping it means restating the claim in the README with the
+real share, not editing a number.
 
 ### Naming agents
 
