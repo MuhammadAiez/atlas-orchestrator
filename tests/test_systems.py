@@ -19,9 +19,12 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_four_systems_run(self):
-        self.assertEqual(len(systems.runnable()), 4)
-        self.assertEqual(systems.slugs(), ("fde-reflex-arc-infrastructure",
+    def test_five_systems_run(self):
+        """A hard count and a hard list, so growth is a deliberate edit."""
+        self.assertEqual(len(systems.runnable()), 5)
+        self.assertEqual(systems.slugs(), (
+             "aurgus-control-plane",
+             "fde-reflex-arc-infrastructure",
              "hub-of-agents-data-integrity-layer",
              "urdu-language-algorithms-multi-agent-platform",
              "urdu-learning-multi-agent-platform"))
@@ -109,16 +112,46 @@ class TestCoverageIsNotFlattering(unittest.TestCase):
             numbers["rules_enforced"],
             sum(len(s.enforced) for s in systems.runnable()))
 
+    #: The tripwire on the headline coverage figure, as a fraction of the
+    #: catalogue. Raised once, from 1/10, when adopting the AURGUS control
+    #: plane took enforcement from 19 rules to 29 and tripped it - which is
+    #: what it is for. Read the test before raising it again.
+    COVERAGE_TRIPWIRE = 0.15
+
     def test_most_catalogued_governance_is_not_enforced(self):
-        """19 of 265. If this ever inverts it will be because of real work.
+        """29 of 265. If this ever inverts it will be because of real work.
 
         The threshold is a tripwire, not a ceiling: crossing it means
         reading this test and raising it deliberately, rather than letting
-        the headline figure creep up unexamined.
+        the headline figure creep up unexamined. It has been crossed once,
+        by the fifth system, and raised from a tenth to 15% - which still
+        leaves 89% of the catalogued governance unenforced, and the claim
+        this test protects is that the unenforced share stays the large one.
         """
         numbers = systems.coverage()
-        self.assertLess(numbers["rules_enforced"],
-                        numbers["rules_catalogued"] / 10)
+        self.assertLess(
+            numbers["rules_enforced"],
+            numbers["rules_catalogued"] * self.COVERAGE_TRIPWIRE,
+            "enforcement crossed the tripwire: read this test's docstring, "
+            "then raise COVERAGE_TRIPWIRE deliberately")
+
+    def test_the_tripwire_still_leaves_most_of_it_unenforced(self):
+        """The tripwire itself must keep the claim it exists to protect."""
+        self.assertLess(self.COVERAGE_TRIPWIRE, 0.5)
+        numbers = systems.coverage()
+        unenforced = (numbers["rules_catalogued"]
+                      - numbers["rules_enforced"]) / numbers["rules_catalogued"]
+        self.assertGreater(unenforced, 0.8)
+
+    def test_the_aurgus_system_declares_two_unmet_rules(self):
+        """The fifth system keeps ten of twelve and says so about the rest."""
+        system = systems.get("aurgus-control-plane")
+        self.assertEqual(len(system.rules), 12)
+        self.assertEqual(len(system.enforced), 10)
+        self.assertEqual(len(system.unmet), 2)
+        unmet = " ".join(rule.rule for rule in system.unmet)
+        self.assertIn("tokens per day", unmet)
+        self.assertIn("bias check", unmet)
 
     def test_the_fde_system_declares_two_unmet_rules(self):
         system = systems.get("fde-reflex-arc-infrastructure")
@@ -152,14 +185,27 @@ class TestWhatIsNotImplementedIsDeclared(unittest.TestCase):
 
     def test_the_declared_absences_appear_in_the_module_docstring(self):
         """A claim in the registry that the code does not repeat is a claim
-        only the registry makes."""
+        only the registry makes.
+
+        Checked on each entry's longest word rather than its first. The
+        first word was "the" for two entries, so the check passed on the
+        word "the" and proved nothing about them - and tightening it
+        immediately found a declared absence that one docstring never
+        mentioned.
+        """
         import importlib
+        import re
         for system in systems.runnable():
-            doc = importlib.import_module(system.module).__doc__ or ""
+            doc = (importlib.import_module(system.module).__doc__ or "").lower()
             for item in system.not_implemented:
-                head = item.split("/")[0].split()[0]
-                with self.subTest(f"{system.slug}: {head}"):
-                    self.assertIn(head, doc)
+                tokens = re.findall(r"[A-Za-z][A-Za-z0-9_.-]*", item)
+                word = max(tokens, key=len)
+                self.assertGreater(
+                    len(word), 4,
+                    f"{system.slug}: {item!r} has no word distinctive enough "
+                    f"to check; name the absence more specifically")
+                with self.subTest(f"{system.slug}: {word}"):
+                    self.assertIn(word.lower(), doc)
 
 
 class TestTheSystemsRun(unittest.TestCase):

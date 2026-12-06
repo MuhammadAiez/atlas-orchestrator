@@ -29,6 +29,11 @@ from .tools import Tool, ToolRegistry
 from .verify import Verifier
 
 
+#: The runtime's own orchestrator answers to this name on the bus, so no
+#: worker or supervisor may take it. See ``Atlas._claim_name``.
+ORCHESTRATOR_NAME = "orchestrator"
+
+
 class Atlas:
     """A complete, governed agent runtime in one object."""
 
@@ -102,6 +107,48 @@ class Atlas:
             capabilities=capabilities, returns=returns,
         )
 
+    @property
+    def approver(self) -> Approver | None:
+        """The human gate, which lives on the governor.
+
+        A property rather than a plain attribute because the constructor
+        takes ``approver=`` and the governor is what consults it. Without
+        this, ``atlas.approver = my_gate`` bound a new attribute nothing
+        read: the gate looked replaced and the old one kept deciding. A
+        test of this library made exactly that mistake, which is reason
+        enough to close it.
+        """
+        return self.governor.approver
+
+    @approver.setter
+    def approver(self, approver: Approver | None) -> None:
+        self.governor.approver = approver
+
+    def _claim_name(self, name: str, kind: str) -> None:
+        """Refuse a name already addressable on the bus.
+
+        Agents are addressed by name, so two holders of one name is a
+        silent misroute: a reply goes to whichever is listening and the
+        step it belonged to reports success with no output. That is the
+        worst failure this library can have - a run that says ok and
+        quietly dropped a result - so the name is refused at
+        registration, where there is still someone to tell.
+
+        ``orchestrator`` is reserved because the runtime's own
+        orchestrator answers to it; a worker registered under that name
+        shadowed it and the run timed out waiting for itself.
+        """
+        if name == ORCHESTRATOR_NAME:
+            raise ValueError(
+                f"{kind} name {name!r} is reserved: the runtime's own "
+                f"orchestrator answers to it, and a second holder would "
+                f"silently take its replies. Name the agent for its role "
+                f"instead, e.g. {name}_role, and keep capability={name!r}.")
+        if name in self._workers:
+            raise ValueError(f"worker {name!r} already exists")
+        if name in self._supervisors:
+            raise ValueError(f"supervisor {name!r} already exists")
+
     def worker(
         self,
         name: str,
@@ -122,8 +169,7 @@ class Atlas:
         way; it is never reached from a policy denial, a rejected approval or
         bad arguments, so it cannot hand back a value the governor refused.
         """
-        if name in self._workers:
-            raise ValueError(f"worker {name!r} already exists")
+        self._claim_name(name, "worker")
         worker = Worker(
             name=name, bus=self.bus, tools=self.tools, governor=self.governor,
             budget=self.budget, capability=capability, memory=self.memory,
@@ -136,8 +182,7 @@ class Atlas:
         return worker
 
     def supervisor(self, name: str, routes: Mapping[str, str]) -> Supervisor:
-        if name in self._supervisors:
-            raise ValueError(f"supervisor {name!r} already exists")
+        self._claim_name(name, "supervisor")
         supervisor = Supervisor(name=name, bus=self.bus, routes=routes,
                                 memory=self.memory)
         self._supervisors[name] = supervisor
@@ -159,7 +204,7 @@ class Atlas:
     # -- execution -----------------------------------------------------
     def _ensure_orchestrator(self, halt_on_error: bool) -> Orchestrator:
         self._orchestrator = Orchestrator(
-            name="orchestrator", bus=self.bus, planner=self.planner,
+            name=ORCHESTRATOR_NAME, bus=self.bus, planner=self.planner,
             routes=self._routes, budget=self.budget, governor=self.governor,
             verifier=self.verifier, memory=self.memory, halt_on_error=halt_on_error,
         )

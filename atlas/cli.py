@@ -146,6 +146,10 @@ def cmd_catalog(args: argparse.Namespace) -> int:
         print(system.scaffold(), end="")
         return 0
 
+    if getattr(args, "registration", False):
+        print(system.registration(), end="")
+        return 0
+
     print(f"{system.name}  ({system.slug})")
     print(f"  category {system.category}   maturity {system.maturity}"
           f"   confidence {system.confidence}")
@@ -265,6 +269,9 @@ def build_parser() -> argparse.ArgumentParser:
                              help="only systems whose agents have named tools")
     catalog_cmd.add_argument("--scaffold", action="store_true",
                              help="print Python for the system's structure")
+    catalog_cmd.add_argument("--registration", action="store_true",
+                             help="print the RunnableSystem entry to paste "
+                                  "into atlas/systems/__init__.py")
     catalog_cmd.set_defaults(func=cmd_catalog)
 
     systems_cmd = sub.add_parser(

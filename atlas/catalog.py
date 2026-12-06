@@ -113,6 +113,20 @@ class System:
                 seen.setdefault(tool, None)
         return tuple(seen)
 
+    def registration(self, *, module: str | None = None) -> str:
+        """The ``RunnableSystem`` entry for ``atlas/systems/__init__.py``.
+
+        Every governance rule verbatim, each with an empty mechanism. The
+        text has to match the catalogue page exactly, in both directions,
+        or ``tests/test_systems.py`` fails - so generating it by hand was
+        the one step where a rule could be reworded, shortened, or quietly
+        dropped. Now it is copied.
+
+        An empty mechanism means the rule is not kept. That is a legitimate
+        answer and prints as ``[  NOT   ]``; a reworded rule is not.
+        """
+        return _registration(self, module)
+
     def scaffold(self, *, workspace: str = "./run") -> str:
         """Python for this system's structure, with the work left undone.
 
@@ -153,6 +167,62 @@ def _unique(name: str, taken: set[str]) -> str:
     return candidate
 
 
+#: Imported lazily inside the generator rather than at module import, so
+#: catalog.py keeps not depending on the runtime.
+def _orchestrator_name() -> str:
+    from .runtime import ORCHESTRATOR_NAME
+    return ORCHESTRATOR_NAME
+
+
+def _wrap(text: str, indent: str, width: int = 72) -> list[str]:
+    """Break a rule across lines as adjacent string literals.
+
+    Adjacent literals concatenate to exactly the original text, so the
+    verbatim check still passes on a rule too long for one line.
+    """
+    import textwrap
+
+    room = width - len(indent) - 2
+    pieces = textwrap.wrap(text, room, break_long_words=False,
+                           drop_whitespace=False)
+    if not pieces:
+        return [f'{indent}""']
+    # Rejoin check: the literals must reproduce the rule character for
+    # character, or the registry text would differ from the catalogue.
+    assert "".join(pieces) == text, "wrapping changed the rule"
+    return [f"{indent}{piece!r}" for piece in pieces]
+
+
+def _registration(system: System, module: str | None) -> str:
+    module = module or f"atlas.systems.{_identifier(system.slug)}"
+    out = [
+        "# Paste into atlas/systems/__init__.py, then add it to _REGISTRY.",
+        "# Rules are verbatim from the catalogue page; a test checks them in",
+        "# both directions. An empty mechanism means the rule is not kept,",
+        "# which is allowed and prints as [  NOT   ]. Rewording is not.",
+        f"_{_identifier(system.slug).upper()} = RunnableSystem(",
+        f"    slug={system.slug!r},",
+        f"    module={module!r},",
+        '    summary="",          # one sentence: what it does when it runs',
+        "    substitutions=(),    # what you used instead of the original's stack",
+        "    not_implemented=(),  # what you did not build, stated plainly",
+        "    rules=(",
+    ]
+    if not system.governance:
+        out.append("        # The source stated no governance rules.")
+    for rule in system.governance:
+        out.append("        Mechanism(")
+        pieces = _wrap(rule, " " * 12)
+        # The comma matters: without it the adjacent literals would absorb
+        # the empty mechanism that follows, and Mechanism would be called
+        # with one argument instead of two.
+        pieces[-1] += ","
+        out.extend(pieces)
+        out.append('            ""),   # <- the mechanism that keeps it')
+    out += ["    ),", ")"]
+    return "\n".join(out) + "\n"
+
+
 def _scaffold(system: System, workspace: str) -> str:
     capabilities: dict[str, str] = {}
     taken: set[str] = set()
@@ -188,6 +258,7 @@ def _scaffold(system: System, workspace: str) -> str:
     w("capability boundary - rather than a comment.")
     w('"""')
     w("from atlas import Atlas, Policy, Risk")
+    w("from atlas.blueprint import Blueprint")
     w("")
     w("")
     w("# --- the rules this system is supposed to keep -------------------------")
@@ -200,6 +271,30 @@ def _scaffold(system: System, workspace: str) -> str:
         w("]")
     else:
         w("GOVERNANCE = []  # the source conversation stated no governance rules")
+    w("")
+    w("")
+    w("def blueprint():")
+    w('    """What a run of this system must demonstrate.')
+    w("")
+    w("    One outcome per governance rule, which is a floor and not a")
+    w("    target: the four implemented systems average four outcomes per")
+    w("    rule, because one sentence of design usually needs several")
+    w("    measurements. Rename these, split them, add to them.")
+    w("")
+    w("    An outcome declared here and never answered fails the run. That")
+    w("    is the point, and it is why this file prints the listing rather")
+    w("    than a pass - nothing has been demonstrated yet.")
+    w('    """')
+    w("    bp = Blueprint(\"Blueprint outcomes\")")
+    if system.governance:
+        w("    bp.declare(")
+        for rule in system.governance:
+            w(f"        {rule!r},")
+        w("    )")
+    else:
+        w("    # The source stated no governance rules, so there is nothing to")
+        w("    # derive. Declare what your implementation demonstrates instead.")
+    w("    return bp")
     w("")
     w("")
     if tools:
@@ -216,11 +311,27 @@ def _scaffold(system: System, workspace: str) -> str:
         w("")
         w("")
 
+    w("def refuse_until_you_decide(action, risk, args):")
+    w('    """Refuses every approval request, deliberately.')
+    w("")
+    w("    An approver that returned True would hand you a gate wired open:")
+    w("    a HIGH-risk action would run unattended and the run would report")
+    w("    success. Deny-by-default is this library's principle and generated")
+    w("    code is not an exception to it, so this says no and says so.")
+    w("")
+    w("    Replace it with a real decision - a prompt, a ticket, a rule. If")
+    w("    this system has no risky action, nothing ever calls it.")
+    w('    """')
+    w("    print(f\"  [approval refused] {action!r} (risk {risk}): no approver \"")
+    w("          f\"has been wired yet\")")
+    w("    return False")
+    w("")
+    w("")
     w("def build(workspace=%r):" % workspace)
     w(f'    """Wire the {len(system.agents)} agents and '
       f'{len(tools)} named tools into an Atlas."""')
-    w("    atlas = Atlas(workspace=workspace, policy=Policy(), "
-      "approver=lambda action, risk, args: True)")
+    w("    atlas = Atlas(workspace=workspace, policy=Policy(),")
+    w("                  approver=refuse_until_you_decide)")
     w("")
     if tools:
         for tool, entry in tools.items():
@@ -230,7 +341,18 @@ def _scaffold(system: System, workspace: str) -> str:
             w(f"               risk=Risk.LOW, capabilities={cap_arg})")
         w("")
     for agent in system.agents:
-        w(f"    atlas.worker({agent.name!r}, capability="
+        # Four of the catalogued systems name an agent "Orchestrator", and
+        # the runtime's own orchestrator answers to that name on the bus. A
+        # worker registered under it took the orchestrator's replies: the
+        # step reported ok with no output, and the run timed out waiting for
+        # itself. Atlas.worker refuses it now, so generated code must not
+        # offer it - the suffix is what that error tells a human to do.
+        name = agent.name
+        if name == _orchestrator_name():
+            w(f"    # Renamed: {_orchestrator_name()!r} is the runtime's own "
+              f"agent on the bus.")
+            name = f"{name}_role"
+        w(f"    atlas.worker({name!r}, capability="
           f"{capabilities[agent.name]!r})")
     w("")
     w("    return atlas")
@@ -239,6 +361,8 @@ def _scaffold(system: System, workspace: str) -> str:
     w("if __name__ == \"__main__\":")
     w("    atlas = build()")
     w("    print(atlas.capability_catalog())")
+    w("    print()")
+    w("    print(blueprint().listing())")
     w("    atlas.close()")
 
     return "\n".join(out) + "\n"
