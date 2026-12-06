@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "3ad0baf31ec0d16a7e7ca424ff47a3cd99de272d"
+  "commit": "f7df0db0de031393fde603630a2f0be9e52aaa74"
  },
  "systems": [
   {
@@ -1749,7 +1749,7 @@
      "date": "2026-09-24"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/omni_agent_harness.py"
   },
   {
    "slug": "personal-memory-exocortex-protocol",

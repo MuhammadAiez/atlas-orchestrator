@@ -117,11 +117,11 @@ class TestTheFiguresItQuotes(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent
         counts = {"twenty": 20, "twelve": 12, "eight": 8, "five": 5,
                   "four": 4}
-        for name, rules, lines, test_lines in self.claim(
-                r"the most recent, the ([^,]+), the scaffold placed (\w+) "
-                r"governance rules verbatim and \w+ capability mappings; "
-                r"the module came to ([\d,]+) lines, with (\d+) more in "
-                r"its tests"):
+        for name, scaffold_lines, rules, lines, test_lines in self.claim(
+                r"the most recent, the ([^,]+), the scaffold was (\d+) "
+                r"lines: it placed (\w+) governance rules verbatim, \w+ "
+                r"tool stubs and \w+ capability mapping\. The module came "
+                r"to ([\d,]+) lines, with (\d+) more in its tests"):
             slug = next((s.slug for s in systems.runnable()
                          if systems.get(s.slug).catalogued.name == name), None)
             self.assertIsNotNone(
@@ -129,6 +129,13 @@ class TestTheFiguresItQuotes(unittest.TestCase):
                       f"not a system that runs")
             system = systems.get(slug)
             self.assertEqual(len(system.rules), counts[rules])
+            # The scaffold's size is a figure the generator can be asked
+            # for, so it is asked rather than trusted.
+            generated = system.catalogued.scaffold()
+            self.assertEqual(len(generated.splitlines()),
+                             int(scaffold_lines),
+                             "the scaffold size in CONTRIBUTING.md is not "
+                             "what the generator emits")
             module = (root / "atlas" / "systems"
                       / f"{system.module.rsplit('.', 1)[1]}.py")
             self.assertEqual(len(module.read_text(encoding="utf-8")
@@ -139,19 +146,44 @@ class TestTheFiguresItQuotes(unittest.TestCase):
             self.assertEqual(len(tests.read_text(encoding="utf-8")
                                  .splitlines()), int(test_lines))
 
-    def test_the_tripwire_percentage_and_headroom(self):
+    def test_the_retired_tripwire_is_really_gone(self):
+        """The file says there is no constant to raise. There must not be.
+
+        This replaced a test that read ``COVERAGE_TRIPWIRE`` out of
+        ``test_systems.py`` and checked the percentage and the headroom in
+        the prose against it. The constant was retired when the seventh
+        system crossed it, so the prose now makes a different claim - that
+        the threshold is gone and the figure-equality tests do its job -
+        and this checks that claim instead. A paragraph announcing the
+        removal of something still present would be worse than the drift
+        it replaced.
+        """
         import re as _re
         source = (Path(__file__).resolve().parent
                   / "test_systems.py").read_text(encoding="utf-8")
-        tripwire = float(_re.search(r"COVERAGE_TRIPWIRE = ([\d.]+)",
-                                    source).group(1))
-        ceiling = int(self.numbers["rules_catalogued"] * tripwire)
-        for percent, limit, enforced in self.claim(
-                r"crosses (\d+)% of the catalogue - (\d+) of the \d+ rules, "
-                r"against (\d+) today"):
-            self.assertEqual(int(percent), round(tripwire * 100))
-            self.assertEqual(int(limit), ceiling)
+        self.assertNotIn(
+            "COVERAGE_TRIPWIRE", source,
+            "CONTRIBUTING.md says the coverage tripwire is gone, and it is "
+            "still in test_systems.py")
+        self.assertTrue(
+            self.claim(r"There used to be a coverage tripwire"),
+            "the paragraph explaining the retirement is gone; if the "
+            "tripwire came back, say so there and restore the old test")
+
+    def test_the_point_at_which_most_stops_holding_is_right(self):
+        """"Most" holds until 133 of 265. That is arithmetic, so check it."""
+        catalogued = self.numbers["rules_catalogued"]
+        for threshold in self.claim(r"holds until (\d+) of the \d+ rules are"):
+            self.assertEqual(int(threshold), catalogued // 2 + 1)
+            self.assertGreater(
+                (catalogued - int(threshold)) / catalogued, 0.49,
+                "past this figure the unenforced share is no longer most")
+
+    def test_the_share_it_quotes_today_is_the_real_one(self):
+        for enforced, catalogued in self.claim(
+                r"(\d+) of (\d+) are enforced today"):
             self.assertEqual(int(enforced), self.numbers["rules_enforced"])
+            self.assertEqual(int(catalogued), self.numbers["rules_catalogued"])
 
     def test_the_unmet_example_is_still_true(self):
         for enforced, total in self.claim(

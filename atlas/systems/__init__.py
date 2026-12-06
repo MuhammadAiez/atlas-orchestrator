@@ -1,21 +1,22 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the six with code behind
+``atlas.catalog`` holds all 40 designs. This holds the seven with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 6,
-    #  'rules_catalogued': 265, 'rules_enforced': 47, 'rules_declared_unmet': 6}
+    # {'systems_catalogued': 40, 'systems_runnable': 7,
+    #  'rules_catalogued': 265, 'rules_enforced': 55, 'rules_declared_unmet': 6}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 47 are enforced in code. A platform that reported "40 systems,
-265 rules" would be describing a catalogue and calling it a runtime.
+designed and 55 are enforced in code - just over a fifth. A platform that
+reported "40 systems, 265 rules" would be describing a catalogue and calling
+it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
 spent two adoptions saying four systems and 19 rules while the code reported
@@ -24,6 +25,39 @@ not to trust a number nobody reads back.
 
 Each rule's text is checked against the catalogue page it came from, so a
 system cannot claim to enforce a rule nobody wrote, nor quietly drop one.
+
+On the bounded store, which is not being extracted
+--------------------------------------------------
+
+Three of these systems now keep a store with a fixed bound and oldest-first
+eviction, and the question of whether that belongs in the library was
+deliberately left open at two of them, to be decided here rather than
+guessed. Decided: it does not.
+
+The three share the idea and none of the code. ``fde_reflex_arc.EventStore``
+bounds each site's events to the newest 1,000 inside one SQLite table, and
+the eviction is four lines of SQL that the database executes -
+``DELETE ... WHERE site = ? AND id NOT IN (SELECT ... LIMIT ?)`` - with no
+Python container involved at all. ``spim_agent_hub.KnowledgeStore`` holds
+10,000 keyed entries in a list under a reentrant lock and evicts by slicing
+the front off, counting what it dropped, because its design requires the
+lock and the count. ``omni_agent_harness.BoundedDenialQueue`` is a
+``deque`` with ``maxlen``: the standard library does the eviction, nothing
+is keyed, nothing is locked, and the store is only ever read as a tail.
+
+So the honest measurement is that each implementation spends between one
+and four lines on the bound, and no two of those lines resemble each other.
+An abstraction over a SQL table, a locked keyed list and a deque would be
+larger than everything it replaced and would have to be configured into
+each of its three shapes at the call site. That is the opposite of the three
+extractions in Stage 5, which were lifted because the duplicated code was
+near-verbatim in four systems, two systems and five systems respectively.
+
+What recurs in the catalogue is the *requirement* - a dozen designs ask for
+bounded retention of something - and a requirement that recurs is not
+evidence of code that recurs. Reading the rules rather than grepping them
+was what cut the apparent nine systems to three in the first place; reading
+the implementations cuts the three to zero.
 """
 from __future__ import annotations
 
@@ -32,7 +66,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from . import (aurgus_control_plane, fde_reflex_arc, hub_of_agents,
-               spim_agent_hub, urdu_language_algorithms, urdu_learning)
+               omni_agent_harness, spim_agent_hub,
+               urdu_language_algorithms, urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
 
@@ -557,8 +592,95 @@ _SPIM_AGENT_HUB = RunnableSystem(
     ),
 )
 
+_OMNI_AGENT_HARNESS = RunnableSystem(
+    slug='omni-agent-harness',
+    module='atlas.systems.omni_agent_harness',
+    summary="One agent through nine fixed stages - perceive, recall, "
+            "plan, govern, act, verify, benchmark, learn, respond - over "
+            "four SQLite memory tiers, with every tool call gated, "
+            "risk-classified and audited with its arguments.",
+    substitutions=("atlas.MemoryStore's four tiers for the design's own sqlite3 "
+                   "schema: the same working, episodic, semantic and procedural "
+                   "split, the library's tables",
+                  "a deterministic offline judge in the optional LLM judge's "
+                   "seat, which is the design's own stated fallback; no network "
+                   "call is made",
+                  "a 200-character clip on audited arguments, a width the "
+                   "design requires without giving",
+                  "a 256-entry denial queue, three denials per action per two "
+                   "seconds, and 64 lessons: the design says bounded and "
+                   "rate-limited and gives no numbers",
+                  "three of the seven denylist patterns matched in command "
+                   "position rather than as bare words, because the bare word "
+                   "denies git log --format=%H",
+                  "a policy tuner that can only tighten, where the design gives "
+                   "tuning no direction: the one substitution here stricter than "
+                   "the design"),
+    not_implemented=("the archive's four auxiliary prompts (audit, article, "
+                     "repository consolidation, master prompt and dashboard "
+                     "engine), which produce documents rather than mechanisms",
+                    "cross-run benchmark baselines: the benchmark stage records "
+                     "this run's timings but nothing compares them against an "
+                     "earlier run, so the design's self-evolution loop closes only "
+                     "within a single run"),
+    rules=(
+        Mechanism(
+            'Every tool call passes a Governor policy gate that '
+            'classifies risk and can require approval before execution.',
+            "Policy.evaluate behind Governor.review, on four paths: "
+            "allowed at LOW, denied by the ceiling at CRITICAL, raised "
+            "and audited as a refusal when the approver says no, allowed "
+            "when it says yes"),
+        Mechanism(
+            'An audit table records each tool invocation with risk, '
+            'allow/deny decision, reason and clipped arguments.',
+            "ClippingAudit, a Governor subclass that writes the arguments "
+            "the library's gate drops - clipped to 200 characters, under "
+            "the same correlation id as the decision row"),
+        Mechanism(
+            'Path containment confines operations to the workspace and '
+            'denies access outside it unless explicitly permitted.',
+            "Policy.workspace, with the escaping path denied and the "
+            "explicit allow_outside_workspace exemption both exercised"),
+        Mechanism(
+            'Capability switches independently disable write, shell and'
+            ' network access.',
+            "Capabilities: shell and network as deny prefixes, write as a "
+            "deny pattern over the arguments, each switch measured on its "
+            "own"),
+        Mechanism(
+            'A shell denylist blocks destructive patterns such as rm '
+            '-rf /, mkfs, dd to devices, fork bombs, shutdown, reboot '
+            'and format.',
+            "Policy.deny_patterns carrying all seven patterns the design "
+            "names, with five ordinary commands checked through so it "
+            "cannot pass by denying everything"),
+        Mechanism(
+            'Hard limits cap shell runtime (30s), output size (20,000 '
+            'chars), steps per command (12) and the maximum allowed '
+            'risk level.',
+            "ShellRunner's per-command subprocess timeout and output "
+            "clip, HarnessLimits' twelve-step plan bound and "
+            "Policy.risk_ceiling - each read back off the object that "
+            "applied it"),
+        Mechanism(
+            'A verify stage checks postconditions with regex plus an '
+            'optional LLM judge before results are accepted or output.',
+            "atlas.Verifier with a regex postcondition, plus the design's "
+            "own offline deterministic judge in the judge seat"),
+        Mechanism(
+            'Denials are rate-limited and retained in a bounded denial '
+            'queue, and failures become bounded lessons and policy '
+            'tuning.',
+            "BoundedDenialQueue, DenialRateLimiter, LessonBook and "
+            "PolicyTuner, the last of which can only ever add to the deny "
+            "list"),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
-             _SPIM_AGENT_HUB)
+             _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS)
 
 
 @lru_cache(maxsize=1)

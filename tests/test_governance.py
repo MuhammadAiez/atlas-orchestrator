@@ -8,8 +8,10 @@ from atlas.bus import EventBus
 from atlas.errors import ApprovalRejected, PolicyDenied, UnknownRecipient
 from atlas.governor import Governor
 from atlas.memory import MemoryStore
-from atlas.model import AgentMessage, Decision, Risk
+from atlas.model import AgentMessage, AuditEvent, Decision, Risk
 from atlas.policy import Policy
+
+from .helpers import temp_workspace
 from tests.helpers import temp_workspace
 
 
@@ -184,6 +186,63 @@ class TestBus(unittest.TestCase):
             self.assertEqual(bus.inbox_size("b"), 1)
 
         asyncio.run(scenario())
+
+
+class TestTheAuditQueriesAgreeOnTheirShape(unittest.TestCase):
+    """One method must not return two different row shapes.
+
+    ``for_correlation`` selected eight columns from SQLite and nine from
+    the JSONL fallback, leaving out the correlation id in the branch that
+    ``Atlas`` always takes - so the key was present exactly when nobody
+    was using it, and code written against ``for_run`` or against a
+    SQLite-less sink broke on the real one. Found by writing a system
+    that read the trail back.
+    """
+
+    def event(self, correlation_id: str) -> AuditEvent:
+        return AuditEvent(
+            actor="worker", action="a thing", risk=Risk.LOW,
+            decision=Decision.ALLOW, reason="within policy",
+            correlation_id=correlation_id, outcome="ok")
+
+    def test_the_two_branches_return_the_same_keys(self):
+        with temp_workspace() as ws:
+            with_sqlite = AuditSink(jsonl_path=ws / "a.jsonl",
+                                    sqlite_path=ws / "a.sqlite")
+            jsonl_only = AuditSink(jsonl_path=ws / "b.jsonl")
+            try:
+                with_sqlite.record(self.event("c1"))
+                jsonl_only.record(self.event("c1"))
+                self.assertEqual(
+                    sorted(with_sqlite.for_correlation("c1")[0]),
+                    sorted(jsonl_only.for_correlation("c1")[0]))
+            finally:
+                with_sqlite.close()
+                jsonl_only.close()
+
+    def test_for_correlation_agrees_with_for_run(self):
+        with temp_workspace() as ws:
+            sink = AuditSink(jsonl_path=ws / "a.jsonl",
+                             sqlite_path=ws / "a.sqlite")
+            try:
+                sink.record(self.event("run1"))
+                self.assertEqual(sorted(sink.for_correlation("run1")[0]),
+                                 sorted(sink.for_run("run1")[0]))
+            finally:
+                sink.close()
+
+    def test_the_correlation_id_is_returned_and_is_the_one_asked_for(self):
+        with temp_workspace() as ws:
+            sink = AuditSink(jsonl_path=ws / "a.jsonl",
+                             sqlite_path=ws / "a.sqlite")
+            try:
+                sink.record(self.event("wanted"))
+                sink.record(self.event("other"))
+                rows = sink.for_correlation("wanted")
+                self.assertEqual([r["correlation_id"] for r in rows],
+                                 ["wanted"])
+            finally:
+                sink.close()
 
 
 if __name__ == "__main__":
