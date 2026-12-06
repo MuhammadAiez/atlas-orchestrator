@@ -12,9 +12,10 @@ loop changes. Without this, a second run would await a queue nobody feeds.
 from __future__ import annotations
 
 import asyncio
+import weakref
 from typing import Any
 
-from .errors import Timeout, UnknownRecipient
+from .errors import NameCollision, Timeout, UnknownRecipient
 from .model import AgentMessage
 
 QueueEntry = tuple[asyncio.AbstractEventLoop, "asyncio.Queue[AgentMessage]"]
@@ -23,6 +24,7 @@ QueueEntry = tuple[asyncio.AbstractEventLoop, "asyncio.Queue[AgentMessage]"]
 class EventBus:
     def __init__(self) -> None:
         self._queues: dict[str, QueueEntry] = {}
+        self._owners: dict[str, weakref.ref[Any]] = {}
         self.delivered = 0
 
     # -- loop-aware queue plumbing -------------------------------------
@@ -60,13 +62,47 @@ class EventBus:
         self._queues[name] = (loop, queue)
         return queue
 
-    def register(self, name: str) -> asyncio.Queue[AgentMessage]:
+    def register(self, name: str,
+                 owner: object | None = None) -> asyncio.Queue[AgentMessage]:
+        """Claim ``name``'s inbox, optionally on behalf of ``owner``.
+
+        Passing ``owner`` turns a name collision into a
+        :class:`~atlas.errors.NameCollision` instead of a silent theft of
+        replies - see that class for what goes wrong without it. The claim
+        is held by weak reference, so it lapses once the owner is collected
+        and a later agent may take the name. Re-claiming by the same owner
+        is idempotent, which is what lets an agent restart on a fresh loop.
+
+        Being weak, the claim lasts only as long as something else holds the
+        owner. An agent registering from its own ``start()`` outlives the
+        call by construction; an owner passed as a temporary is collected on
+        return and protects nothing, quietly. Pass the long-lived object.
+
+        ``owner=None`` claims nothing. Such a caller still cannot take a
+        name an owner holds, but two unowned callers share a queue as
+        before: the bus cannot tell them apart, so it does not pretend to.
+        """
+        held = self._owners.get(name)
+        if held is not None:
+            holder = held()
+            if holder is None:
+                del self._owners[name]
+            elif owner is None or holder is not owner:
+                raise NameCollision(
+                    f"{name!r} is already held by a "
+                    f"{type(holder).__name__}. Two holders of one name share "
+                    f"one inbox, so a reply goes to whichever awaits first "
+                    f"and the other times out with its output dropped in "
+                    f"silence. Register under a different name.")
         queue = self._queue_for(name, create=True)
         assert queue is not None
+        if owner is not None:
+            self._owners[name] = weakref.ref(owner)
         return queue
 
     def unregister(self, name: str) -> None:
         self._queues.pop(name, None)
+        self._owners.pop(name, None)
 
     def registered(self) -> list[str]:
         return sorted(self._queues)

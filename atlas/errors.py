@@ -41,6 +41,18 @@ class UnknownRecipient(AtlasError):
     """A message was addressed to an agent that is not registered."""
 
 
+class NameCollision(AtlasError):
+    """Two holders claimed one name on the bus.
+
+    The quietest failure this library can have, and the reason it is an
+    error rather than a warning. Registration is idempotent per loop, so a
+    second holder overwrites nothing - it is handed *the same queue*. Both
+    then await that queue, one message arrives, and whichever happens to
+    await first takes it. The other waits out its timeout while the step
+    whose reply was stolen reports success with its output dropped.
+    """
+
+
 class UnknownTool(AtlasError):
     """The requested action is not in the tool registry."""
 

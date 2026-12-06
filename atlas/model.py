@@ -87,7 +87,11 @@ class AgentMessage:
         if self.kind not in ("task", "result", "error", "event"):
             raise ValueError(f"unknown message kind: {self.kind!r}")
         if not self.sender:
-            raise ValueError("sender is required")
+            raise ValueError(
+                f"sender is required on a {self.kind!r} message: a message "
+                f"with no recipient goes to everyone except its sender, so "
+                f"an unnamed sender would be handed its own message. Pass "
+                f"the sending agent's name as sender=.")
 
     def to_dict(self) -> dict[str, Any]:
         return {
