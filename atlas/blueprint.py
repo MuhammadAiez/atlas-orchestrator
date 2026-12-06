@@ -79,11 +79,15 @@ class Blueprint:
         for name in names:
             if not isinstance(name, str) or not name.strip():
                 raise BlueprintBroken(
-                    f"an outcome needs a name, got {name!r}")
+                    f"an outcome needs a non-empty name, got {name!r}. The "
+                    f"name is how hold() answers it later and how the report "
+                    f"labels it; pass a short phrase for what must be true.")
             if name in self._declared:
                 raise BlueprintBroken(
                     f"outcome {name!r} is declared twice; two outcomes that "
-                    f"share a name cannot both be reported")
+                    f"share a name cannot both be reported. Give each the "
+                    f"claim it makes as its name, so the report says which "
+                    f"of them failed.")
             self._declared.append(name)
 
     def declare_each(self, names: Iterable[str]) -> None:
@@ -97,12 +101,14 @@ class Blueprint:
             raise BlueprintBroken(
                 f"outcome {name!r} was never declared. An outcome recorded "
                 f"after its result is known is a description, not an "
-                f"expectation; declare it before the run")
+                f"expectation; declare it before the run.")
         if name in self._answers:
             raise BlueprintBroken(
                 f"outcome {name!r} was already answered "
                 f"({'held' if self._answers[name].held else 'failed'}); a "
-                f"second answer would hide the first")
+                f"second answer would hide the first. If this is a separate "
+                f"claim, declare it as its own outcome; if it is the same "
+                f"one checked twice, answer it once at the end.")
         held = bool(condition)
         self._answers[name] = Outcome(name, held, detail)
         return held

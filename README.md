@@ -242,7 +242,7 @@ atlas systems
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 19, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 29, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1019,7 +1019,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-543 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all five runnable systems end to end including the Hub-blackout measurement, the mind-blackout measurement and the AURGUS control plane's five candidates each refused by a different mechanism, the reserved orchestrator name and every other way two agents could share one, the resolvability of the public type annotations, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+589 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all five runnable systems end to end including the Hub-blackout measurement, the mind-blackout measurement and the AURGUS control plane's five candidates each refused by a different mechanism, the reserved orchestrator name and every other way two agents could share one, the bus's refusal of a second holder for any name at all and the one case where that claim lapses, the refusal of an assignment to a constructor keyword that nothing would read, what each wiring-time error message tells the reader to do next and whether the API it names still exists, the governance figures printed in this README checked against the ones the code reports, the resolvability of the public type annotations, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 The suite is order-independent: it passes shuffled, which matters because
 several of these tests swap a module-level verdict or close a socket and have

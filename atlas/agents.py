@@ -33,7 +33,7 @@ class BaseAgent:
         self._running = False
 
     async def start(self) -> None:
-        self.bus.register(self.name)
+        self.bus.register(self.name, owner=self)
         self._running = True
         self._task = asyncio.create_task(self._loop(), name=f"agent:{self.name}")
 

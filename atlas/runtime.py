@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
@@ -33,9 +34,30 @@ from .verify import Verifier
 #: worker or supervisor may take it. See ``Atlas._claim_name``.
 ORCHESTRATOR_NAME = "orchestrator"
 
+_INIT_KEYWORDS: frozenset[str] | None = None
+
+
+def _init_keywords() -> frozenset[str]:
+    """Every keyword ``Atlas(...)`` accepts, read off its own signature.
+
+    Read rather than listed, so a keyword added later is covered without
+    anyone remembering to add it here. See ``Atlas.__setattr__``.
+    """
+    global _INIT_KEYWORDS
+    if _INIT_KEYWORDS is None:
+        _INIT_KEYWORDS = frozenset(
+            name for name in inspect.signature(Atlas.__init__).parameters
+            if name != "self")
+    return _INIT_KEYWORDS
+
 
 class Atlas:
     """A complete, governed agent runtime in one object."""
+
+    #: False until ``__init__`` finishes. Only then does assigning a
+    #: construction-time keyword become an error - during ``__init__`` those
+    #: assignments are how the attributes come to exist at all.
+    _ready = False
 
     def __init__(
         self,
@@ -72,6 +94,45 @@ class Atlas:
         self._supervisors: dict[str, Supervisor] = {}
         self._routes: dict[str, str] = {}
         self._orchestrator: Orchestrator | None = None
+        self._ready = True
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        """Refuse an assignment to a knob that nothing would read.
+
+        ``atlas.approver = my_gate`` used to bind a brand new attribute no
+        code looked at: the gate appeared replaced while the old one kept
+        deciding. ``approver`` is a property now, but that shape belongs to
+        every constructor keyword which is not also an attribute, so the
+        shape is refused rather than each instance of it as it is found.
+
+        Deliberately narrow: only constructor keywords are refused. A system
+        that stashes its own collaborators on the runtime - ``atlas.hub``,
+        ``atlas.spool`` - is doing something this does not second-guess.
+        """
+        if (self._ready and name in _init_keywords()
+                and name not in self.__dict__
+                and not hasattr(type(self), name)):
+            raise AttributeError(
+                f"{name!r} is read while the runtime is being built and "
+                f"never again, so this assignment would change nothing and "
+                f"say nothing. Pass {name}= to Atlas(...) instead.")
+        object.__setattr__(self, name, value)
+
+    @property
+    def echo(self) -> bool:
+        """Whether decisions are printed as they are made.
+
+        A property for the same reason ``approver`` is one: ``echo`` is a
+        constructor keyword, so ``atlas.echo = True`` reads as turning
+        printing on, and it used to bind a dead attribute instead. The flag
+        lives on the audit sink and the governor, and both are set here.
+        """
+        return self.audit.echo
+
+    @echo.setter
+    def echo(self, echo: bool) -> None:
+        self.audit.echo = echo
+        self.governor.echo = echo
 
     def _bind_policy(self, policy: Policy | None) -> Policy:
         """Give the policy this runtime's workspace as its containment root.
@@ -145,9 +206,16 @@ class Atlas:
                 f"silently take its replies. Name the agent for its role "
                 f"instead, e.g. {name}_role, and keep capability={name!r}.")
         if name in self._workers:
-            raise ValueError(f"worker {name!r} already exists")
+            raise ValueError(
+                f"worker {name!r} already exists. A name is the agent's "
+                f"address on the bus, so a second holder would share the "
+                f"first's inbox; give this one its own name and pass "
+                f"capability= for the work it does.")
         if name in self._supervisors:
-            raise ValueError(f"supervisor {name!r} already exists")
+            raise ValueError(
+                f"supervisor {name!r} already exists. A name is the agent's "
+                f"address on the bus, so a second holder would share the "
+                f"first's inbox; give this one its own name.")
 
     def worker(
         self,
@@ -192,7 +260,13 @@ class Atlas:
 
     def route(self, capability: str, target: str) -> None:
         if target not in self._workers and target not in self._supervisors:
-            raise ValueError(f"route target {target!r} is not registered")
+            known = sorted([*self._workers, *self._supervisors])
+            raise ValueError(
+                f"route target {target!r} is not registered, so this "
+                f"capability would route to nobody. Call "
+                f"atlas.worker({target!r}, capability={capability!r}) or "
+                f"atlas.supervisor({target!r}, ...) first. Registered now: "
+                f"{known if known else 'nothing'}")
         self._routes[capability] = target
 
     def plan_with(self, planner: Planner) -> None:

@@ -95,7 +95,10 @@ class Checkpoint:
 
     def restore(self) -> dict[str, Any]:
         if self.saved_at is None:
-            raise RuntimeError("no checkpoint has been saved")
+            raise RuntimeError(
+                "no checkpoint has been saved, so there is nothing to roll "
+                "back to. Call save(state) before the step that might need "
+                "undoing, or test the .exists property before restoring.")
         self.restores += 1
         return copy.deepcopy(self.state)
 

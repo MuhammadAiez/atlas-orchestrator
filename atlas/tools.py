@@ -12,6 +12,7 @@ as one number.
 """
 from __future__ import annotations
 
+import difflib
 import inspect
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping
@@ -201,7 +202,11 @@ class ToolRegistry:
         returns: Iterable[str] | str | None = None,
     ) -> Tool:
         if name in self._tools:
-            raise ValueError(f"tool {name!r} is already registered")
+            raise ValueError(
+                f"tool {name!r} is already registered. Replacing it here "
+                f"would change what every plan that already calls {name!r} "
+                f"runs, including plans a planner writes later, so it is "
+                f"refused; register the new behaviour under its own name.")
         if isinstance(capabilities, str):
             capabilities = [capabilities]
         tool = Tool(
@@ -218,7 +223,25 @@ class ToolRegistry:
         try:
             return self._tools[name]
         except KeyError:
-            raise UnknownTool(f"no such tool: {name!r}") from None
+            close = difflib.get_close_matches(name, self._tools, n=3)
+            if close:
+                # The tool exists and the name was mistyped. Telling the
+                # caller to register it as well would be contradictory
+                # advice, so a near match is the only thing said.
+                raise UnknownTool(
+                    f"no such tool: {name!r}. Did you mean "
+                    f"{' or '.join(repr(c) for c in close)}?") from None
+            if self._tools:
+                known = self.names()
+                shown = ", ".join(known[:10])
+                more = f", and {len(known) - 10} more" if len(known) > 10 else ""
+                where = f"Registered: {shown}{more}."
+            else:
+                where = "No tools are registered yet."
+            raise UnknownTool(
+                f"no such tool: {name!r}. {where} Register it with "
+                f"registry.register({name!r}, fn) before a plan calls it."
+            ) from None
 
     def has(self, name: str) -> bool:
         return name in self._tools

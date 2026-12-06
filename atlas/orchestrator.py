@@ -49,7 +49,7 @@ class Orchestrator:
     ) -> RunResult:
         run_id = new_id()
         started = time.monotonic()
-        self.bus.register(self.name)
+        self.bus.register(self.name, owner=self)
         self.budget.reset()
         self._stash.clear()
 
