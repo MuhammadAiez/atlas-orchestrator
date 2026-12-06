@@ -6,4 +6,4 @@ leaf module with no imports can be read by any of them without a cycle, and
 a test asserts it matches the packaging metadata.
 """
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
