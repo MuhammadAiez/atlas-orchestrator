@@ -1,0 +1,111 @@
+# Changelog
+
+This file exists because the version string had come loose from the world
+three separate times, and each time something inside the repository agreed
+with something else inside the repository, so nothing noticed.
+
+1. The planner's HTTP `User-Agent` said `0.1.0` while the package said
+   `0.2.0`. Fixed by moving the version into one leaf module, `atlas/_version.py`.
+2. `0.3.0` was written into `pyproject.toml`, carried through two commits,
+   and never tagged or published. `0.4.0` went out next. There is no
+   `0.3.0` of this package and there never was.
+3. `0.6.0` was published with six running systems. Two more stages then
+   merged into `main` without a version bump, so `main` claimed to be
+   `0.6.0` while running seven systems and enforcing eight more governance
+   rules than the `0.6.0` anyone could install.
+
+The third is the one worth dwelling on, because the README advertises
+`pip install atlas-governed` immediately above a pasted `atlas systems`
+listing, and every figure in that listing is read back and checked by
+`tests/test_readme_figures.py` — against the working tree. So the checking
+machinery is what made the claim false: it held the README to code that was
+ahead of the published package, and no test knew the difference.
+
+What this file is for, then: it is the record of what each released version
+actually contained, so that a claim about `pip install` has something to be
+checked against. The figures below were measured by installing each version
+from PyPI into a clean virtualenv and running `atlas systems`, not
+reconstructed from notes. `tests/test_release_claims.py` reads them back,
+and `scripts/check_published.py` checks them against PyPI itself.
+
+The one rule this file imposes: **the version in `atlas/_version.py` must
+never be a version this file records as released.** A stage that merges
+without a bump fails the suite.
+
+## Unreleased — will be 0.7.0
+
+- systems running: 7 of 40
+- governance rules enforced: 55 of 265
+
+Stage 10 (`d828747`) — the contributor path tells the truth, and says so
+under test: an AST detector over every blueprint outcome in the package,
+flagging any whose condition is decided before the run starts; CONTRIBUTING.md
+read back by `tests/test_contributing_figures.py`.
+
+Stage 11 (`2878d85`, `fe1901a`) — the Omni Agent Harness runs, 8 of 8 rules
+enforced. The coverage tripwire is retired in favour of figure-equality
+tests. `AuditSink.for_correlation` returned two different row shapes
+depending on the backing store. The shell runner was made
+platform-independent after every Windows CI job raised `WinError 2`.
+
+Stage 12 (this change) — the published surface becomes a checked claim:
+this file, `tests/test_release_claims.py`, `scripts/check_published.py`,
+and a CI job that runs the last of those against PyPI.
+
+## 0.6.0 — 2026-12-06
+
+- systems running: 6 of 40
+- governance rules enforced: 47 of 265
+
+A sixth system runs: the SPIM Agent Hub, 18 of 20 rules enforced. Its rule
+7 is reported unmet rather than papered over — `Atlas.worker` hands every
+worker the runtime's single budget, so the design's per-agent 30-second
+wallclock bound cannot be expressed.
+
+## 0.5.1 — 2026-12-06
+
+- systems running: 5 of 40
+- governance rules enforced: 29 of 265
+
+Two defect classes closed: the bus now refuses a second holder for any
+worker name, and every constructor keyword that is not also a live
+attribute refuses rather than binding silently. Error messages became a
+measured surface — 15 of 52 raise sites now say what to do, and a test
+resolves every API name they mention against the real object.
+
+## 0.5.0 — 2026-12-06
+
+- systems running: 5 of 40
+- governance rules enforced: 29 of 265
+
+The AURGUS control plane runs, 10 of 12 rules enforced, chosen because its
+subject *is* governance. Two library defects found by adopting it: a worker
+named `orchestrator` silently took the runtime orchestrator's bus replies,
+and `atlas.approver = gate` bound a dead attribute while the old gate kept
+deciding.
+
+## 0.4.0 — 2026-12-05
+
+- systems running: 4 of 40
+- governance rules enforced: 19 of 265
+
+`atlas.blueprint`: a system declares its outcomes up front, and an outcome
+that is declared and never reached fails the run. Before this, the headline
+"all N checks held" counted whatever happened to execute.
+
+## 0.2.0 — 2026-12-04
+
+- systems running: 2 of 40
+- governance rules enforced: 11 of 265
+
+`atlas/systems/` — a registry that states, as checkable data, which designed
+governance rule each implementation keeps. Neither system writes inside its
+own installed package.
+
+## 0.1.0 — 2026-12-04
+
+- systems running: none; the `atlas systems` command arrived in 0.2.0
+- governance rules enforced: not yet measured
+
+The library: policy ordering, the approval gate, containment, the audit
+trail, memory tiers, the bus, retries and budgets.
