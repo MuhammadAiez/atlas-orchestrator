@@ -14,7 +14,9 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import sys
 import unittest
+from unittest import mock
 
 from atlas import catalog, systems
 from atlas.model import Decision, Risk, Step
@@ -207,14 +209,14 @@ class TestTheHardLimits(unittest.TestCase):
 
     def test_a_command_that_overruns_its_bound_is_killed(self):
         runner = omni.ShellRunner(timeout=0.4)
-        result = runner.run("sleep 5")
+        result = runner.run_python("import time; time.sleep(5)")
         self.assertTrue(result["killed"])
         self.assertLess(result["elapsed"], 2.0)
         self.assertEqual(runner.killed, 1)
 
     def test_output_past_the_bound_is_clipped_to_it(self):
         runner = omni.ShellRunner(max_output=500)
-        result = runner.run("python3 -c \"print('x' * 2000)\"")
+        result = runner.run_python("print('x' * 2000)")
         self.assertTrue(result["clipped"])
         self.assertEqual(result["chars"], 500)
         self.assertEqual(result["full_chars"], 2001)
@@ -224,6 +226,74 @@ class TestTheHardLimits(unittest.TestCase):
         result = runner.run("echo short")
         self.assertFalse(result["clipped"])
         self.assertEqual(result["chars"], result["full_chars"])
+
+    def test_the_shell_is_the_platform_s_own_and_not_a_fixed_path(self):
+        """Hard-coding ``/bin/sh`` is what broke every Windows CI job.
+
+        Both branches are checked here, on whichever platform runs the
+        suite, because a check that only reads the current platform's
+        branch is the branch that was already right.
+        """
+        with mock.patch.object(omni.os, "name", "posix"):
+            self.assertEqual(omni.ShellRunner.shell_prefix(),
+                             ("/bin/sh", "-c"))
+        with mock.patch.object(omni.os, "name", "nt"), \
+                mock.patch.dict(omni.os.environ,
+                                {"COMSPEC": r"C:\Windows\cmd.exe"}):
+            self.assertEqual(omni.ShellRunner.shell_prefix(),
+                             (r"C:\Windows\cmd.exe", "/c"))
+        with mock.patch.object(omni.os, "name", "nt"), \
+                mock.patch.dict(omni.os.environ, {}, clear=True):
+            self.assertEqual(omni.ShellRunner.shell_prefix(),
+                             ("cmd.exe", "/c"))
+
+    def test_the_shell_path_really_runs_a_shell(self):
+        """The prefix is not decoration: a shell builtin resolves."""
+        runner = omni.ShellRunner()
+        result = runner.run("echo shell-is-live")
+        self.assertIn("shell-is-live", result["output"])
+        self.assertEqual(result["status"], 0)
+
+    def test_the_python_path_spawns_the_interpreter_with_no_shell(self):
+        """``run_python`` must not route through a shell at all.
+
+        That is the whole reason it exists: no shell means no per-platform
+        quoting, and the two bound probes need none.
+        """
+        runner = omni.ShellRunner()
+        seen = {}
+        real = omni.subprocess.run
+
+        def spy(argv, **kw):
+            seen["argv"] = argv
+            return real(argv, **kw)
+
+        with mock.patch.object(omni.subprocess, "run", spy):
+            result = runner.run_python("print('no-shell')")
+        self.assertEqual(seen["argv"][:2], [sys.executable, "-c"])
+        self.assertNotIn("/bin/sh", seen["argv"])
+        self.assertIn("no-shell", result["output"])
+
+    def test_both_paths_go_through_the_one_bounded_spawn(self):
+        """Both entry points must reach ``_spawn``, which holds the bounds.
+
+        If either grew its own ``subprocess.run`` the bounds would have two
+        implementations and only one of them would be under test.
+        """
+        runner = omni.ShellRunner()
+        reached = []
+        with mock.patch.object(omni.ShellRunner, "_spawn",
+                               lambda self, argv: reached.append(argv)):
+            runner.run("echo hi")
+            runner.run_python("print(1)")
+        self.assertEqual(len(reached), 2)
+        self.assertEqual(reached[0][:2], list(omni.ShellRunner.shell_prefix()))
+        self.assertEqual(reached[1][:2], [sys.executable, "-c"])
+
+    def test_the_bound_is_enforced_on_the_shared_spawn_itself(self):
+        runner = omni.ShellRunner(timeout=0.4)
+        runner._spawn([sys.executable, "-c", "import time; time.sleep(5)"])
+        self.assertEqual(runner.killed, 1)
 
     def test_the_design_values_are_the_wired_defaults(self):
         """The constants are the design's; this checks they reach an object.

@@ -88,8 +88,10 @@ call is made. The regex half of rule 7 is enforced outright.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
+import sys
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -322,7 +324,7 @@ class PolicyTuner:
 
 # -- rule 6: three of the four hard limits ----------------------------------
 class ShellRunner:
-    """Runs a shell command under a wallclock bound and an output bound.
+    """Runs a command under a wallclock bound and an output bound.
 
     Both bounds are recorded as the values actually used, after the fact:
     ``last_timeout`` is what was handed to ``subprocess.run``, not what the
@@ -333,7 +335,30 @@ class ShellRunner:
     The bound is per command. The run-wide ``atlas.Budget`` is a different
     thing and cannot stand in for it: a 30-second run budget would bound
     every command together, which is not what "shell runtime (30s)" says.
+
+    There are two ways in, and they share one bounded spawn:
+
+    ``run`` is the shell path, and is what the catalogue's ``shell command
+    execution`` tool calls. The shell is the platform's own - ``/bin/sh``
+    where there is one, ``%COMSPEC%`` on Windows - because the first draft
+    hard-coded ``/bin/sh`` and every Windows CI job raised ``WinError 2``
+    before reaching a single assertion.
+
+    ``run_python`` takes Python source and spawns the running interpreter
+    with it directly, no shell and so no quoting. The two probes that need
+    exact behaviour - a command that outlives its bound, and one that
+    overruns the output bound - go through it rather than through ``sleep``
+    and ``python3``, which are POSIX spellings the Windows shell does not
+    have. They are the same bounded spawn either way, so the bounds are
+    still demonstrated on the code that enforces them in production.
     """
+
+    @staticmethod
+    def shell_prefix() -> tuple[str, ...]:
+        """The platform's shell, as argv up to the command itself."""
+        if os.name == "nt":
+            return (os.environ.get("COMSPEC") or "cmd.exe", "/c")
+        return ("/bin/sh", "-c")
 
     def __init__(self, timeout: float = SHELL_TIMEOUT_SECONDS,
                  max_output: int = MAX_OUTPUT_CHARS):
@@ -348,13 +373,21 @@ class ShellRunner:
         self.calls = 0
 
     def run(self, command: str) -> dict[str, Any]:
+        """Run ``command`` through the platform shell."""
+        return self._spawn([*self.shell_prefix(), command])
+
+    def run_python(self, code: str) -> dict[str, Any]:
+        """Run ``code`` in this interpreter, with no shell in the way."""
+        return self._spawn([sys.executable or "python3", "-c", code])
+
+    def _spawn(self, argv: list[str]) -> dict[str, Any]:
         self.calls += 1
         self.last_timeout = self.timeout
         started = time.monotonic()
         killed = False
         try:
             proc = subprocess.run(
-                ["/bin/sh", "-c", command], capture_output=True,
+                argv, capture_output=True,
                 text=True, timeout=self.timeout)
             text = (proc.stdout or "") + (proc.stderr or "")
             status = proc.returncode
@@ -936,7 +969,7 @@ async def _run(bp: Blueprint, root: Path, echo: bool) -> int:
         # == 1. the nine stages, walked once ============================
         print(f"\n{RULE}\n1. The nine stages, and the four tiers\n{RULE}")
         result = await harness.handle(
-            "echo 'the harness ran'", question="did the harness run",
+            "echo the harness ran", question="did the harness run",
             expect="harness")
         report(result)
         print(f"  stages: {' -> '.join(harness.stages_run)}")
@@ -1191,7 +1224,7 @@ async def _rules_three_to_eight(bp: Blueprint, atlas: Atlas, root: Path,
             f"timeout={runner.last_timeout}")
 
     short = ShellRunner(timeout=0.4)
-    killed = short.run("sleep 5")
+    killed = short.run_python("import time; time.sleep(5)")
     print(f"  the same code path at a 0.4s bound: killed={killed['killed']} "
           f"after {killed['elapsed']:.2f}s")
     bp.hold("a command that overruns its bound is killed at it",
@@ -1207,7 +1240,7 @@ async def _rules_three_to_eight(bp: Blueprint, atlas: Atlas, root: Path,
     # assertion held at every value and the clip could not be switched off
     # by changing it. Found by mutation, which is the only thing that finds
     # a check that moves with what it is checking.
-    big = runner.run("python3 -c \"print('x' * 25000)\"")
+    big = runner.run_python("print('x' * 25000)")
     print(f"  {big['full_chars']:,} characters produced, "
           f"{big['chars']:,} kept at a {runner.max_output:,} bound, "
           f"clipped={big['clipped']}")

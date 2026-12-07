@@ -38,11 +38,11 @@ paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
 The work is everything else. The seven existing implementations run from 500
-to 1,364 lines on top of a scaffold that is 105 lines for the median
+to 1,397 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent, the
 Omni Agent Harness, the scaffold was 119 lines: it placed eight governance
 rules verbatim, four tool stubs and one capability mapping. The module came
-to 1,364 lines, with 593 more in its tests, and two of its eight rules
+to 1,397 lines, with 663 more in its tests, and two of its eight rules
 needed mechanism the library does not have. Treat the scaffold as a
 transcription aid and a set of safe defaults, not a labour saver.
 
