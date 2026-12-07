@@ -3,13 +3,13 @@
 The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
-systems and 265 governance rules that were designed and never executed. Six
-systems run. Thirty-four do not.
+systems and 265 governance rules that were designed and never executed.
+Seven systems run. Thirty-three do not.
 
 ```bash
 pip install atlas-governed
 atlas catalog --with-tools    # the 20 with named tools: start here
-atlas systems                 # the 6 that run, and how much of their governance holds
+atlas systems                 # the 7 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
@@ -37,13 +37,14 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The six existing implementations run from 500
-to 1,188 lines on top of a scaffold that is 105 lines for the median
+The work is everything else. The seven existing implementations run from 500
+to 1,397 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent, the
-SPIM Agent Hub, the scaffold placed twenty governance rules verbatim and ten
-capability mappings; the module came to 1,188 lines, with 478 more in its
-tests. Treat the scaffold as a transcription aid and a set of safe defaults,
-not a labour saver.
+Omni Agent Harness, the scaffold was 119 lines: it placed eight governance
+rules verbatim, four tool stubs and one capability mapping. The module came
+to 1,397 lines, with 663 more in its tests, and two of its eight rules
+needed mechanism the library does not have. Treat the scaffold as a
+transcription aid and a set of safe defaults, not a labour saver.
 
 ### Reuse before you write
 
@@ -178,14 +179,27 @@ your declared absences specifically enough to be checkable - a test requires
 each one's longest word to appear in the module docstring, so "the rest" will
 not do.
 
-Expect the headline coverage tripwire in `tests/test_systems.py` to fire
-once enforcement crosses 20% of the catalogue - 53 of the 265 rules, against
-47 today, so the next adoption of any size will trip it. Unlike the previous
-two times, raising the constant is no longer the answer: the test beside it
-holds the project's actual claim, that four fifths of the catalogued
-governance is unenforced, and a fifth is exactly where a tripwire stops
-implying that. Tripping it means restating the claim in the README with the
-real share, not editing a number.
+There used to be a coverage tripwire here to warn you about: a test that
+failed once enforcement crossed a set share of the catalogue, so the headline
+figure could not creep up without someone looking. It was raised twice and
+crossed a third time by the seventh system, and it is gone. It was a fraction
+defending a fraction - the sentence it protected was "four fifths of the
+catalogued governance is unenforced", which expired in the same commit as the
+threshold did - and the job it was doing is now done better by the
+figure-equality tests, which fail with the stale sentence in the message
+rather than with an instruction to go and look. Adopting the seventh system
+failed seventeen of them.
+
+So there is no constant to raise, and the figures you will have to restate
+are named by the failures themselves: the pasted `atlas systems` output in
+the README, the prose under it, `atlas.systems`' own docstring, the counts in
+this file, and the table and headline in agent-atlas. What is left of the
+claim is a word rather than a number - most of the catalogued governance is
+not enforced, which holds until 133 of the 265 rules are - and
+`tests/test_fraction_claims.py` checks the fraction words in the prose
+against the real share, so "a fifth" and "four fifths" have to be true, or
+hedged in the right direction. 55 of 265 are enforced today, which is just
+over a fifth.
 
 ### Naming agents
 

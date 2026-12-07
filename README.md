@@ -168,9 +168,8 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Five of the forty have had that work done. The most recent, the AURGUS
-control plane, is the clearest measure of what the generator is and is not
-for. It placed 1,327 characters of rule text verbatim in two files, and a
+Seven of the forty have had that work done. The AURGUS control plane is the
+clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
 twelve capabilities and declared one blueprint outcome per rule. What it
@@ -228,6 +227,9 @@ atlas systems
   hub-of-agents-data-integrity-layer
     Swarm and Particular Hubs pull, validate, fix and push repository data behind one Charter interface.
     governance: 5/5 rules enforced
+  omni-agent-harness
+    One agent through nine fixed stages - perceive, recall, plan, govern, act, verify, benchmark, learn, respond - over four SQLite memory tiers, with every tool call gated, risk-classified and audited with its arguments.
+    governance: 8/8 rules enforced
   spim-agent-hub
     A central orchestrator decomposes a goal into tasks for ten specialist roles on a bus, a Governess validates every output before it is accepted, and failures are rectified before they propagate.
     governance: 18/20 rules enforced
@@ -238,14 +240,14 @@ atlas systems
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-6 of 40 catalogued systems run.
-47 of 265 catalogued governance rules are enforced in code
+7 of 40 catalogued systems run.
+55 of 265 catalogued governance rules are enforced in code
 (6 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 47, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 55, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1022,7 +1024,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-656 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all six runnable systems end to end including the Hub-blackout measurement, the mind-blackout measurement and the AURGUS control plane's five candidates each refused by a different mechanism, the SPIM hub's 23 catalogued agent names checked against the ten roles they collapse to and the half of its rule 7 that nothing applies, the reserved orchestrator name and every other way two agents could share one, the bus's refusal of a second holder for any name at all and the one case where that claim lapses, the refusal of an assignment to a constructor keyword that nothing would read, what each wiring-time error message tells the reader to do next and whether the API it names still exists, the governance figures printed in this README checked against the ones the code reports, the same for the figures in CONTRIBUTING.md and for atlas.systems' own docstring, every blueprint outcome in every system parsed to confirm its condition reads something the run computed rather than a constant compared with itself, the resolvability of the public type annotations, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
+727 tests covering policy ordering, the approval gate, risk and approval as separate axes, fail-closed behaviour, path containment and traversal, audit persistence, run-trail retrieval, memory tiers, bus routing, retries and the refusal to retry what cannot succeed, bounded exponential backoff, fallbacks and the refusal to let one paper over a refusal, circuit breaking, budgets, scoped verification, capability scoping, self-healing with deep-copied checkpoints, the credential scanner on both halves of its job, the LLM planner over a real HTTP endpoint (including a replay of a recorded live reply), tool introspection, declared argument and return types, all seven runnable systems end to end including the Hub-blackout measurement, the mind-blackout measurement and the AURGUS control plane's five candidates each refused by a different mechanism, the SPIM hub's 23 catalogued agent names checked against the ten roles they collapse to and the half of its rule 7 that nothing applies, the Omni harness's seven named shell-denylist patterns checked in both directions so a denylist cannot pass by denying everything, its twelve mechanisms each broken in turn to confirm the run notices, and the shell it spawns asserted to be the platform's own on both branches rather than a fixed path, which is what every Windows CI job caught when the first draft hard-coded one, the audit trail's two query paths asserted to return the same row shape, the reserved orchestrator name and every other way two agents could share one, the bus's refusal of a second holder for any name at all and the one case where that claim lapses, the refusal of an assignment to a constructor keyword that nothing would read, what each wiring-time error message tells the reader to do next and whether the API it names still exists, the governance figures printed in this README checked against the ones the code reports, the same for the figures in CONTRIBUTING.md and for atlas.systems' own docstring, every fraction word in the prose of both checked against the real share so "a fifth" and "four fifths" cannot go stale the way the retired coverage tripwire did, every blueprint outcome in every system parsed to confirm its condition reads something the run computed rather than a constant compared with itself, the resolvability of the public type annotations, the refusal of any system to write inside its own installed package, the governance map checked against the catalogue in both directions, the shipped catalogue and every one of its 40 scaffolds executing, and end-to-end runs.
 
 The suite is order-independent: it passes shuffled, which matters because
 several of these tests swap a module-level verdict or close a socket and have

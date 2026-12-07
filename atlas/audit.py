@@ -119,10 +119,18 @@ class AuditSink:
         if self._conn is None:
             return [r for r in self._read_jsonl(10_000)
                     if r.get("correlation_id") == correlation_id]
+        # ``correlation_id`` is selected even though the caller passed it in:
+        # the JSONL branch above returns it, and so does ``for_run``, so
+        # leaving it out here made one method hand back two different shapes
+        # depending on whether SQLite happened to be configured. ``Atlas``
+        # always configures it, so the key was always the missing one in
+        # practice and code written against either other path broke on it.
         cur = self._conn.execute(
-            "SELECT ts, actor, action, risk, decision, reason, outcome, detail"
-            " FROM audit WHERE correlation_id = ? ORDER BY id", (correlation_id,))
-        keys = ("ts", "actor", "action", "risk", "decision", "reason", "outcome", "detail")
+            "SELECT ts, actor, action, risk, decision, reason, outcome, detail,"
+            " correlation_id FROM audit WHERE correlation_id = ? ORDER BY id",
+            (correlation_id,))
+        keys = ("ts", "actor", "action", "risk", "decision", "reason",
+                "outcome", "detail", "correlation_id")
         return [dict(zip(keys, row)) for row in cur.fetchall()]
 
     def for_run(self, run_id: str) -> list[dict[str, Any]]:
