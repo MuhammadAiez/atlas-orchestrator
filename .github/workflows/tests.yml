@@ -29,3 +29,29 @@ jobs:
 
       - name: Run the quickstart example
         run: python examples/quickstart.py
+
+  published:
+    # One job, not a matrix: this checks what is on PyPI, which does not
+    # vary by runner or interpreter. It exists because every other check
+    # here compares the repository with itself, and that is how two
+    # codebases came to share the version string 0.6.0.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the changelog against PyPI
+        run: |
+          set +e
+          python scripts/check_published.py --install
+          code=$?
+          set -e
+          if [ "$code" = "2" ]; then
+            echo "::warning title=PyPI unreachable::Skipped: could not reach PyPI."
+            exit 0
+          fi
+          exit "$code"

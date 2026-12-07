@@ -227,6 +227,50 @@ makes a later test pass for the wrong reason.
 python -W error::ResourceWarning -m unittest discover -s tests -q
 ```
 
+## Cutting a release
+
+The version in `atlas/_version.py` must never be one that
+[CHANGELOG.md](CHANGELOG.md) records as released. `tests/test_release_claims.py`
+enforces that, and `scripts/check_published.py --install` checks the same
+claim against PyPI itself. This rule exists because it was broken twice:
+`0.3.0` was bumped and never published, and `0.6.0` was published and then
+had two stages merged on top of it without a bump, so the README advertised
+seven running systems under a `pip install` that gave you six.
+
+So one commit does the whole job, and the suite fails if it does half:
+
+1. Move the `## Unreleased - will be X.Y.Z` heading to `## X.Y.Z - <date>`,
+   leaving its figures as they are. They were already checked against the
+   code by `tests/test_release_claims.py`.
+2. Open a fresh `## Unreleased - will be <next>` section above it, with the
+   same figures, since nothing has changed yet.
+3. Set `atlas/_version.py` to `<next>`, and `pyproject.toml` with it.
+4. Update the README's "The latest published release is **X.Y.Z**" sentence.
+   A test holds it to the changelog's newest release.
+5. Run `python scripts/check_published.py` - it should report that `X.Y.Z`
+   is not yet on PyPI, which is the state you want on the way in.
+
+Publishing itself is two steps nobody can do from a session: creating the
+GitHub release, which is what fires `.github/workflows/publish.yml` through
+Trusted Publishing, and approving the `pypi` deployment environment. A git
+tag alone does not publish.
+
+Once it is out, run `python scripts/check_published.py --install --all`.
+It installs every released version into a throwaway virtualenv in turn and
+asks each what it runs, and the answers have to be the figures the changelog
+records. That is the only check in the project that compares the record with
+the artifact rather than with the repository.
+
+CI runs the same script with `--install` alone, which checks the newest
+release only. The difference matters and was measured, not guessed: breaking
+the newest release's figures is missed by the offline suite and caught by
+the script, while breaking an *older* release's figures is caught offline -
+by the test that coverage never goes backwards - and missed by the script
+unless `--all` is passed. The monotonic chain is the weaker of the two,
+because it cannot see a wrong figure that happens to preserve the order. So
+`--all` belongs at release time, where the extra minute is free, rather than
+on every push.
+
 ## Other contributions
 
 Bug reports with a failing case are welcome. So are corrections to the
