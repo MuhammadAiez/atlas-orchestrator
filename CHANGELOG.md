@@ -34,8 +34,8 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.7.0
 
-- systems running: 7 of 40
-- governance rules enforced: 55 of 265
+- systems running: 8 of 40
+- governance rules enforced: 71 of 265
 
 Stage 10 (`d828747`) — the contributor path tells the truth, and says so
 under test: an AST detector over every blueprint outcome in the package,
@@ -48,9 +48,18 @@ tests. `AuditSink.for_correlation` returned two different row shapes
 depending on the backing store. The shell runner was made
 platform-independent after every Windows CI job raised `WinError 2`.
 
-Stage 12 (this change) — the published surface becomes a checked claim:
+Stage 12 (`f677a85`) — the published surface becomes a checked claim:
 this file, `tests/test_release_claims.py`, `scripts/check_published.py`,
 and a CI job that runs the last of those against PyPI.
+
+Stage 13 (this change) — AEGIS runs, 16 of 16 rules enforced, and five of
+those sixteen are rules an empty program would also keep. Each is built as
+a refusal and proved by an attempt that fails, because an observed absence
+cannot tell a system that refuses from one that never looks. Three guards
+written with `atlas.verify.not_empty` turned out to be dead code — it is a
+verifier predicate and raises nothing — and the Omni Agent Harness page was
+found reporting six unmet *systems* where six was the count of unmet
+*rules*.
 
 ## 0.6.0 — 2026-12-06
 
