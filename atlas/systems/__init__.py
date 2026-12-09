@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the seven with code behind
+``atlas.catalog`` holds all 40 designs. This holds the eight with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 7,
-    #  'rules_catalogued': 265, 'rules_enforced': 55, 'rules_declared_unmet': 6}
+    # {'systems_catalogued': 40, 'systems_runnable': 8,
+    #  'rules_catalogued': 265, 'rules_enforced': 71, 'rules_declared_unmet': 6}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 55 are enforced in code - just over a fifth. A platform that
+designed and 71 are enforced in code - just over a quarter. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -25,6 +25,44 @@ not to trust a number nobody reads back.
 
 Each rule's text is checked against the catalogue page it came from, so a
 system cannot claim to enforce a rule nobody wrote, nor quietly drop one.
+
+On rules that nothing could have failed
+---------------------------------------
+
+AEGIS is the first system here to report a clean sweep where several of the
+rules are kept by doing nothing. "Only minimum necessary data is collected:
+anonymized session IDs, timestamps, and aggregated behavioral features
+rather than raw biometric templates" is satisfied perfectly by an empty
+file. So are "exact weights, thresholds, and model details are kept
+private", "client signals are never trusted alone", "sensitive raw
+biometrics are not stored longer than necessary" and "false positives are
+monitored".
+
+Five of its sixteen are of that kind, and they are a different hazard from
+the one the Omni Agent Harness page raised. There the worry was that the
+library already answered the rule, which a test can at least detect by
+asking which code runs. Here there is no mechanism at all to inspect, so
+nothing to mutate and nothing to break: a test that observes the absence
+of raw biometrics passes identically against a system that refuses them
+and against a system that never looks.
+
+The only evidence that separates the two is an attempt that is refused.
+``atlas.systems.aegis`` therefore offers itself a raw biometric template
+and is turned away, asks its own risk engine for the weights and is
+refused, submits a client signal the server never observed and watches it
+dropped rather than trusted. Its run makes those attempts, so the
+refusals appear in the output rather than only in the suite, and
+``TestNothingWouldHavePassedThese`` states the property in one place so it
+cannot rot quietly. ``RiskEngine`` also carries real coefficients, because
+an engine with an empty weight table would pass every privacy test by
+having nothing to disclose - which is the vacuity the whole exercise is
+against.
+
+Two things AEGIS does not implement are recorded rather than counted: the
+trained detector models - its AI-generated-content detection, behavioural
+biometrics and anti-bot scoring run as weighted signals over aggregates,
+not as models - and peer discovery, since its broker authenticates and
+fences the peers it is handed and nothing finds them.
 
 On the bounded store, which is not being extracted
 --------------------------------------------------
@@ -65,8 +103,8 @@ import importlib
 from dataclasses import dataclass
 from functools import lru_cache
 
-from . import (aurgus_control_plane, fde_reflex_arc, hub_of_agents,
-               omni_agent_harness, spim_agent_hub,
+from . import (aegis, aurgus_control_plane, fde_reflex_arc,
+               hub_of_agents, omni_agent_harness, spim_agent_hub,
                urdu_language_algorithms, urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
@@ -679,8 +717,164 @@ _OMNI_AGENT_HARNESS = RunnableSystem(
 )
 
 
+_AEGIS = RunnableSystem(
+    slug='aegis',
+    module='atlas.systems.aegis',
+    summary="Six detectors behind one orchestrator, documented twice a "
+            "week apart and run as both: a persistent agent with a "
+            "deny-wins hook bus, a governed five-stage skill-evolution "
+            "pipeline and a fenced broker, and an anti-abuse service "
+            "that validates every client signal server-side, refuses raw "
+            "biometrics, and withholds its own weights.",
+    substitutions=("the two documentations split 8/8 - rules 1-8 built as "
+                   "the persistent agent, rules 9-16 as the anti-abuse "
+                   "service - which is this implementation's reading of the "
+                   "page's own 'documented twice' note, not something the "
+                   "page asserts rule by rule",
+                  "a 0.25s lifetime for derived-raw entries against 60s for "
+                   "evidence, where the design says 'not longer than "
+                   "necessary' and gives no figure",
+                  "a numeric vector longer than eight elements treated as a "
+                   "biometric template whatever the caller declares it, "
+                   "because the declaration comes from the caller",
+                  "the returned risk score quantised to two decimals and the "
+                   "audited score to one: the design says the weights are "
+                   "private and does not say that a precise score plus known "
+                   "inputs is four equations in four unknowns",
+                  "four weighted signals in the risk model, where the design "
+                   "names the detectors but gives no coefficients",
+                  "a deny aimed at one of the three named cohorts stepped up "
+                   "rather than refused, which reads rule 16's 'monitored' "
+                   "as acted upon; the design says only that it is watched"),
+    not_implemented=("the trained detector models themselves - behavioural "
+                     "biometrics, AI-generated-content detection and "
+                     "anti-bot scoring are run as weighted signals over "
+                     "aggregates, not as models, so the system enforces the "
+                     "governance around detection without doing the "
+                     "detection",
+                    "peer discovery: the broker authenticates and fences the "
+                     "peers it is given, and nothing finds them, so "
+                     "'decentralized' is enforced at the message and lock "
+                     "level and not at the membership level"),
+    rules=(
+        Mechanism(
+            'Hook bus consolidates subscriber decisions with '
+            'priority-weighted deny-wins, so any denial blocks the action.',
+            'HookBus.consolidate: subscribers sorted by priority, one '
+            'deny settling the outcome whatever the rest vote, and the '
+            'run shows a priority-9 allow failing to outvote a '
+            'priority-7 deny'),
+        Mechanism(
+            'Hook bus fails closed by default and records every '
+            'decision in an audit log.',
+            'The same bus denies an action no subscriber answered and '
+            'counts a subscriber that raised as a denial; every '
+            'consolidation appends to HookBus.log, allows included'),
+        Mechanism(
+            'Self-improvement runs through a governed skill-evolution '
+            'pipeline (screen, confirm, mutate, blind-verify, persist) '
+            'rather than unrestricted self-modification.',
+            'SkillEvolution.run_cycle, five named stages in order with '
+            'a hook-bus gate at the screen stage; a candidate carrying '
+            'a credential is screened out by atlas.secrets.scan_text '
+            'before confirm is reached'),
+        Mechanism(
+            'Skill evolution enforces per-cycle budget controls and '
+            'hash-linked status transitions.',
+            'An atlas.Budget per cycle, aborting the run that overruns '
+            'it, and a SHA-256 chain over every status transition that '
+            'the run tampers with and catches by recomputation'),
+        Mechanism(
+            'Failed skill-evolution cycles roll back to the last '
+            'persisted version.',
+            'The last persisted set is held in an '
+            'atlas.healing.Checkpoint; the run\'s mutator writes a '
+            'half-finished version straight into the store, fails '
+            'verification, and the rollback removes it'),
+        Mechanism(
+            'Decentralized broker coordination requires authenticated '
+            'peer messages and advisory locks with TTL expiry and '
+            'fencing tokens.',
+            'Broker: HMAC-SHA256 over every peer message with a secret '
+            'generated at construction, and leases whose fencing token '
+            'strictly increases, so a holder that wakes past its TTL is '
+            'refused'),
+        Mechanism(
+            'The harness supplies guardrails, safety verification '
+            'loops, error handling and a dedicated policy module.',
+            'atlas.Policy as the dedicated policy module (it denies '
+            '\'disclose model weights\' by prefix), '
+            'atlas.verify.not_empty as the verification loop, and a '
+            'named AegisRefused hierarchy for error handling - the run '
+            'provokes ten refusals and checks every one is named'),
+        Mechanism(
+            'All tunable parameters sit in a central frozen '
+            'configuration registry with AEGIS_<SECTION>_<KEY> '
+            'environment overrides.',
+            'FrozenConfig: six sections read from one table, '
+            'AEGIS_<SECTION>_<KEY> overrides coerced to the default\'s '
+            'type, unknown keys rejected rather than ignored, and '
+            'writes refused after freeze()'),
+        Mechanism(
+            'Client signals are never trusted alone; all signals are '
+            'validated server-side.',
+            'ServerValidator keeps the client\'s claim and the '
+            'server\'s observation in separate fields and has three '
+            'outcomes, the third being the rule: a signal with no '
+            'server-side observation is dropped, not passed through at '
+            'the client\'s word'),
+        Mechanism(
+            'Challenge types and nonces are rotated to prevent replay '
+            'and pattern learning.',
+            'ChallengeRotator advances the type on every issue and '
+            'spends each nonce once; the run replays an answered nonce '
+            'and is refused'),
+        Mechanism(
+            'Rate limiting is applied by IP, session, and fingerprint.',
+            'MultiKeyRateLimiter: a sliding window per dimension, every '
+            'dimension checked before any is charged, so a request '
+            'denied on fingerprint leaves its IP and session counters '
+            'at zero'),
+        Mechanism(
+            'Only minimum necessary data is collected: anonymized '
+            'session IDs, timestamps, and aggregated behavioral '
+            'features rather than raw biometric templates.',
+            'Minimiser.offer refuses a declared raw template and also '
+            'refuses a numeric vector that looks like one whatever the '
+            'caller declared; the kept record is a SHA-256 session id, '
+            'a timestamp and aggregates'),
+        Mechanism(
+            'Evidence is logged for auditing, while sensitive raw '
+            'biometrics are not stored longer than necessary.',
+            'EvidenceLog gives derived-raw entries and evidence entries '
+            'different lifetimes and sweeps by expiry, so the run '
+            'watches one sweep take the raw sample and keep the '
+            'evidence drawn from it'),
+        Mechanism(
+            'Exact weights, thresholds, and model details are kept '
+            'private.',
+            'RiskEngine has real weights, refuses to disclose them or '
+            'its thresholds, quantises the score it returns, and logs '
+            'one decimal place; the run searches the audit row, the '
+            'response, the description and the policy reason for all '
+            'four coefficients and finds none'),
+        Mechanism(
+            'A policy engine maps the risk score to a defined action.',
+            'PolicyEngine.TABLE maps each of the three bands to one of '
+            'four defined actions, with a coverage() check that fails '
+            'if a band is ever added without one'),
+        Mechanism(
+            'False positives are monitored, especially for VPN, privacy '
+            'browsers, and assistive technology.',
+            'FalsePositiveMonitor always reports the three named '
+            'cohorts, observed or not, and names the ones at zero as '
+            'unmonitored rather than as a 0% rate; PolicyEngine steps a '
+            'named cohort up instead of denying it'),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
-             _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS)
+             _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS)
 
 
 @lru_cache(maxsize=1)

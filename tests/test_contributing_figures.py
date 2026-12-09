@@ -115,13 +115,18 @@ class TestTheFiguresItQuotes(unittest.TestCase):
         """
         import pathlib
         root = pathlib.Path(__file__).resolve().parent.parent
-        counts = {"twenty": 20, "twelve": 12, "eight": 8, "five": 5,
-                  "four": 4}
+        counts = {"twenty": 20, "sixteen": 16, "twelve": 12, "eight": 8,
+                  "five": 5, "four": 4}
+        # The article moved - "the most recent, the Omni Agent Harness"
+        # became "the most recent, AEGIS" - so the pattern takes it or
+        # leaves it. Everything else is unchanged, including the counts
+        # being spelled out, which is why "no tool stubs" still matches
+        # the \w+ the sentence always had there.
         for name, scaffold_lines, rules, lines, test_lines in self.claim(
-                r"the most recent, the ([^,]+), the scaffold was (\d+) "
+                r"the most recent, (?:the )?([^,]+), the scaffold was (\d+) "
                 r"lines: it placed (\w+) governance rules verbatim, \w+ "
                 r"tool stubs and \w+ capability mapping\. The module came "
-                r"to ([\d,]+) lines, with (\d+) more in its tests"):
+                r"to ([\d,]+) lines, with ([\d,]+) more in its tests"):
             slug = next((s.slug for s in systems.runnable()
                          if systems.get(s.slug).catalogued.name == name), None)
             self.assertIsNotNone(
@@ -144,7 +149,8 @@ class TestTheFiguresItQuotes(unittest.TestCase):
             tests = root / "tests" / f"test_{module.stem}.py"
             self.assertTrue(tests.exists(), f"{tests.name} is gone")
             self.assertEqual(len(tests.read_text(encoding="utf-8")
-                                 .splitlines()), int(test_lines))
+                                 .splitlines()),
+                             int(test_lines.replace(",", "")))
 
     def test_the_retired_tripwire_is_really_gone(self):
         """The file says there is no constant to raise. There must not be.

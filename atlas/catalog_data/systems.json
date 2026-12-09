@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "f7df0db0de031393fde603630a2f0be9e52aaa74"
+  "commit": "63ed861a11b5d06cad879e6109355e088cb47e98"
  },
  "systems": [
   {
@@ -79,7 +79,7 @@
      "date": "2026-10-06"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/aegis.py"
   },
   {
    "slug": "agent-engineering-concepts",
