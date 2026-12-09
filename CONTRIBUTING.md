@@ -96,6 +96,40 @@ each was learned by getting it wrong first.
    enforce or omit one you do not. **Leaving a rule unmet is fine. Hiding it
    is not.**
 
+   A stated mechanism also has to name the code it rests on, in `evidence`:
+
+   ```python
+   Mechanism(
+       "Only repositories marked approved are stored in the central "
+       "approved-repositories SQLite database.",
+       "push_record carries needs_approval=True",
+       evidence=("push_record", "_call_approver")),
+   ```
+
+   `tests/test_mechanisms_run.py` resolves every name against the package
+   and then asserts it was entered while your system ran, so a rule cannot
+   be reported as enforced by description alone. Until that test existed,
+   `implemented` was `bool(self.mechanism)` and the firmest check in the
+   suite was that the description exceeded twenty characters — which a
+   system enforcing nothing also clears.
+
+   Three kinds of name will not pass, and each cost an attempt to find out:
+
+   - **Data is not evidence.** `AGENT_ROLES` and `Policy.deny_patterns`
+     are not callable, so nothing is entered when the governance reads
+     them. Name the function that reads them.
+   - **A bare class is not evidence.** `KnowledgeStore` has no code of
+     its own; `KnowledgeStore.remember` does.
+   - **The function your rule blocks is not evidence.** The Reflex Arc's
+     deny-list rule was first given `fetch_artifact_at_runtime`, which
+     resolves and never runs — the policy refuses it before its body is
+     entered. Its *absence* from the trace is the rule being kept, so
+     citing it asserts the refusal failed. Name the gate instead.
+
+   If the only names you can offer are ones every run enters — `main`,
+   `Blueprint.ok` — the rule is not enforced yet. Leave the mechanism
+   empty and say so.
+
 4. **Make the central rule falsifiable, then falsify it.** This is the whole
    exercise. The Reflex Arc claims a Spoke survives the Hub going dark, so the
    implementation *stops the Hub's socket* and runs the Spoke again. Asserting

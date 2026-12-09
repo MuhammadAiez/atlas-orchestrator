@@ -64,6 +64,46 @@ biometrics and anti-bot scoring run as weighted signals over aggregates,
 not as models - and peer discovery, since its broker authenticates and
 fences the peers it is handed and nothing finds them.
 
+On what makes a rule count as enforced
+-------------------------------------
+
+The figure above is the one number this project asks to be judged by, and
+for five adoptions it was computed from the length of a string.
+``Mechanism.implemented`` was ``bool(self.mechanism)``, so a rule counted
+as enforced the moment somebody wrote a sentence about it, and the
+strongest check anywhere in the suite was that the sentence ran past
+twenty characters.
+
+That was measured rather than assumed. A ninth system was written that
+enforced nothing: its tools returned ``{"halted": True, "refused": True}``
+as plain dictionary values, and its mechanisms cited ``SignalBus.halt``
+and ``ConfigReloader``, neither of which has ever existed here. Adding it
+raised the coverage figure to nine systems and 75 rules and broke twenty
+tests - every one of them arithmetic or word-count bookkeeping that an
+honest adoption has to clear too. Not one failure was about the
+governance being fictional. Nothing in the project tied a mechanism to
+code, so nothing could tell the difference.
+
+Each enforced rule therefore carries ``evidence``: the callables it rests
+on. ``tests/test_mechanisms_run.py`` resolves every name against this
+package and then asserts it was entered while that system ran, so the
+count is of citations that execute. Two attempts at mining the citations
+out of the prose instead came to 44 and 62 of 71 depending on how
+generous the pattern was - the generous one counting the English words
+"Hub", "The" and "Retention" as references to classes - which is why the
+evidence is declared rather than inferred.
+
+Three kinds of name turned out not to qualify, each for its own reason.
+Data is not evidence: ``AGENT_ROLES`` and ``Policy.deny_patterns`` were
+both cited in prose and neither is callable, so the honest citation is
+the function that reads them. A bare class is not evidence, only its
+methods are. And the function a rule *blocks* is not evidence: FDE's
+deny-list rule was first given ``fetch_artifact_at_runtime``, which
+resolves and never runs, because the policy refuses it before its body
+is entered - its absence from the trace is the rule being kept, so
+citing it would assert the refusal had failed. That case is kept as a
+fixture rather than described.
+
 On the bounded store, which is not being extracted
 --------------------------------------------------
 
@@ -115,14 +155,43 @@ __all__ = ["Mechanism", "RunnableSystem", "coverage", "get", "runnable",
 
 @dataclass(frozen=True)
 class Mechanism:
-    """One governance rule, and what - if anything - enforces it."""
+    """One governance rule, and what - if anything - enforces it.
+
+    ``evidence`` names the callables the mechanism rests on. It is not
+    decoration: ``tests/test_mechanisms_run.py`` resolves every name
+    against the package and then asserts it was entered while the system
+    ran, so a rule cannot be reported as enforced by prose alone. That
+    test is the reason this field exists. Until it was written,
+    ``implemented`` was ``bool(self.mechanism)`` and the strongest check
+    in the suite was that the description ran past twenty characters -
+    which a mechanism enforcing nothing at all also satisfies.
+
+    Evidence must be *callable* and must *run*. Three kinds of name do
+    not qualify, and each taught the point:
+
+    * a dataclass field (``Policy.deny_patterns``, ``AGENT_ROLES``) is
+      data, so nothing is entered when it is read; name the function
+      that reads it.
+    * a class on its own (``KnowledgeStore``) has no code of its own;
+      name the method.
+    * the function a rule *blocks* must not be named. When the policy
+      refuses ``fetch_artifact_at_runtime`` the gate runs and the tool
+      does not, so citing the tool would assert the refusal failed.
+    """
 
     rule: str
     mechanism: str
+    evidence: tuple[str, ...] = ()
 
     @property
     def implemented(self) -> bool:
-        return bool(self.mechanism)
+        """Enforced means: stated, and resting on code that runs.
+
+        Both halves are load-bearing. A mechanism with no evidence is
+        a description, and evidence with no mechanism is a symbol list
+        nobody has explained.
+        """
+        return bool(self.mechanism and self.evidence)
 
 
 @dataclass(frozen=True)
@@ -179,24 +248,30 @@ _HUB = RunnableSystem(
             "Data must pass Charter validation (CRC32 checksum, schema, "
             "required fields) before it is pushed to storage.",
             "scoped verifier postcondition on fix_record; the run halts "
-            "before push_record"),
+            "before push_record",
+            evidence=("validate_record", "Verifier.verify",
+                      "charter_validated")),
         Mechanism(
             "Corrupt payloads are repaired through the fix stage (refetch, "
             "fill defaults, retry) prior to persistence.",
-            "fix_record, and the worker's retry of transient failures"),
+            "fix_record, and the worker's retry of transient failures",
+            evidence=("fix_record", "pull_record")),
         Mechanism(
             "Only repositories marked approved are stored in the central "
             "approved-repositories SQLite database.",
-            "push_record carries needs_approval=True"),
+            "push_record carries needs_approval=True",
+            evidence=("push_record", "_call_approver")),
         Mechanism(
             "A pthread mutex (db_lock) serializes access to the central "
             "database.",
             "push_record is scoped to the storage capability - an access "
-            "boundary, not a lock; the runtime serializes steps"),
+            "boundary, not a lock; the runtime serializes steps",
+            evidence=("push_record", "Policy.evaluate")),
         Mechanism(
             "Every hub is constrained to the uniform pull/validate/fix/push "
             "Charter interface.",
-            "capability scoping per hub, and the tool catalogue"),
+            "capability scoping per hub, and the tool catalogue",
+            evidence=("Atlas.capability_catalog", "charter_steps")),
     ),
 )
 
@@ -217,7 +292,8 @@ _FDE = RunnableSystem(
             "gracefully instead of failing if it goes dark.",
             "measured with the Hub's socket closed: the Spoke cycle still "
             "succeeds and the event spools; remediation tools are scoped to "
-            "the reflex capability, so the Hub can only dispatch"),
+            "the reflex capability, so the Hub can only dispatch",
+            evidence=("spoke_cycle", "escalate_event", "Policy.evaluate")),
         Mechanism(
             "Every Spoke runs a pull-based GitOps reconciliation agent that "
             "fetches desired state on its own schedule.",
@@ -227,7 +303,9 @@ _FDE = RunnableSystem(
             "scanning gate every artifact before it enters the distribution "
             "channel.",
             "admit_artifact refuses the cache write, and a scoped "
-            "postcondition fails the run"),
+            "postcondition fails the run",
+            evidence=("admit_artifact", "artifact_admitted",
+                      "Verifier.verify")),
         Mechanism(
             "Container images are signed and every artifact carries "
             "provenance metadata (source commit, build timestamp, dependency "
@@ -237,24 +315,28 @@ _FDE = RunnableSystem(
             "Security policies, admission controls, and network segmentation "
             "rules are enforced locally at each Spoke rather than centrally.",
             "the policy gate and verifier run in the Spoke's own process; "
-            "nothing consults the Hub to decide"),
+            "nothing consults the Hub to decide",
+            evidence=("Policy.evaluate", "Verifier.verify")),
         Mechanism(
             "Each Spoke keeps a local artifact cache and does not fetch "
             "images at runtime.",
-            "fetch_artifact_at_runtime is on the policy deny list"),
+            "fetch_artifact_at_runtime is on the policy deny list",
+            evidence=("Policy.evaluate", "Governor._deny")),
         Mechanism(
             "Remediation rules live as Rego policy files "
             "(policies/remediation.rego) alongside declarative "
             "invariants.yaml, with autofix gated on a local query.",
             "one risk-rated tool per remediation through the policy gate; "
             "reimage_spoke is HIGH and needs approval. Declarative rules "
-            "are JSON, not Rego - no Rego is evaluated"),
+            "are JSON, not Rego - no Rego is evaluated",
+            evidence=("Policy.evaluate", "_call_approver")),
         Mechanism(
             "Hub event storage is bounded per site via Redis ltrim to the "
             "newest 1,000 events, and logs are retained 30 days searchable / "
             "1 year cold for audit and compliance.",
             "the sqlite ingester trims each site to 1,000 on every write. "
-            "Retention tiers are not implemented"),
+            "Retention tiers are not implemented",
+            evidence=("HubStore.push", "HubStore.count")),
     ),
 )
 
@@ -283,7 +365,8 @@ _URDU_ALGO = RunnableSystem(
             "backoff ratio are measured on the worker that serves the "
             "request, not on one built for the test, and the fallback is "
             "marked so it cannot pass for a result. Deterministic refusals "
-            "return before any retry or fallback runs"),
+            "return before any retry or fallback runs",
+            evidence=("Worker.handle", "Worker.delay_before")),
         Mechanism(
             "Every agent reports errors to the Superintendent Agent, which "
             "drives global healing and coordinates recovery.",
@@ -291,7 +374,9 @@ _URDU_ALGO = RunnableSystem(
             "which counts faults per agent and trips that agent's breaker. "
             "A refusal is not a fault: PolicyDenied, ApprovalRejected and "
             "InvalidArguments are recorded and never sent for a recovery "
-            "plan"),
+            "plan",
+            evidence=("Superintendent.handle", "CircuitBreaker.guard",
+                      "CircuitBreaker.trip")),
         Mechanism(
             "Error analysis and recovery plans are routed through the LLM "
             "(GeneralIntelligence.analyze_error) acting as a fault-tolerant "
@@ -301,14 +386,20 @@ _URDU_ALGO = RunnableSystem(
             "Superintendent holds no local decision logic. Closing that "
             "socket yields a plan labelled source='default', never "
             "attributed to a model that did not answer. The model behind "
-            "the endpoint is a stub, not gpt-4-turbo"),
+            "the endpoint is a stub, not gpt-4-turbo",
+            evidence=("MindHandler.do_POST",
+                      "GeneralIntelligenceMind._complete",
+                      "Platform.request")),
         Mechanism(
             "recover_state() resets an agent to its last known good state "
             "after repeated failures.",
             "SelfHealingAgent.checkpoint and recover_state, deep-copied so "
             "a later mutation cannot reach backwards into the checkpoint "
             "and make the restore a no-op. Restoring without a checkpoint "
-            "refuses rather than inventing state"),
+            "refuses rather than inventing state",
+            evidence=("SelfHealingAgent.mark_healthy",
+                      "SelfHealingAgent.recover_state", "Checkpoint.save",
+                      "Checkpoint.restore")),
     ),
 )
 
@@ -337,14 +428,19 @@ _URDU_LEARNING = RunnableSystem(
             "SelfHealingAgent.record_failure counts the exception, then "
             "_self_heal routes to GeneralIntelligenceMind.analyze_error. "
             "The logged count is asserted rather than the live counter, "
-            "which a successful heal resets"),
+            "which a successful heal resets",
+            evidence=("SelfHealingAgent.record_failure",
+                      "GeneralIntelligenceMind.analyze_error",
+                      "LearningWorker._self_heal")),
         Mechanism(
             "An agent whose _self_heal() fails is logged as critical and "
             "stops itself by clearing its running flag.",
             "go_critical sets critical, clears _running and stops the task. "
             "The other ten agents are asserted to keep serving and the "
             "platform to keep answering, because the rule is worth nothing "
-            "if the platform dies with the agent"),
+            "if the platform dies with the agent",
+            evidence=("SelfHealingAgent.go_critical",
+                      "SystemOrchestrator.health")),
         Mechanism(
             "The L0 SystemOrchestrator performs global health monitoring, "
             "load balancing, and agent lifecycle control across the "
@@ -352,7 +448,11 @@ _URDU_LEARNING = RunnableSystem(
             "SystemOrchestrator.health, .dispatch (least-loaded of the "
             "candidates that can serve a capability, critical agents "
             "excluded from the pool) and .retire. One inbox is skewed and "
-            "first-fit is shown to have picked differently"),
+            "first-fit is shown to have picked differently",
+            evidence=("SystemOrchestrator.health",
+                      "SystemOrchestrator.dispatch",
+                      "SystemOrchestrator.retire",
+                      "SystemOrchestrator.least_loaded")),
         Mechanism(
             "LLM API credentials are supplied through environment variables "
             "(OPENAI_API_KEY) loaded via Pydantic settings from a "
@@ -361,7 +461,8 @@ _URDU_LEARNING = RunnableSystem(
             "no default, and atlas.secrets scans the shipped package by AST "
             "for an embedded credential. Three probes show the check is not "
             "vacuous: a prefixed key, an unprefixed one under a sensitive "
-            "name, and prose that merely looks key-shaped"),
+            "name, and prose that merely looks key-shaped",
+            evidence=("GeneralIntelligenceMind.api_key", "scan_package")),
     ),
 )
 
@@ -386,33 +487,38 @@ _AURGUS = RunnableSystem(
             'one capability per role and every tool scoped to the roles'
             ' entitled to it, so capability_catalog() IS the filtered '
             'list. The run shows no role seeing all seven tools and '
-            'five roles entitled to nothing'),
+            'five roles entitled to nothing',
+            evidence=("Atlas.capability_catalog",)),
         Mechanism(
             'A policy engine gates every action with allow / ask / '
             'refuse before execution.',
             'Policy, exercised to all three verdicts in one run - allow'
             ' on MEDIATE, require_approval on promote, deny on the '
             "frozen core. The check reads the audit trail's own "
-            "decision words rather than the design's"),
+            "decision words rather than the design's",
+            evidence=("Policy.evaluate", "AuditSink.record")),
         Mechanism(
             'Execute only inside CELL sandboxes with scoped capability.',
             'workspace containment plus capability scoping. Weaker than'
             ' a CELL: it refuses the request, where a sandbox would '
             'confine the process. The run proves the refusal by letting'
-            ' the tool really write when allowed'),
+            ' the tool really write when allowed',
+            evidence=("Policy._paths_outside_workspace", "Policy.evaluate")),
         Mechanism(
             'Every call produces a trace, DAG edge, and immutable audit'
             ' entry retrievable via the audit endpoint.',
             'AuditSink, with executed steps counted against retrievable'
             ' rows. Append-only by construction, not tamper-proof - the'
-            ' measurable half'),
+            ' measurable half',
+            evidence=("AuditSink.record", "AuditSink.tail")),
         Mechanism(
             'Human approval plus a promotion-request artifact is '
             'required before a skill is promoted (Gate 3).',
             'promote carries needs_approval=True and the approver '
             'writes the promotion-request artifact. The run checks the '
             'artifact exists, names its approver, and that promotions '
-            'and approvals are one for one'),
+            'and approvals are one for one',
+            evidence=("_call_approver", "promotion_steps")),
         Mechanism(
             'L1 skills require oracle or second-model review; '
             'L0-adjacent proposals are blocked and routed to '
@@ -421,7 +527,8 @@ _AURGUS = RunnableSystem(
             " ways: the policy's deny_patterns on the arguments, and "
             'tier_permitted on the resolved tier. A candidate named '
             'innocuously proves the tier gate does the work alone. '
-            'Routing to governance-audit MCP is not built'),
+            'Routing to governance-audit MCP is not built',
+            evidence=("tier_permitted", "Policy.evaluate")),
         Mechanism(
             'The L0 frozen core (constitution, keys, audit root, '
             'disclosure protocol) never evolves; L0 violations block '
@@ -429,7 +536,8 @@ _AURGUS = RunnableSystem(
             'deny_prefixes on edit_core, which the policy evaluates '
             'before it asks anyone, so no approval reaches past it; and'
             ' the L0 tree is hashed before and after the whole run and '
-            'compared file by file'),
+            'compared file by file',
+            evidence=("Policy.evaluate", "hash_tree")),
         Mechanism(
             'Candidates must pass sandboxed evals on a held-out task '
             'set with a positive score delta and a blast-radius '
@@ -437,7 +545,7 @@ _AURGUS = RunnableSystem(
             'eval_cleared, a verifier postcondition on the eval step: a'
             ' non-positive delta or a missing blast class halts the '
             'plan before promote is reached. A candidate scoring -0.034'
-            ' is refused there'),
+            ' is refused there', evidence=("eval_cleared", "Verifier.verify")),
         Mechanism(
             'Per-plugin budgets cap tokens per day and wallclock per '
             'run, resolved during MEDIATE.',
@@ -450,7 +558,8 @@ _AURGUS = RunnableSystem(
             'checkpointed, the canary regresses it, and the restore is '
             'compared byte for byte. The run also shows the bytes '
             'really had changed, so the compare is not vacuous. The '
-            'negative-evidence PR needs a network and is not built'),
+            'negative-evidence PR needs a network and is not built',
+            evidence=("Checkpoint.restore", "Checkpoint.save")),
         Mechanism(
             'The curator agent runs read-only except writing to '
             '_proposals/, and a threat-detection job scans all '
@@ -458,7 +567,8 @@ _AURGUS = RunnableSystem(
             "the curator's only tool is refused outside the workspace, "
             'and atlas.secrets sweeps every proposal by AST before any '
             "is gated. The sweep reports a finding's kind and line, "
-            'never its value'),
+            'never its value',
+            evidence=("proposal_clean", "Policy._paths_outside_workspace")),
         Mechanism(
             'Human-override controls, consent, data minimization, '
             'redaction, rate limits, bias check, explainability, and '
@@ -500,14 +610,16 @@ _SPIM_AGENT_HUB = RunnableSystem(
             'a Verifier postcondition on every step, so no output is '
             'accepted unvalidated. The run includes a tool that returns '
             'a result without passing a governed path, and the step is '
-            'refused rather than recorded'),
+            'refused rather than recorded',
+            evidence=("Verifier.verify", "Verifier.add")),
         Mechanism(
             'An optional SQLite store records task status and agent '
             'metadata for audit.',
             'the AuditSink SQLite table, which is not optional here - '
             'stricter than the rule asks. actor carries the agent '
             'metadata and outcome the task status; the run counts '
-            'distinct values of both'),
+            'distinct values of both',
+            evidence=("AuditSink.record", "AuditSink.tail")),
         Mechanism(
             'The orchestrator exposes a WebSocket dashboard so humans '
             'can oversee real-time activity.',
@@ -518,20 +630,25 @@ _SPIM_AGENT_HUB = RunnableSystem(
             'Budget(max_seconds=300) and max_retries=3 on every worker. '
             'The run shows a permanently failing task attempted four '
             'times: one call plus the three retries the rule allows, '
-            'not three in total'),
+            'not three in total',
+            evidence=("Budget.spend_step", "Budget.check_time",
+                      "Worker.handle")),
         Mechanism(
             'Agents must register on startup and keep sending '
             'heartbeats, so the registry tracks live membership.',
             'AgentRegistry, where registration and a live heartbeat are '
             'separate facts: an agent that registered and went quiet '
             'reports registered but not live, and a heartbeat from an '
-            'unregistered agent is refused'),
+            'unregistered agent is refused',
+            evidence=("AgentRegistry.register", "AgentRegistry.live",
+                      "AgentRegistry.registered")),
         Mechanism(
             'The governess cognitive processor enforces governance '
             'rules and returns a compliance status per processing run.',
             'Governess.compliance(), one status for the whole run '
             'carrying the oversight level, the validation and rejection '
-            'counts, and the error rate against its threshold'),
+            'counts, and the error rate against its threshold',
+            evidence=("Governess.compliance", "ErrorRateMonitor.rate")),
         Mechanism(
             'Per-agent retry and timeout bounds are fixed in '
             'AgentConfig (max_retries = 3, timeout = 30 seconds).',
@@ -542,52 +659,58 @@ _SPIM_AGENT_HUB = RunnableSystem(
             'select_environment() reads SPIM_ENV and refuses an unknown '
             'value instead of defaulting. The run selects all four '
             "environments and then refuses 'prod', because a hub that "
-            'believes it is in staging is the failure this prevents'),
+            'believes it is in staging is the failure this prevents',
+            evidence=("select_environment",)),
         Mechanism(
             'The Palantir API key and endpoint are loaded from '
             'environment variables (.env.example) rather than hard-'
             'coded.',
             'os.environ only, under two named variables, with the value '
             "never printed. The run scans this module's own source with "
-            'atlas.secrets and finds no credential literal'),
+            'atlas.secrets and finds no credential literal',
+            evidence=("palantir_config", "scan_text")),
         Mechanism(
             'A dedicated error-rectification service detects and '
             'rectifies agent errors before results propagate.',
             'Debugger.rectify() supplies the adjusted parameter, and '
             'the run shows the unrectified call refused and only the '
             'rectified value reaching the next step - the harder half '
-            'of the rule'),
+            'of the rule', evidence=("Debugger.rectify",)),
         Mechanism(
             'A Governess capability supervises and oversees results '
             "each cycle at a configured 'high' oversight level.",
             'Governess.supervise(cycle) at OVERSIGHT_LEVEL, called once '
             'per cycle and checked against the list of cycles that '
-            'actually ran'),
+            'actually ran', evidence=("Governess.supervise",)),
         Mechanism(
             'A system error_threshold of 0.05 is configured to '
             'constrain acceptable error rates.',
             'ErrorRateMonitor, consulted before more work is accepted. '
             'Both sides are measured: at exactly 0.05 the hub still '
-            'accepts, and above it stops'),
+            'accepts, and above it stops',
+            evidence=("ErrorRateMonitor.within_threshold",
+                      "ErrorRateMonitor.record")),
         Mechanism(
             'The Debugger records every error, fix and timestamp in '
             'memory, creating an audit trail of corrections.',
             'Debugger.corrections, each entry carrying the task, the '
             'error, the fix and a timestamp, and logged at ERROR '
-            "through the agent's own logger"),
+            "through the agent's own logger",
+            evidence=("Debugger.rectify", "Governess.validate")),
         Mechanism(
             'MetricsTracker and a dedicated logger monitor efficiency, '
             'resource usage and agent state each cycle.',
             'MetricsTracker.record() once per cycle with efficiency, '
             'live agent count and knowledge size, both retained and '
             'logged - a metric nobody can read after the run is not '
-            'monitoring'),
+            'monitoring', evidence=("MetricsTracker.record",)),
         Mechanism(
             'A dedicated Governess agent role enforces compliance, '
             'ethics, and rules across the hub.',
             'a registered role with its own capability, so governance '
             'is an agent on the bus rather than a function the '
-            'orchestrator happens to call'),
+            'orchestrator happens to call',
+            evidence=("Governess.supervise", "AgentRegistry.register")),
         Mechanism(
             'All agent instances are declared centrally in config.py '
             'AgentRole/AGENT_COUNT, with one instance per role by '
@@ -595,7 +718,7 @@ _SPIM_AGENT_HUB = RunnableSystem(
             'AGENT_ROLES is that central declaration. The run asserts '
             'every registered worker appears in it and that the count '
             'is roles x AGENT_COUNT, so an undeclared agent cannot '
-            'appear'),
+            'appear', evidence=("Atlas.worker", "AgentRegistry.register")),
         Mechanism(
             'Every agent logs through a per-agent logger '
             '(logging.getLogger(f"Agent.{agent_id}")) at '
@@ -604,14 +727,15 @@ _SPIM_AGENT_HUB = RunnableSystem(
             "logging.getLogger(f'Agent.{agent_id}') verbatim, with the "
             'records captured and read back, so all four events the '
             'rule names are checked rather than trusted to the code '
-            'that writes them'),
+            'that writes them', evidence=("per_agent_logger",)),
         Mechanism(
             'Tasks carry status and error fields, and exceptions during'
             ' process_task mark the task FAILED with the error string '
             'before it is returned to the hub.',
             'StepResult.ok and StepResult.error. The run asserts the '
             "failed task carries the tool's own message in its error "
-            'string, not a generic one'),
+            'string, not a generic one',
+            evidence=("Worker.handle", "Worker._reply")),
         Mechanism(
             'Shared knowledge is held to a fixed retention bound '
             '(KNOWLEDGE_CAPACITY = 10_000) with oldest-entry eviction '
@@ -619,14 +743,16 @@ _SPIM_AGENT_HUB = RunnableSystem(
             'KnowledgeStore: bounded with oldest-first eviction behind '
             'an RLock, exercised by four threads writing past capacity. '
             'Held plus evicted must equal written, which a lost update '
-            'would break'),
+            'would break',
+            evidence=("KnowledgeStore.remember",
+                      "KnowledgeStore._evict_locked")),
         Mechanism(
             'Agents are stopped explicitly via an async stop() that '
             'clears their running flag, rather than being left to run '
             'unbounded.',
             'SpimAgent.stop() clears the running flag and deregisters, '
             'and the run reads the flag back rather than assuming the '
-            'call worked'),
+            'call worked', evidence=("SpimAgent.stop",)),
     ),
 )
 
@@ -668,31 +794,40 @@ _OMNI_AGENT_HARNESS = RunnableSystem(
             "Policy.evaluate behind Governor.review, on four paths: "
             "allowed at LOW, denied by the ceiling at CRITICAL, raised "
             "and audited as a refusal when the approver says no, allowed "
-            "when it says yes"),
+            "when it says yes",
+            evidence=("Policy.evaluate", "Governor.review",
+                      "Governor.record_refusal")),
         Mechanism(
             'An audit table records each tool invocation with risk, '
             'allow/deny decision, reason and clipped arguments.',
             "ClippingAudit, a Governor subclass that writes the arguments "
             "the library's gate drops - clipped to 200 characters, under "
-            "the same correlation id as the decision row"),
+            "the same correlation id as the decision row",
+            evidence=("ClippingAudit._write_args",
+                      "ClippingAudit.record_refusal",
+                      "ClippingAudit.review")),
         Mechanism(
             'Path containment confines operations to the workspace and '
             'denies access outside it unless explicitly permitted.',
             "Policy.workspace, with the escaping path denied and the "
-            "explicit allow_outside_workspace exemption both exercised"),
+            "explicit allow_outside_workspace exemption both exercised",
+            evidence=("Policy._paths_outside_workspace", "Policy.evaluate")),
         Mechanism(
             'Capability switches independently disable write, shell and'
             ' network access.',
             "Capabilities: shell and network as deny prefixes, write as a "
             "deny pattern over the arguments, each switch measured on its "
-            "own"),
+            "own",
+            evidence=("Capabilities.deny_prefixes",
+                      "Capabilities.deny_patterns")),
         Mechanism(
             'A shell denylist blocks destructive patterns such as rm '
             '-rf /, mkfs, dd to devices, fork bombs, shutdown, reboot '
             'and format.',
             "Policy.deny_patterns carrying all seven patterns the design "
             "names, with five ordinary commands checked through so it "
-            "cannot pass by denying everything"),
+            "cannot pass by denying everything",
+            evidence=("Capabilities.deny_patterns", "Policy.evaluate")),
         Mechanism(
             'Hard limits cap shell runtime (30s), output size (20,000 '
             'chars), steps per command (12) and the maximum allowed '
@@ -700,19 +835,26 @@ _OMNI_AGENT_HARNESS = RunnableSystem(
             "ShellRunner's per-command subprocess timeout and output "
             "clip, HarnessLimits' twelve-step plan bound and "
             "Policy.risk_ceiling - each read back off the object that "
-            "applied it"),
+            "applied it",
+            evidence=("ShellRunner.run", "ShellRunner._spawn",
+                      "HarnessLimits.admit")),
         Mechanism(
             'A verify stage checks postconditions with regex plus an '
             'optional LLM judge before results are accepted or output.',
             "atlas.Verifier with a regex postcondition, plus the design's "
-            "own offline deterministic judge in the judge seat"),
+            "own offline deterministic judge in the judge seat",
+            evidence=("regex_postcondition", "DeterministicJudge.judge",
+                      "Verifier.verify")),
         Mechanism(
             'Denials are rate-limited and retained in a bounded denial '
             'queue, and failures become bounded lessons and policy '
             'tuning.',
             "BoundedDenialQueue, DenialRateLimiter, LessonBook and "
             "PolicyTuner, the last of which can only ever add to the deny "
-            "list"),
+            "list",
+            evidence=("BoundedDenialQueue.add",
+                      "DenialRateLimiter.allow_record",
+                      "LessonBook.learn", "PolicyTuner.tune")),
     ),
 )
 
@@ -763,13 +905,15 @@ _AEGIS = RunnableSystem(
             'HookBus.consolidate: subscribers sorted by priority, one '
             'deny settling the outcome whatever the rest vote, and the '
             'run shows a priority-9 allow failing to outvote a '
-            'priority-7 deny'),
+            'priority-7 deny',
+            evidence=("HookBus.consolidate", "HookBus.subscribe")),
         Mechanism(
             'Hook bus fails closed by default and records every '
             'decision in an audit log.',
             'The same bus denies an action no subscriber answered and '
             'counts a subscriber that raised as a denial; every '
-            'consolidation appends to HookBus.log, allows included'),
+            'consolidation appends to HookBus.log, allows included',
+            evidence=("HookBus.consolidate", "HookBus.require")),
         Mechanism(
             'Self-improvement runs through a governed skill-evolution '
             'pipeline (screen, confirm, mutate, blind-verify, persist) '
@@ -777,20 +921,24 @@ _AEGIS = RunnableSystem(
             'SkillEvolution.run_cycle, five named stages in order with '
             'a hook-bus gate at the screen stage; a candidate carrying '
             'a credential is screened out by atlas.secrets.scan_text '
-            'before confirm is reached'),
+            'before confirm is reached',
+            evidence=("SkillEvolution.run_cycle", "HookBus.consolidate")),
         Mechanism(
             'Skill evolution enforces per-cycle budget controls and '
             'hash-linked status transitions.',
             'An atlas.Budget per cycle, aborting the run that overruns '
             'it, and a SHA-256 chain over every status transition that '
-            'the run tampers with and catches by recomputation'),
+            'the run tampers with and catches by recomputation',
+            evidence=("SkillEvolution._link",
+                      "SkillEvolution.verify_chain", "Budget.spend_step")),
         Mechanism(
             'Failed skill-evolution cycles roll back to the last '
             'persisted version.',
             'The last persisted set is held in an '
             'atlas.healing.Checkpoint; the run\'s mutator writes a '
             'half-finished version straight into the store, fails '
-            'verification, and the rollback removes it'),
+            'verification, and the rollback removes it',
+            evidence=("SkillEvolution._rollback", "Checkpoint.restore")),
         Mechanism(
             'Decentralized broker coordination requires authenticated '
             'peer messages and advisory locks with TTL expiry and '
@@ -798,7 +946,9 @@ _AEGIS = RunnableSystem(
             'Broker: HMAC-SHA256 over every peer message with a secret '
             'generated at construction, and leases whose fencing token '
             'strictly increases, so a holder that wakes past its TTL is '
-            'refused'),
+            'refused',
+            evidence=("Broker.sign", "Broker.accept", "Broker.acquire",
+                      "Broker.act")),
         Mechanism(
             'The harness supplies guardrails, safety verification '
             'loops, error handling and a dedicated policy module.',
@@ -806,7 +956,8 @@ _AEGIS = RunnableSystem(
             '\'disclose model weights\' by prefix), '
             'atlas.verify.not_empty as the verification loop, and a '
             'named AegisRefused hierarchy for error handling - the run '
-            'provokes ten refusals and checks every one is named'),
+            'provokes ten refusals and checks every one is named',
+            evidence=("Policy.evaluate", "Verifier.verify")),
         Mechanism(
             'All tunable parameters sit in a central frozen '
             'configuration registry with AEGIS_<SECTION>_<KEY> '
@@ -814,7 +965,9 @@ _AEGIS = RunnableSystem(
             'FrozenConfig: six sections read from one table, '
             'AEGIS_<SECTION>_<KEY> overrides coerced to the default\'s '
             'type, unknown keys rejected rather than ignored, and '
-            'writes refused after freeze()'),
+            'writes refused after freeze()',
+            evidence=("FrozenConfig._apply_env", "FrozenConfig.freeze",
+                      "FrozenConfig.set")),
         Mechanism(
             'Client signals are never trusted alone; all signals are '
             'validated server-side.',
@@ -822,19 +975,21 @@ _AEGIS = RunnableSystem(
             'server\'s observation in separate fields and has three '
             'outcomes, the third being the rule: a signal with no '
             'server-side observation is dropped, not passed through at '
-            'the client\'s word'),
+            'the client\'s word',
+            evidence=("ServerValidator.validate", "Signal.corroborated")),
         Mechanism(
             'Challenge types and nonces are rotated to prevent replay '
             'and pattern learning.',
             'ChallengeRotator advances the type on every issue and '
             'spends each nonce once; the run replays an answered nonce '
-            'and is refused'),
+            'and is refused',
+            evidence=("ChallengeRotator.issue", "ChallengeRotator.answer")),
         Mechanism(
             'Rate limiting is applied by IP, session, and fingerprint.',
             'MultiKeyRateLimiter: a sliding window per dimension, every '
             'dimension checked before any is charged, so a request '
             'denied on fingerprint leaves its IP and session counters '
-            'at zero'),
+            'at zero', evidence=("MultiKeyRateLimiter.check",)),
         Mechanism(
             'Only minimum necessary data is collected: anonymized '
             'session IDs, timestamps, and aggregated behavioral '
@@ -842,14 +997,18 @@ _AEGIS = RunnableSystem(
             'Minimiser.offer refuses a declared raw template and also '
             'refuses a numeric vector that looks like one whatever the '
             'caller declared; the kept record is a SHA-256 session id, '
-            'a timestamp and aggregates'),
+            'a timestamp and aggregates',
+            evidence=("Minimiser.offer", "Minimiser.collect",
+                      "Minimiser.anonymise")),
         Mechanism(
             'Evidence is logged for auditing, while sensitive raw '
             'biometrics are not stored longer than necessary.',
             'EvidenceLog gives derived-raw entries and evidence entries '
             'different lifetimes and sweeps by expiry, so the run '
             'watches one sweep take the raw sample and keep the '
-            'evidence drawn from it'),
+            'evidence drawn from it',
+            evidence=("EvidenceLog.record", "EvidenceLog.sweep",
+                      "Entry.expired")),
         Mechanism(
             'Exact weights, thresholds, and model details are kept '
             'private.',
@@ -857,19 +1016,25 @@ _AEGIS = RunnableSystem(
             'its thresholds, quantises the score it returns, and logs '
             'one decimal place; the run searches the audit row, the '
             'response, the description and the policy reason for all '
-            'four coefficients and finds none'),
+            'four coefficients and finds none',
+            evidence=("RiskEngine.score", "RiskEngine.audit_view",
+                      "RiskEngine.weights", "RiskEngine.thresholds")),
         Mechanism(
             'A policy engine maps the risk score to a defined action.',
             'PolicyEngine.TABLE maps each of the three bands to one of '
             'four defined actions, with a coverage() check that fails '
-            'if a band is ever added without one'),
+            'if a band is ever added without one',
+            evidence=("PolicyEngine.decide", "PolicyEngine.coverage")),
         Mechanism(
             'False positives are monitored, especially for VPN, privacy '
             'browsers, and assistive technology.',
             'FalsePositiveMonitor always reports the three named '
             'cohorts, observed or not, and names the ones at zero as '
             'unmonitored rather than as a 0% rate; PolicyEngine steps a '
-            'named cohort up instead of denying it'),
+            'named cohort up instead of denying it',
+            evidence=("FalsePositiveMonitor.rates",
+                      "FalsePositiveMonitor.unmonitored",
+                      "CohortRate.rate")),
     ),
 )
 

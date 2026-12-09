@@ -52,7 +52,7 @@ Stage 12 (`f677a85`) — the published surface becomes a checked claim:
 this file, `tests/test_release_claims.py`, `scripts/check_published.py`,
 and a CI job that runs the last of those against PyPI.
 
-Stage 13 (this change) — AEGIS runs, 16 of 16 rules enforced, and five of
+Stage 13 (`43b48f8`) — AEGIS runs, 16 of 16 rules enforced, and five of
 those sixteen are rules an empty program would also keep. Each is built as
 a refusal and proved by an attempt that fails, because an observed absence
 cannot tell a system that refuses from one that never looks. Three guards
@@ -60,6 +60,23 @@ written with `atlas.verify.not_empty` turned out to be dead code — it is a
 verifier predicate and raises nothing — and the Omni Agent Harness page was
 found reporting six unmet *systems* where six was the count of unmet
 *rules*.
+
+Stage 14 (this change) — the coverage figure stops resting on prose. Until
+now `Mechanism.implemented` was `bool(self.mechanism)`, so a rule counted as
+enforced once somebody wrote a sentence about it, and the strongest check in
+the suite was that the sentence exceeded twenty characters. A ninth system
+that enforced nothing — tools returning `refused: True` as a dictionary
+value, mechanisms citing `SignalBus.halt`, which has never existed here —
+raised the figure to nine systems and 75 rules and broke twenty tests,
+every one of them arithmetic or word-count bookkeeping. Each enforced rule
+now carries `evidence`: callables resolved against the package and asserted
+to have been entered while that system ran. Mining the citations out of the
+prose instead was tried twice and abandoned, at 44 and 62 of 71 depending
+on how generous the pattern was — the generous one reading the words "Hub"
+and "Retention" as class references. Three kinds of name turned out not to
+qualify: data, a bare class, and the function a rule *blocks*, since a
+refused tool never runs and its absence from the trace is the rule being
+kept.
 
 ## 0.6.0 — 2026-12-06
 
