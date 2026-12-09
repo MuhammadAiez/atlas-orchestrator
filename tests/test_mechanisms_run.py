@@ -105,7 +105,23 @@ def _index_code_objects() -> dict[types.CodeType, str]:
 
     index: dict[types.CodeType, str] = {}
     seen: set[int] = set()
-    root = str(pathlib.Path(atlas.__file__).resolve().parent)
+
+    def resolved(name: str) -> str | None:
+        try:
+            return str(pathlib.Path(name).resolve())
+        except OSError:                         # pragma: no cover - synthetic
+            return None
+
+    #: The files of this package, by the same resolution the check below
+    #: uses. Exact membership rather than a directory prefix: both sides go
+    #: through ``Path.resolve`` in one process, so a Windows runner's short
+    #: paths and drive-letter case cannot make the comparison fail quietly
+    #: and leave the index empty - which would read as every citation being
+    #: unresolvable rather than as a broken instrument.
+    ours_files = {found for found in
+                  (resolved(module.__file__) for module in modules
+                   if getattr(module, "__file__", None))
+                  if found is not None}
 
     def ours(code: types.CodeType) -> bool:
         """Code defined in this package.
@@ -117,10 +133,7 @@ def _index_code_objects() -> dict[types.CodeType, str]:
         """
         if code.co_name.startswith("<"):        # comprehensions, lambdas
             return False
-        try:
-            return str(pathlib.Path(code.co_filename).resolve()).startswith(root)
-        except OSError:                         # pragma: no cover - synthetic
-            return False
+        return resolved(code.co_filename) in ours_files
 
     def nested(code: types.CodeType) -> None:
         for const in code.co_consts:
@@ -314,6 +327,37 @@ class TestTheWeakSet(unittest.TestCase):
             for rule in system.enforced:
                 with self.subTest(system.slug, rule=rule.rule[:40]):
                     self.assertTrue(set(rule.evidence) - set(WEAK_EVIDENCE))
+
+
+class TestTheInstrumentItself(unittest.TestCase):
+    """If the index comes up empty every citation reads as unresolvable.
+
+    That failure would be loud but misdiagnosed: 71 rules apparently
+    citing code that does not exist, when the truth is that the indexer
+    found nothing. These say so directly.
+    """
+
+    def test_the_index_found_this_package(self):
+        self.assertGreater(len(NAMES), 400,
+                           "the code-object index is empty or truncated, so "
+                           "no citation could resolve whatever it named")
+        for known in ("Policy.evaluate", "Verifier.verify", "push_record",
+                      "HookBus.consolidate"):
+            with self.subTest(known):
+                self.assertIn(known, NAMES)
+
+    def test_each_run_entered_a_plausible_amount_of_the_package(self):
+        for system in systems.runnable():
+            with self.subTest(system.slug):
+                self.assertGreater(len(ENTERED[system.slug]), 40,
+                                   "this system's run barely entered any "
+                                   "indexed code; the trace is not working")
+
+    def test_no_system_entered_everything(self):
+        """A trace that recorded the whole package would prove nothing."""
+        for system in systems.runnable():
+            with self.subTest(system.slug):
+                self.assertLess(len(ENTERED[system.slug]), len(NAMES))
 
 
 class TestNothingWouldHavePassedThis(unittest.TestCase):
