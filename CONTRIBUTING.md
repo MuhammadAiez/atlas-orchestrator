@@ -200,13 +200,22 @@ each was learned by getting it wrong first.
 ### Registering it
 
 Generate the entry with `atlas catalog <slug> --registration`, fill in each
-mechanism, and paste it into `atlas/systems/__init__.py` with the module in
-`atlas/systems/`. Leave the mechanism empty for any rule you do not keep -
-that is what `[  NOT   ]` in `atlas systems <slug>` reports, and it is the
-honest answer. A rule only half kept is not kept: the AURGUS control plane
-reports two of its twelve unmet, one because the rule asks for token
-accounting that does not exist and one because it bundles eight guardrails of
-which four are absent.
+mechanism **and its `evidence`**, and paste it into
+`atlas/systems/__init__.py` with the module in `atlas/systems/`. Leave both
+empty for any rule you do not keep - that is what `[  NOT   ]` in `atlas
+systems <slug>` reports, and it is the honest answer. A rule only half kept
+is not kept: the AURGUS control plane reports two of its twelve unmet, one
+because the rule asks for token accounting that does not exist and one
+because it bundles eight guardrails of which four are absent.
+
+Filling in only the mechanism leaves the rule unmet, by design — see point 3
+above for what `evidence` has to name. The generator says so in the comment
+it prints, and `tests/test_scaffold.py` reads the fields `implemented`
+consults and fails if the generated entry stops mentioning one of them, so
+this instruction cannot drift from the definition again. It did once: the
+stage that made evidence mandatory left this generator offering a single
+slot, and a contributor who filled it in exactly as told got a system whose
+every rule reported unmet.
 
 Add the `## Implementation` section to the catalogue page in agent-atlas and
 regenerate the snapshot with `scripts/build_catalog_data.py --source

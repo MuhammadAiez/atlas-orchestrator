@@ -61,7 +61,7 @@ verifier predicate and raises nothing — and the Omni Agent Harness page was
 found reporting six unmet *systems* where six was the count of unmet
 *rules*.
 
-Stage 14 (this change) — the coverage figure stops resting on prose. Until
+Stage 14 (`a284635`) — the coverage figure stops resting on prose. Until
 now `Mechanism.implemented` was `bool(self.mechanism)`, so a rule counted as
 enforced once somebody wrote a sentence about it, and the strongest check in
 the suite was that the sentence exceeded twenty characters. A ninth system
@@ -77,6 +77,33 @@ and "Retention" as class references. Three kinds of name turned out not to
 qualify: data, a bare class, and the function a rule *blocks*, since a
 refused tool never runs and its absence from the trace is the rule being
 kept.
+
+Stage 15 (this change) — the path a newcomer follows becomes a checked
+claim, because Stage 14 broke it. Making `evidence` mandatory changed what
+`implemented` means and left every surface that *teaches* that definition
+describing the old one: `atlas catalog <slug> --registration` offered a
+single slot and a comment reading "an empty mechanism means the rule is not
+kept", and CONTRIBUTING's registering section said to fill in each
+mechanism. A contributor following either exactly got a system whose every
+rule reported unmet — the documented route to adopting a system could not
+reach "enforced" at all. Measured, not supposed: the scaffolded entry was
+filled in as instructed and `implemented` came back false.
+The same class as the generated approver wired open in Stage 7 — the code
+handed to adopters is where the library's rules go unapplied to themselves —
+so the fix is not a patch to the text. `tests/test_scaffold.py` now reads,
+by AST, which fields `Mechanism.implemented` consults, and requires each to
+be named in the comments the generator prints, to be separately necessary,
+and the generated entry filled in exactly as its own comments instruct to
+reach enforced. A requirement added to that property later fails the suite
+until onboarding teaches it.
+Mutation found two holes in those new tests, both mine. The documentation
+check read the whole generated text, which contains `evidence=()` as
+syntax, so it held however wrong the explanation was — near-unfailable, the
+same shape as Stage 11's scale-invariant outcomes; it reads only the comment
+lines now. And the type dispatch matched substrings, so `"str"` matched
+`tuple[str, ...]` and deleting the tuple filler handed `evidence` a string,
+which is truthy: the vacuity mutant survived. 6 mutants, 6 caught after both
+were fixed. 901 tests.
 
 ## 0.6.0 — 2026-12-06
 

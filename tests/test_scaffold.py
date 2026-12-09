@@ -18,12 +18,15 @@ its headline feature. Generated code was the one place neither applied.
 """
 from __future__ import annotations
 
+import ast
+import dataclasses
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
 from atlas import Risk, Step, catalog
+from atlas import systems as systems_module
 from atlas.blueprint import Blueprint
 from atlas.systems import Mechanism, RunnableSystem
 from tests.helpers import temp_workspace
@@ -201,6 +204,167 @@ class TestTheRegistrationBlock(unittest.TestCase):
         text = catalog.get(SAMPLE).registration()
         self.assertIn("not kept", text)
         self.assertIn("_REGISTRY", text)
+
+
+class TestTheGeneratorTeachesWhatEnforcedMeans(unittest.TestCase):
+    """The generator is held to the definition of enforced, field by field.
+
+    Stage 14 changed ``Mechanism.implemented`` from ``bool(self.mechanism)``
+    to ``bool(self.mechanism and self.evidence)`` and left this generator
+    emitting only the mechanism slot. A contributor who followed it exactly,
+    filling in the one slot it offered, produced rules that silently
+    reported unmet - the documented path to adopting a system could no
+    longer reach "enforced" at all.
+
+    Nothing above caught it. Those tests check the generated entry's shape:
+    that it executes, that rules survive wrapping character for character,
+    that no mechanism is pre-filled. None of them asks whether *following*
+    it can succeed. That is the same defect as the approver wired open in
+    this module's own docstring: the code handed to adopters is the one
+    place the library's rules were not applied to themselves.
+
+    So these do not hard-code ``evidence``. They read which fields
+    ``implemented`` consults and require the generator to teach each one,
+    so a requirement added to that property later fails this suite until
+    onboarding mentions it.
+    """
+
+    #: A value truthy enough to satisfy ``implemented``, by field type.
+    #: A field of some new type raises rather than passing quietly.
+    #:
+    #: Keyed by the annotation's outermost type, matched exactly. Matching
+    #: a substring instead let ``"str"`` hit ``tuple[str, ...]``, so
+    #: deleting the tuple filler handed ``evidence`` a string, which is
+    #: truthy, and the mutant that removed it survived.
+    FILLERS = {
+        "str": "the policy gate refuses it before the tool body runs",
+        "tuple": ("Policy.evaluate",),
+    }
+
+    def fields_implemented_reads(self) -> set[str]:
+        """The ``self.X`` reads inside ``Mechanism.implemented``."""
+        tree = ast.parse(Path(systems_module.__file__).read_text(
+            encoding="utf-8"))
+        owner = next(node for node in ast.walk(tree)
+                     if isinstance(node, ast.ClassDef)
+                     and node.name == "Mechanism")
+        prop = next(node for node in owner.body
+                    if isinstance(node, ast.FunctionDef)
+                    and node.name == "implemented")
+        return {node.attr for node in ast.walk(prop)
+                if isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id == "self"}
+
+    def filler_for(self, name: str) -> object:
+        field = next(f for f in dataclasses.fields(Mechanism)
+                     if f.name == name)
+        outermost = str(field.type).split("[")[0].strip()
+        if outermost in self.FILLERS:
+            return self.FILLERS[outermost]
+        raise AssertionError(
+            f"Mechanism.implemented now reads {name!r}, whose type "
+            f"{field.type!r} this test has no filler for. Add one, and "
+            f"check that the registration generator teaches the field.")
+
+    def test_the_fields_are_discoverable_and_real(self):
+        """If this breaks, the tests below are measuring nothing."""
+        fields = self.fields_implemented_reads()
+        self.assertTrue(fields, "found no self.X reads in implemented")
+        known = {f.name for f in dataclasses.fields(Mechanism)}
+        self.assertTrue(fields <= known, f"{fields - known} are not fields")
+
+    def test_each_field_is_separately_required(self):
+        """Every field ``implemented`` reads has to carry its own weight.
+
+        Otherwise the generator could teach a field that makes no
+        difference, and the test below would pass on a coincidence.
+        """
+        fields = self.fields_implemented_reads()
+        filled = {name: self.filler_for(name) for name in fields}
+        self.assertTrue(Mechanism("A rule.", **filled).implemented)
+        for name in fields:
+            with self.subTest(name):
+                less = dict(filled)
+                less[name] = type(filled[name])()      # "" or ()
+                self.assertFalse(
+                    Mechanism("A rule.", **less).implemented,
+                    f"{name} is read by implemented but leaving it empty "
+                    f"still reports the rule as enforced")
+
+    def test_the_generated_entry_documents_every_field_it_needs(self):
+        """The author is told about each one, in prose rather than syntax.
+
+        This read the whole generated text at first, which made it almost
+        unfailable: the emitted ``evidence=()`` slot contains the word
+        "evidence", so the assertion held however wrong the explanation
+        was. A mutation that gutted the explanatory comment survived.
+
+        Only the comment lines are searched now, so a generator that adds
+        a slot and explains nothing fails. What this cannot check is
+        whether the explanation is *correct* - that rests on the behaviour
+        test below, which fills the slots in and requires the result to
+        reach enforced.
+        """
+        text = catalog.get(SAMPLE).registration()
+        comments = "\n".join(line for line in text.splitlines()
+                             if line.lstrip().startswith("#"))
+        self.assertTrue(comments.strip(), "the generator explains nothing")
+        for name in self.fields_implemented_reads():
+            with self.subTest(name):
+                self.assertIn(
+                    name, comments,
+                    f"a rule is not enforced without {name!r}, and the "
+                    f"comments the generator prints never explain it")
+
+    def test_filling_in_the_generated_slots_reaches_enforced(self):
+        """The whole point: following the generator can succeed.
+
+        Both slots are replaced by the exact text the generator emits, so
+        if either slot is reworded without this test being revisited, the
+        substitution stops matching and the assertions below fail rather
+        than passing on unmodified text.
+        """
+        system = catalog.get(SAMPLE)
+        text = system.registration()
+        filled, swaps = text, 0
+        for slot, value in (
+                ('"",         # <- the mechanism that keeps it',
+                 '"the policy gate refuses it before the tool body runs",'),
+                ("evidence=()),  # <- the callables it rests on",
+                 'evidence=("Policy.evaluate",)),')):
+            self.assertIn(slot, text, "the generator's slot text moved")
+            swaps += filled.count(slot)
+            filled = filled.replace(slot, value)
+        self.assertEqual(swaps, 2 * len(system.governance))
+
+        namespace = {"Mechanism": Mechanism, "RunnableSystem": RunnableSystem}
+        exec(compile(filled, "<filled>", "exec"), namespace)
+        built = next(v for v in namespace.values()
+                     if isinstance(v, RunnableSystem))
+        self.assertEqual(len(built.enforced), len(built.rules))
+        self.assertEqual(built.unmet, ())
+
+    def test_neither_slot_is_pre_filled(self):
+        """Generated evidence would be a false claim the suite then checks.
+
+        A generated mechanism is a false claim on the page; generated
+        evidence is worse, because tests/test_mechanisms_run.py would take
+        it to a real run and report the author's rule as enforced on the
+        strength of a name the generator chose.
+        """
+        for system in catalog.systems():
+            with self.subTest(system.slug):
+                namespace = {"Mechanism": Mechanism,
+                             "RunnableSystem": RunnableSystem}
+                exec(compile(system.registration(), "<registration>", "exec"),
+                     namespace)
+                built = next(v for v in namespace.values()
+                             if isinstance(v, RunnableSystem))
+                for rule in built.rules:
+                    self.assertEqual(rule.mechanism, "")
+                    self.assertEqual(rule.evidence, ())
+                self.assertEqual(built.enforced, ())
 
 
 class TestTheCommandLine(unittest.TestCase):

@@ -198,8 +198,17 @@ def _registration(system: System, module: str | None) -> str:
     out = [
         "# Paste into atlas/systems/__init__.py, then add it to _REGISTRY.",
         "# Rules are verbatim from the catalogue page; a test checks them in",
-        "# both directions. An empty mechanism means the rule is not kept,",
-        "# which is allowed and prints as [  NOT   ]. Rewording is not.",
+        "# both directions. Rewording is not allowed.",
+        "#",
+        "# A rule counts as enforced only with BOTH a stated mechanism and",
+        "# evidence naming callables that run. Leaving either out means the",
+        "# rule is not kept, which is allowed and prints as [  NOT   ].",
+        "# tests/test_mechanisms_run.py resolves every name you put in",
+        "# evidence and asserts it was entered while your system ran, so a",
+        "# description on its own will not count. Name the function that",
+        "# does the refusing - not a dataclass field, not a bare class, and",
+        "# not the function your rule blocks, which never runs when the",
+        "# rule is kept.",
         f"_{_identifier(system.slug).upper()} = RunnableSystem(",
         f"    slug={system.slug!r},",
         f"    module={module!r},",
@@ -218,7 +227,11 @@ def _registration(system: System, module: str | None) -> str:
         # with one argument instead of two.
         pieces[-1] += ","
         out.extend(pieces)
-        out.append('            ""),   # <- the mechanism that keeps it')
+        # Neither slot is pre-filled, for the same reason: a generated
+        # mechanism would be a false claim, and generated evidence would
+        # be a false claim the suite then checks against a real run.
+        out.append('            "",         # <- the mechanism that keeps it')
+        out.append('            evidence=()),  # <- the callables it rests on')
     out += ["    ),", ")"]
     return "\n".join(out) + "\n"
 
