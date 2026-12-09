@@ -85,12 +85,26 @@ class TestTheGovernanceMapCannotDrift(unittest.TestCase):
                     self.assertFalse(rule.implemented)
 
     def test_an_enforced_rule_says_how(self):
+        """A readability floor on the prose, and no longer the proof.
+
+        For five adoptions this was the strongest check in the suite on
+        whether a governance rule was enforced, which meant the project's
+        headline figure rested on a description being longer than twenty
+        characters. A system enforcing nothing clears that bar. What a
+        rule rests on is now checked in tests/test_mechanisms_run.py,
+        which resolves each rule's evidence against the package and
+        asserts it was entered while the system ran. This test keeps the
+        prose honest: evidence without a stated mechanism is a symbol
+        list nobody has explained.
+        """
         for system in systems.runnable():
             for rule in system.enforced:
                 with self.subTest(rule.rule[:40]):
                     self.assertTrue(rule.mechanism.strip())
                     self.assertGreater(len(rule.mechanism), 20,
                                        "a mechanism needs stating, not naming")
+                    self.assertTrue(rule.evidence,
+                                    "and naming the code it rests on")
 
     def test_enforced_and_unmet_partition_the_rules(self):
         for system in systems.runnable():
