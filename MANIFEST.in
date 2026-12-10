@@ -8,7 +8,17 @@ include LICENSE
 include atlas/py.typed
 recursive-include atlas/catalog_data *.json
 graft scripts
+
+# Every document the suite reads back. The sdist runs its own test suite as
+# the last gate before an upload, and tests/test_contributing_figures.py,
+# test_release_claims.py, test_fraction_claims.py, test_prose_is_readable.py
+# and test_specification_figures.py each read one of these by path. Shipping
+# only README.md left that gate failing with 2 failures and 52 errors.
 include README.md
+include CONTRIBUTING.md
+include CHANGELOG.md
+include RELEASING.md
+include SPECIFICATION.md
 
 global-exclude __pycache__ *.py[cod] .DS_Store
 prune tests/.testtmp
