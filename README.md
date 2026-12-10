@@ -7,6 +7,8 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
+It also answers it about itself. 71 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 161 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+
 ```python
 from atlas import Atlas, Step
 
@@ -1059,7 +1061,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**941 tests covering policy ordering**, the approval gate, and the rest of
+**942 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.

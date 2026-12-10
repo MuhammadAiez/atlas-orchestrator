@@ -143,7 +143,7 @@ to all five, checked against the directory rather than a hand-kept list —
 the Stage 15 defect, one surface held to a rule and the others not. 15
 mutants, 15 caught; the ranking and prose mutants were each re-run against
 their own module alone, to confirm the module written for them does the
-work. 941 tests.
+work. 942 tests.
 
 ## 0.6.0 — 2026-12-06
 
