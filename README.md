@@ -122,6 +122,26 @@ claiming what should have.
 `examples/quickstart.py` is the same system with a static plan and no API key,
 if you would rather read the wiring than run a model.
 
+## Where this stands, and what finished means
+
+8 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+the project's verdict on itself: what is built, what that is worth, and the
+five conditions that would make it finished. Every figure in it is checked
+by the test suite, including the ones that are unflattering.
+
+If you want to add the ninth system, the tool will tell you which one is
+worth taking on rather than leaving you to guess:
+
+```bash
+atlas catalog --next
+```
+
+It ranks the 32 that do not run by how much governance they carry,
+discounted for tooling that would have to be invented first. Then
+`atlas catalog <slug> --registration` writes the entry to paste in, with
+the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
+has the rest.
+
 ## The catalogue ships with the library
 
 ```bash
@@ -938,6 +958,7 @@ atlas catalog --with-tools      # only the 20 with named tools
 atlas catalog <slug>            # agents, governance rules and sources
 atlas catalog <slug> --scaffold # Python for that system's structure
 atlas catalog <slug> --registration # its registry entry, rules verbatim
+atlas catalog --next            # which of the 32 that don't run to take on
 atlas systems                   # the systems that run, and their governance
 atlas systems <slug>            # which rules hold, and which do not
 atlas systems <slug> --blueprint # what its run promises, without running it
@@ -1038,7 +1059,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**907 tests covering policy ordering**, the approval gate, and the rest of
+**941 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.

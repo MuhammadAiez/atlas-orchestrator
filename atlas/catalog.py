@@ -38,9 +38,11 @@ from .errors import UnknownSystem
 DATA = Path(__file__).resolve().parent / "catalog_data" / "systems.json"
 
 __all__ = [
+    "Candidate",
     "CatalogAgent",
     "Source",
     "System",
+    "candidates",
     "categories",
     "find",
     "get",
@@ -486,3 +488,83 @@ def source() -> dict[str, str]:
 
 
 SOURCE = _payload()["source"]
+
+
+_MATURITY = {"specified": 1.0, "partial": 0.7, "concept": 0.4}
+_CONFIDENCE = {"high": 1.0, "medium": 0.7}
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """A catalogued system that does not run yet, and why it ranks here."""
+
+    system: System
+    weight: float
+    rules: int
+    tools_named: int
+    tools_shared: float
+
+    @property
+    def slug(self) -> str:
+        return self.system.slug
+
+
+def candidates() -> tuple[Candidate, ...]:
+    """The systems that do not run yet, hardest-carrying first.
+
+    Adopting a system is the project's unit of progress, and for a long
+    while nothing in the tool said which to adopt next. The ranking lived
+    in my reasoning, was re-derived by hand each time, and a contributor
+    had no way to reach it. That is what this function is for.
+
+    What it weighs, and why each term is here rather than the obvious one:
+
+    * **Rules carried.** The point of adopting a system is adjudicating its
+      governance, so the count of rules it states is the base. Ranking by
+      *mean* rules per page instead has crowned a near-empty page three
+      times in this project's history: a system stating one rule and
+      enforcing it scores a perfect average.
+    * **Whether tools are named.** A system whose agents name no tools has
+      to have its tooling invented before any rule can be enforced against
+      it. 17 of the systems that do not run are in that position. They are
+      not excluded, because their rules are real, but they rank below a
+      system that says what its agents actually call.
+    * **Maturity and confidence**, as the catalogue records them. A concept
+      page is a worse starting point than a specified one, and the
+      catalogue already states which is which.
+    * **Tools already built.** The fraction of a system's tools that some
+      running system already provides. This term is nearly inert today and
+      is kept because it is honest to show it: tool names across these 40
+      systems barely overlap, so it almost never separates two candidates.
+      Said plainly rather than hidden, so nobody mistakes the metric for
+      more than it is.
+
+    The weight is a guide to reading the list, not a verdict. A contributor
+    who wants a smaller first contribution should take something further
+    down, and the list is ordered so that choice is informed.
+    """
+    from .systems import slugs as running_slugs
+
+    running = set(running_slugs())
+    built: set[str] = set()
+    for system in systems():
+        if system.slug in running:
+            built |= set(system.tools())
+
+    found = []
+    for system in systems():
+        if system.slug in running:
+            continue
+        rules = len(system.governance)
+        tools = set(system.tools())
+        shared = len(tools & built) / len(tools) if tools else 0.0
+        named = 1.0 if system.tools_specified else 0.0
+        weight = ((0.35 + 0.65 * shared) * rules * (0.35 + 0.65 * named)
+                  * _MATURITY[system.maturity]
+                  * _CONFIDENCE[system.confidence])
+        found.append(Candidate(system=system, weight=round(weight, 2),
+                               rules=rules,
+                               tools_named=system.tools_specified,
+                               tools_shared=round(shared, 2)))
+    found.sort(key=lambda c: (-c.weight, c.system.slug))
+    return tuple(found)

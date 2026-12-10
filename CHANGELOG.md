@@ -78,7 +78,7 @@ qualify: data, a bare class, and the function a rule *blocks*, since a
 refused tool never runs and its absence from the trace is the rule being
 kept.
 
-Stage 15 (this change) — the path a newcomer follows becomes a checked
+Stage 15 (`fe7553e`) — the path a newcomer follows becomes a checked
 claim, because Stage 14 broke it. Making `evidence` mandatory changed what
 `implemented` means and left every surface that *teaches* that definition
 describing the old one: `atlas catalog <slug> --registration` offered a
@@ -104,6 +104,46 @@ lines now. And the type dispatch matched substrings, so `"str"` matched
 `tuple[str, ...]` and deleting the tuple filler handed `evidence` a string,
 which is truthy: the vacuity mutant survived. 6 mutants, 6 caught after both
 were fixed. 901 tests.
+
+Stage 16 (`5bfced2`) — every figure in this project's prose is checked for
+truth and nothing checked whether the prose could be read. The README held
+a single sentence of 694 words: 57 commas, no full stop, 58 separate claims
+in one breath, and I had been adding clauses to it each stage, including the
+two above. It passed the whole suite, because the claims in it were all
+true. `tests/test_prose_is_readable.py` bounds prose sentences at 80 words,
+a bound measured rather than chosen: across the four documents there were
+366 prose sentences and exactly one over 80 words, the next longest being
+74. The sentence is kept verbatim as a fixture the extractor must flag, and
+the extractor is floored so a broken one fails rather than passes. In the
+catalogue repository the same change made groups data recorded by the run,
+which retired a constant that an assertion compared with a table while
+neither was compared to the script: it claimed eight groups where eleven
+run, and `Contributing` had gone undocumented since it was added. 7
+mutants, 7 caught, three of them vacuity mutants.
+
+Stage 17 (this change) — the project states what it is worth, and the
+statement is held to the code. `SPECIFICATION.md` is the verdict and the
+definition of done: the five conditions that would satisfy the goal, each
+phrased so a script can decide it, and what is measurably missing from
+each. `tests/test_specification_figures.py` checks every figure in it,
+including the arithmetic of its own projection — an earlier draft of that
+projection read "~60 total, so ~60 more", which is one number read two
+ways. Writing those checks caught a real error in the document on their
+first run: "17 of the 29 rule-bearing systems name no tools" was the count
+over all 32, and the figure for the 29 is 14.
+The condition that had no code behind it was C4. For fifteen stages the
+answer to "which system should I adopt?" lived in my reasoning, was
+re-derived by hand each time, and no contributor could reach it; the naive
+form of it, ranking by mean rules per page, had three times put a near-empty
+page first. `catalog.candidates()` and `atlas catalog --next` are that
+ranking as code, with the term that favours already-built tooling kept but
+documented as nearly inert, because tool names across these 40 systems
+barely overlap. The readability bound was also widened from two documents
+to all five, checked against the directory rather than a hand-kept list —
+the Stage 15 defect, one surface held to a rule and the others not. 15
+mutants, 15 caught; the ranking and prose mutants were each re-run against
+their own module alone, to confirm the module written for them does the
+work. 941 tests.
 
 ## 0.6.0 — 2026-12-06
 

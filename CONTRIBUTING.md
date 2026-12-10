@@ -8,13 +8,22 @@ Eight systems run. Thirty-two do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --with-tools    # the 20 with named tools: start here
+atlas catalog --next          # which of the 32 to take on, ranked
+atlas catalog --with-tools    # the 20 with named tools
 atlas systems                 # the 8 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-Pick one, then:
+`atlas catalog --next` ranks the thirty-two by how much governance they
+carry, discounted for tooling that would have to be invented first and for
+maturity the catalogue is unsure of. Take the top one for the largest
+contribution, or something further down for a smaller first one - the list
+is ordered so that choice is yours to make informed. Three of the
+thirty-two state no governance rules at all, and it says which, because
+adopting one of those raises the system count while adjudicating nothing.
+
+Having picked:
 
 ```bash
 atlas catalog <slug>                  # agents, tools, governance rules, sources

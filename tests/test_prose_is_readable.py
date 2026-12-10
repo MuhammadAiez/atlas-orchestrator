@@ -49,7 +49,13 @@ THE_WALL = (
     "return types, all"
 )
 
-DOCUMENTS = ("README.md", "CONTRIBUTING.md")
+DOCUMENTS = ("CHANGELOG.md", "CONTRIBUTING.md", "README.md",
+             "RELEASING.md", "SPECIFICATION.md")
+
+
+def _strip_code(markdown: str) -> str:
+    """The document without its fenced code blocks."""
+    return re.sub(r"```.*?```", "", markdown, flags=re.S)
 
 
 def sentences(markdown: str) -> list[str]:
@@ -58,7 +64,7 @@ def sentences(markdown: str) -> list[str]:
     Fenced code, tables, headings, list items and badge lines are not
     prose and are left out; a code sample is not improved by being short.
     """
-    without_code = re.sub(r"```.*?```", "", markdown, flags=re.S)
+    without_code = _strip_code(markdown)
     found = []
     for paragraph in without_code.split("\n\n"):
         one_line = " ".join(paragraph.split())
@@ -92,17 +98,54 @@ class TestTheProseCanBeRead(unittest.TestCase):
 
         If the fenced-code strip or the sentence split breaks, every
         document reads as having no prose and the bound holds vacuously.
-        These floors come from the measurement in this module's docstring.
+
+        The floors are measured, and they are deliberately loose, because a
+        document's ratio of prose to headings and bullets varies a long way:
+        the sentences found hold 66% of the README's prose words, 83% of
+        CHANGELOG's and 32% of SPECIFICATION's, which is mostly labelled
+        bullets. A floor tight enough to pin one of them fails another for
+        the wrong reason. Each of these is a floor a broken extractor
+        cannot clear, not a description of a healthy one.
         """
+        longest_anywhere = 0
         for name in DOCUMENTS:
             with self.subTest(name):
-                found = sentences((ROOT / name).read_text(encoding="utf-8"))
-                self.assertGreater(len(found), 50,
+                text = (ROOT / name).read_text(encoding="utf-8")
+                found = sentences(text)
+                self.assertGreater(len(found), 10,
                                    f"only {len(found)} sentences found in "
                                    f"{name}; the extractor is broken")
-                self.assertGreater(max(len(s.split()) for s in found), 30,
-                                   "no sentence of any length was found, so "
-                                   "the split is probably mid-sentence")
+                prose = len(_strip_code(text).split())
+                in_sentences = sum(len(s.split()) for s in found)
+                self.assertGreater(
+                    in_sentences, 0.25 * prose,
+                    f"the sentences found in {name} hold "
+                    f"{in_sentences} of its {prose} prose words, so the "
+                    f"split is dropping most of the document")
+                longest_anywhere = max(longest_anywhere,
+                                       max(len(s.split()) for s in found))
+        self.assertGreater(longest_anywhere, 60,
+                           "no long sentence was found in any document, so "
+                           "the split is probably cutting mid-sentence")
+
+
+class TestTheRuleCoversEveryDocument(unittest.TestCase):
+    """A bound that applies to a list someone has to remember to extend.
+
+    Stage 15 of this project was spent on the same shape of defect: a
+    definition three surfaces taught and only one was held to. A readability
+    rule covering two of five documents is that defect waiting to happen, so
+    the list is checked against the directory rather than maintained by
+    hand.
+    """
+
+    def test_every_markdown_file_at_the_root_is_bounded(self):
+        present = sorted(path.name for path in ROOT.glob("*.md"))
+        self.assertEqual(sorted(DOCUMENTS), present,
+                         "a markdown document at the repository root is not "
+                         "in DOCUMENTS, so nothing bounds its sentences. "
+                         "Add it, and if it cannot meet the bound say so "
+                         "here rather than leaving it out silently.")
 
 
 class TestNothingWouldHavePassedThis(unittest.TestCase):
