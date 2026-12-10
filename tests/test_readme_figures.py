@@ -95,6 +95,20 @@ class TestTheHeadlineFigures(unittest.TestCase):
         self.assertEqual(int(claimed[0]), suite.countTestCases(),
                          "the README's test count and the suite disagree")
 
+    def test_how_many_evidence_citations_the_readme_claims(self):
+        """A second copy of a figure is a second place for it to rot.
+
+        SPECIFICATION.md states this count and is checked for it. The
+        README's own copy of it needs its own check, which is the whole
+        lesson of Stage 12: every copy inside the repository agreed with
+        every other copy and nothing was compared to the thing itself.
+        """
+        live = sum(len(rule.evidence)
+                   for system in systems.runnable()
+                   for rule in system.rules if rule.implemented)
+        for cited in self.claim(r"all (\d+) citations behind it"):
+            self.assertEqual(int(cited), live)
+
     def test_the_catalogue_totals_are_not_hardcoded_elsewhere(self):
         """Any other "N of 265" in the README must agree too."""
         for enforced in re.findall(

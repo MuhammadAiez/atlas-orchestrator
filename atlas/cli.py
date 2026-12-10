@@ -119,6 +119,35 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     from . import catalog
     from .errors import UnknownSystem
 
+    if args.next:
+        ranked = catalog.candidates()
+        print("Catalogued systems that do not run yet, in the order worth "
+              "taking them on.\n")
+        print(f"  {'weight':>6}  {'slug':<48} {'rules':>5} {'tools':>5} "
+              f"{'built':>5}  maturity")
+        for candidate in ranked:
+            print(f"  {candidate.weight:>6.2f}  {candidate.slug:<48} "
+                  f"{candidate.rules:>5} {candidate.tools_named:>5} "
+                  f"{candidate.tools_shared:>5.2f}  "
+                  f"{candidate.system.maturity}")
+        rules = sum(c.rules for c in ranked)
+        toolless = sum(1 for c in ranked if not c.tools_named)
+        ruleless = [c.slug for c in ranked if not c.rules]
+        print(f"\n{len(ranked)} systems, {rules} governance rules between "
+              f"them. {toolless} name no tools.")
+        if ruleless:
+            print(f"{len(ruleless)} state no governance rules at all, so "
+                  f"adopting them adjudicates nothing:")
+            for slug in ruleless:
+                print(f"  - {slug}")
+        print("\nWeight is rules carried, discounted for tooling that has "
+              "to be invented\nand for maturity the catalogue is unsure "
+              "of. It orders the list; it does not\nrank the work. A "
+              "smaller first contribution is further down on purpose.")
+        print("\nTo start one:  atlas catalog <slug> --scaffold")
+        print("               atlas catalog <slug> --registration")
+        return 0
+
     if args.slug is None:
         found = catalog.find(args.match, category=args.category,
                              maturity=args.maturity, with_tools=args.with_tools)
@@ -267,6 +296,9 @@ def build_parser() -> argparse.ArgumentParser:
     catalog_cmd.add_argument("--maturity", help="concept, partial or specified")
     catalog_cmd.add_argument("--with-tools", action="store_true",
                              help="only systems whose agents have named tools")
+    catalog_cmd.add_argument("--next", action="store_true",
+                             help="rank the systems that do not run yet, "
+                                  "hardest-carrying first")
     catalog_cmd.add_argument("--scaffold", action="store_true",
                              help="print Python for the system's structure")
     catalog_cmd.add_argument("--registration", action="store_true",

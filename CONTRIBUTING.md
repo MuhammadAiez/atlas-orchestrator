@@ -8,13 +8,22 @@ Eight systems run. Thirty-two do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --with-tools    # the 20 with named tools: start here
+atlas catalog --next          # which of the 32 to take on, ranked
+atlas catalog --with-tools    # the 20 with named tools
 atlas systems                 # the 8 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-Pick one, then:
+`atlas catalog --next` ranks the thirty-two by how much governance they
+carry, discounted for tooling that would have to be invented first and for
+maturity the catalogue is unsure of. Take the top one for the largest
+contribution, or something further down for a smaller first one - the list
+is ordered so that choice is yours to make informed. Three of the
+thirty-two state no governance rules at all, and it says which, because
+adopting one of those raises the system count while adjudicating nothing.
+
+Having picked:
 
 ```bash
 atlas catalog <slug>                  # agents, tools, governance rules, sources
@@ -200,13 +209,22 @@ each was learned by getting it wrong first.
 ### Registering it
 
 Generate the entry with `atlas catalog <slug> --registration`, fill in each
-mechanism, and paste it into `atlas/systems/__init__.py` with the module in
-`atlas/systems/`. Leave the mechanism empty for any rule you do not keep -
-that is what `[  NOT   ]` in `atlas systems <slug>` reports, and it is the
-honest answer. A rule only half kept is not kept: the AURGUS control plane
-reports two of its twelve unmet, one because the rule asks for token
-accounting that does not exist and one because it bundles eight guardrails of
-which four are absent.
+mechanism **and its `evidence`**, and paste it into
+`atlas/systems/__init__.py` with the module in `atlas/systems/`. Leave both
+empty for any rule you do not keep - that is what `[  NOT   ]` in `atlas
+systems <slug>` reports, and it is the honest answer. A rule only half kept
+is not kept: the AURGUS control plane reports two of its twelve unmet, one
+because the rule asks for token accounting that does not exist and one
+because it bundles eight guardrails of which four are absent.
+
+Filling in only the mechanism leaves the rule unmet, by design — see point 3
+above for what `evidence` has to name. The generator says so in the comment
+it prints, and `tests/test_scaffold.py` reads the fields `implemented`
+consults and fails if the generated entry stops mentioning one of them, so
+this instruction cannot drift from the definition again. It did once: the
+stage that made evidence mandatory left this generator offering a single
+slot, and a contributor who filled it in exactly as told got a system whose
+every rule reported unmet.
 
 Add the `## Implementation` section to the catalogue page in agent-atlas and
 regenerate the snapshot with `scripts/build_catalog_data.py --source
