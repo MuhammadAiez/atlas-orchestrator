@@ -32,7 +32,31 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.7.0
+## Unreleased — will be 0.8.0
+
+- systems running: 8 of 40
+- governance rules enforced: 71 of 265
+
+Stage 19 (this change) — 0.7.0 is published, and installing it from PyPI
+reports 8 systems and 71 rules, the figures the README had been promising
+for four stages. `scripts/check_published.py --install` asked the published
+artefact itself before this entry was written.
+Releasing exposed a flaw in `SPECIFICATION.md`'s C3, which I wrote. It said
+the published version must equal the repository's, which this project's own
+release rule forbids: the moment a version is published, the tree has to
+move one ahead of it, so as phrased C3 could never hold. What must match is
+what the two run, not what they are called. C3 now compares the newest
+release's recorded figures with the live ones, and the specification's
+status line for it is checked against that comparison, so adopting a ninth
+system reopens C3 until it ships.
+Mutation found the hole in that check before it shipped: broken to report
+"holds" unconditionally, the comparison let a release one system behind
+pass with the status still reading "holds", because nothing tested the
+comparison itself. It is now a pure function held to fixtures, including a
+release one system short and one rules short. 5 mutants, 5 caught, one of
+them that vacuity mutant. 947 tests.
+
+## 0.7.0 — 2026-12-14
 
 - systems running: 8 of 40
 - governance rules enforced: 71 of 265
@@ -121,7 +145,7 @@ neither was compared to the script: it claimed eight groups where eleven
 run, and `Contributing` had gone undocumented since it was added. 7
 mutants, 7 caught, three of them vacuity mutants.
 
-Stage 17 (this change) — the project states what it is worth, and the
+Stage 17 (`5d2b221`, `403e614`) — the project states what it is worth, and the
 statement is held to the code. `SPECIFICATION.md` is the verdict and the
 definition of done: the five conditions that would satisfy the goal, each
 phrased so a script can decide it, and what is measurably missing from
@@ -145,7 +169,7 @@ mutants, 15 caught; the ranking and prose mutants were each re-run against
 their own module alone, to confirm the module written for them does the
 work. 942 tests.
 
-Stage 18 (this change) — the release was attempted and refused, which is
+Stage 18 (`4b38915`) — the release was attempted and refused, which is
 how this was found. `publish.yml`'s last gate before an upload unpacks the
 sdist and runs its own test suite; run by hand before cutting 0.7.0, it
 came back with 2 failures and 52 errors. `MANIFEST.in` shipped `README.md`
