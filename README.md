@@ -44,11 +44,11 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.6.0**, which runs 6 of the forty
-catalogued systems and enforces 47 of their 265 governance rules. This
-repository is ahead of it: every figure below is read out of this source
-tree, so a clone shows more than an install does until the next release
-goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
+The latest published release is **0.7.0**, which runs 8 of the forty
+catalogued systems and enforces 71 of their 265 governance rules. Every
+figure below is read out of this source tree, so whenever the repository
+runs more than the latest release, a clone shows more than an install does
+until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
 contained, measured by installing it from PyPI rather than written from
 memory, and `scripts/check_published.py` checks that record against PyPI.
 
@@ -246,9 +246,8 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.6.0 prints six of
-these and neither the Omni Agent Harness nor AEGIS; see
-[CHANGELOG.md](CHANGELOG.md).
+The listing below is this source tree's. An installed 0.7.0 prints the same
+eight; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -1061,7 +1060,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**945 tests covering policy ordering**, the approval gate, and the rest of
+**947 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.

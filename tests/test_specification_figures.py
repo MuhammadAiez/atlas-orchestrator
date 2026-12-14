@@ -28,6 +28,18 @@ ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "SPECIFICATION.md"
 
 
+def release_runs_what_the_tree_runs(release_systems: int, release_rules: int,
+                                    live: dict) -> bool:
+    """C3's comparison, kept pure so it can be tested on its own.
+
+    Every C3 check routes through this. If it were broken to say "holds"
+    unconditionally, the status check would pass on a release that runs
+    less than the repository, so it is held to fixtures below.
+    """
+    return (release_systems == live["systems_runnable"]
+            and release_rules == live["rules_enforced"])
+
+
 class SpecificationCase(unittest.TestCase):
     def setUp(self):
         self.text = SPEC.read_text(encoding="utf-8")
@@ -135,18 +147,13 @@ class TestTheFiveConditions(SpecificationCase):
             self.assertEqual(int(done), int(enf) + int(unmet),
                              "the adjudicated total is not its own parts")
 
-    def test_c3_names_this_trees_version(self):
-        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        version = re.search(r'version\s*=\s*"([^"]+)"', text).group(1)
-        for claimed in self.claim(r"repository is at (\d+\.\d+\.\d+)"):
-            self.assertEqual(claimed, version)
+    def newest_release(self) -> tuple[str, int, int]:
+        """The newest release CHANGELOG.md records, with its figures.
 
-    def test_c3_names_the_newest_release_the_changelog_records(self):
-        """The published figures, held to CHANGELOG.md.
-
-        ``scripts/check_published.py`` holds the changelog to PyPI itself,
-        which is the comparison no offline test can make. This end of the
-        chain checks that the specification quotes the changelog correctly.
+        ``scripts/check_published.py --install`` holds these figures to
+        what the published artefact itself reports, which is the comparison
+        no offline test can make. These tests hold the specification to the
+        changelog, which closes the chain.
         """
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         released = re.findall(
@@ -155,38 +162,83 @@ class TestTheFiveConditions(SpecificationCase):
             r"- governance rules enforced: (\d+) of \d+",
             changelog, flags=re.M)
         self.assertTrue(released, "no release entry found in CHANGELOG.md")
-        newest, syst, rules = released[0]
+        version, syst, rules = released[0]
+        return version, int(syst), int(rules)
+
+    def c3_holds(self) -> bool:
+        """C3 as defined: the newest release runs what the repository runs.
+
+        Not "the version numbers match". The release rule in
+        tests/test_release_claims.py forbids that: once a version is
+        published the tree must move one ahead of it. The first wording of
+        C3 asked for equal versions and so could never have held, which
+        nothing noticed until a release was actually cut.
+        """
+        _, syst, rules = self.newest_release()
+        return release_runs_what_the_tree_runs(syst, rules, self.numbers)
+
+    def test_c3_names_this_trees_version(self):
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        version = re.search(r'version\s*=\s*"([^"]+)"', text).group(1)
+        for claimed in self.claim(r"as the repository at (\d+\.\d+\.\d+)"):
+            self.assertEqual(claimed, version)
+
+    def test_c3_names_the_newest_release_the_changelog_records(self):
+        newest, syst, rules = self.newest_release()
         for version, claimed_s, claimed_r in self.claim(
-                r"newest published version is (\d+\.\d+\.\d+),\s*\n?"
-                r"which runs (\d+) systems and enforces (\d+) rules"):
+                r"newest published version is (\d+\.\d+\.\d+),\s+"
+                r"which runs (\d+) systems\s+and\s+enforces (\d+) rules"):
             self.assertEqual(version, newest)
-            self.assertEqual(int(claimed_s), int(syst))
-            self.assertEqual(int(claimed_r), int(rules))
+            self.assertEqual(int(claimed_s), syst)
+            self.assertEqual(int(claimed_r), rules)
+
+    def test_c3s_status_agrees_with_the_comparison(self):
+        """The status line is a verdict, so it is checked as one.
+
+        Adopting a ninth system makes the live figures run ahead of the
+        newest release. From that commit until a release ships, C3 does
+        not hold, and a status line still reading "holds" would be the
+        kind of sentence that reads fine while being wrong.
+        """
+        status = self.claim(
+            r"\*\*C3 [^*]+\*\*[^*]*?\*Now:\s+(\w+)")[0].lower()
+        if self.c3_holds():
+            self.assertEqual(status, "holds",
+                             "the newest release runs what the repository "
+                             "runs, and the specification does not say C3 "
+                             "holds")
+        else:
+            self.assertNotEqual(status, "holds",
+                                "the repository runs more than the newest "
+                                "release, so C3 does not hold until a "
+                                "release ships it")
 
     def test_the_count_of_conditions_with_a_gap(self):
         """Prose that reads fine while being wrong.
 
-        C1 and C2 have a measurable gap, C3 waits on a release, and C4 and
-        C5 are invariants that hold now. When a condition closes, this
-        sentence is what goes stale first.
+        C1 and C2 are computed from the registry and C3 from the newest
+        release against the live figures. C4 and C5 are invariants this
+        suite enforces elsewhere: C4 by tests/test_candidates.py, C5 by
+        every figure test, this module included. When a condition opens or
+        closes, this sentence is what goes stale first.
         """
-        words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
-        gap, invariant = self.claim(
-            r"(\w+) conditions have a measurable gap, one is blocked on a "
-            r"release only the\s+maintainer can cut, and (\w+) are standing "
-            r"invariants")[0]
-        self.assertIn(gap.lower(), words)
-        self.assertIn(invariant.lower(), words)
-        gap, invariant = gap.lower(), invariant.lower()
+        words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                 "no": 0}
+        gap, hold = (w.lower() for w in self.claim(
+            r"(\w+) conditions? (?:has|have) a measurable gap, and (\w+) "
+            r"hold")[0])
+        self.assertIn(gap, words)
+        self.assertIn(hold, words)
         holds = {"C1": (self.numbers["systems_runnable"]
                         == self.numbers["systems_catalogued"]),
                  "C2": (self.numbers["rules_enforced"]
                         + self.numbers["rules_declared_unmet"]
-                        == self.numbers["rules_catalogued"])}
+                        == self.numbers["rules_catalogued"]),
+                 "C3": self.c3_holds()}
         self.assertEqual(words[gap], sum(1 for ok in holds.values() if not ok),
                          "the sentence counts a different number of open "
                          "conditions than the code reports")
-        self.assertEqual(words[gap] + words[invariant] + 1, 5,
+        self.assertEqual(words[gap] + words[hold], 5,
                          "the conditions do not add up to five")
 
 
@@ -266,6 +318,22 @@ class TestWhatRemains(SpecificationCase):
 
 
 class TestNothingHereHoldsVacuously(SpecificationCase):
+    def test_a_release_behind_the_tree_does_not_satisfy_c3(self):
+        """The case C3's status check exists for, held as fixtures.
+
+        One system fewer, or one rule fewer, is a release that does not
+        run what the repository runs. If the comparison ever stops telling
+        those apart, a stale "holds" would pass the status check.
+        """
+        live = {"systems_runnable": 9, "rules_enforced": 80}
+        self.assertTrue(release_runs_what_the_tree_runs(9, 80, live))
+        self.assertFalse(release_runs_what_the_tree_runs(8, 80, live),
+                         "a release running one system fewer was taken "
+                         "as running what the repository runs")
+        self.assertFalse(release_runs_what_the_tree_runs(9, 71, live),
+                         "a release enforcing fewer rules was taken as "
+                         "enforcing what the repository enforces")
+
     def test_claim_fails_on_a_pattern_that_matches_nothing(self):
         """The load-bearing assertion of this whole module.
 
