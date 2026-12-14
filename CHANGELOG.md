@@ -145,6 +145,29 @@ mutants, 15 caught; the ranking and prose mutants were each re-run against
 their own module alone, to confirm the module written for them does the
 work. 942 tests.
 
+Stage 18 (this change) — the release was attempted and refused, which is
+how this was found. `publish.yml`'s last gate before an upload unpacks the
+sdist and runs its own test suite; run by hand before cutting 0.7.0, it
+came back with 2 failures and 52 errors. `MANIFEST.in` shipped `README.md`
+and none of the other documents, so every test that reads one by path broke
+the moment the artefact was unpacked — `test_contributing_figures.py`,
+`test_release_claims.py` and `test_fraction_claims.py` among them, three
+modules that predate the stages which noticed. The gate had been red since
+roughly Stage 10 and nobody knew, because it fires only on a release or a
+manual dispatch and none has been cut since 0.6.0.
+The project's recurring shape in its least obvious form yet: not a check
+that cannot fail, but a check nobody runs. The suite verified every figure
+in these documents and never verified that the documents were in the
+package those figures describe.
+So `tests/test_sdist_is_self_contained.py` asserts the dependency where it
+runs on every commit: it collects the root documents the test modules name
+as string literals in their own source and requires `MANIFEST.in` to ship
+each, rather than keeping a second list by hand. 6 mutants, 6 caught, two
+vacuous, and the mutant that reverts `MANIFEST.in` to exactly what was
+shipping fails it. 945 tests. All four publish gates verified by hand:
+suite, `twine check` on both artefacts, the unpacked sdist running 945
+tests, and the version the tag must match.
+
 ## 0.6.0 — 2026-12-06
 
 - systems running: 6 of 40
