@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 71 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 161 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 80 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 194 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -48,7 +48,9 @@ The latest published release is **0.7.0**, which runs 8 of the forty
 catalogued systems and enforces 71 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
-until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
+until the next release goes out. That is the case now: this tree runs nine
+systems and enforces 80 rules, and 0.8.0 is the release that will carry
+them. [CHANGELOG.md](CHANGELOG.md) records what each release actually
 contained, measured by installing it from PyPI rather than written from
 memory, and `scripts/check_published.py` checks that record against PyPI.
 
@@ -126,19 +128,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-8 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+9 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the ninth system, the tool will tell you which one is
+If you want to add the tenth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 32 that do not run by how much governance they carry,
+It ranks the 31 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -198,7 +200,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Eight of the forty have had that work done. The AURGUS control plane is the
+Nine of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -246,8 +248,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.7.0 prints the same
-eight; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.7.0 prints eight of
+these nine, without `financial-system-stack-agi`;
+[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -259,6 +262,9 @@ eight; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
   fde-reflex-arc-infrastructure
     Edge Spokes sample host state, autofix locally and escalate to a Hub that governs but does not execute.
     governance: 6/8 rules enforced
+  financial-system-stack-agi
+    Neural, symbolic and memory workers answer financial questions; a policy gate issues Allow, Escalate, Quarantine or Deny verdicts with a TTL, over a Safety invariant, six guardrail surfaces and a hash-chained event store.
+    governance: 9/13 rules enforced
   hub-of-agents-data-integrity-layer
     Swarm and Particular Hubs pull, validate, fix and push repository data behind one Charter interface.
     governance: 5/5 rules enforced
@@ -275,14 +281,14 @@ eight; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-8 of 40 catalogued systems run.
-71 of 265 catalogued governance rules are enforced in code
-(6 stated by a running system's design and declared unmet).
+9 of 40 catalogued systems run.
+80 of 265 catalogued governance rules are enforced in code
+(10 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 71, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 80, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -460,7 +466,7 @@ with an error that says what to use instead, the same refusal covers every
 other way two agents could share one name, and the scaffold generator no
 longer emits it.
 
-### Adopting one of the other 35
+### Adopting one of the other 31
 
 [CONTRIBUTING.md](CONTRIBUTING.md) sets out what an implementation has to do.
 The short version: express the architecture rather than the original code,
@@ -757,6 +763,15 @@ answer:
 # {'output': None, 'fallback': True, 'fallback_after': 'TimeoutError: ...'}
 ```
 
+One sharp edge remains. A refusal the *tool* raises in its own terms, such
+as a policy gate's `PermissionDenied`, is an ordinary exception to the
+worker, so it is retried like a timeout. The Financial System Stack found
+this on its first run. Its gate quarantined an answer on attempt one, and
+attempt two failed on the state attempt one had consumed, so the caller saw
+a `KeyError` where the refusal should have been. A worker whose tools return
+verdicts should be registered with `max_retries=0`, which is what that
+system does.
+
 ## Self-healing that can admit defeat
 
 `atlas.healing` is the mechanism behind two of the catalogued designs: an
@@ -959,7 +974,7 @@ atlas catalog --with-tools      # only the 20 with named tools
 atlas catalog <slug>            # agents, governance rules and sources
 atlas catalog <slug> --scaffold # Python for that system's structure
 atlas catalog <slug> --registration # its registry entry, rules verbatim
-atlas catalog --next            # which of the 32 that don't run to take on
+atlas catalog --next            # which of the 31 that don't run to take on
 atlas systems                   # the systems that run, and their governance
 atlas systems <slug>            # which rules hold, and which do not
 atlas systems <slug> --blueprint # what its run promises, without running it
@@ -1060,7 +1075,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**947 tests covering policy ordering**, the approval gate, and the rest of
+**1016 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1089,7 +1104,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All eight systems, end to end.** The Hub-blackout and mind-blackout
+**All nine systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1104,7 +1119,12 @@ hard-coded one. AEGIS's five rules that an empty program would also satisfy
 instead by an attempt that is refused, with the engine's coefficients
 asserted to be real so that privacy is not kept by having nothing to
 disclose, and the one place that states which five those are is checked
-against the tests that cover them.
+against the tests that cover them. The Financial System Stack's policy gate
+reaches all four verdicts, Allow, Escalate, Quarantine and Deny. An
+approval is shown to lapse on a context change and on its TTL. The red-team
+kernel is run against a deliberately weakened stack to show it can find
+something, and its four unmet rules are held to the module docstring that
+says why no code here can keep them.
 
 **Claims checked against something other than this repository.** Every
 other check here compares this tree with itself, so the changelog's record

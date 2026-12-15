@@ -19,13 +19,14 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_eight_systems_run(self):
+    def test_nine_systems_run(self):
         """A hard count and a hard list, so growth is a deliberate edit."""
-        self.assertEqual(len(systems.runnable()), 8)
+        self.assertEqual(len(systems.runnable()), 9)
         self.assertEqual(systems.slugs(), (
              "aegis",
              "aurgus-control-plane",
              "fde-reflex-arc-infrastructure",
+             "financial-system-stack-agi",
              "hub-of-agents-data-integrity-layer",
              "omni-agent-harness",
              "spim-agent-hub",
@@ -226,6 +227,17 @@ class TestCoverageIsNotFlattering(unittest.TestCase):
         self.assertEqual(len(system.rules), 8)
         self.assertEqual(len(system.enforced), 8)
         self.assertEqual(len(system.unmet), 0)
+
+    def test_the_financial_stack_declares_four_unmet_rules(self):
+        """The most unmet rules in the registry, and each needs something
+        no zero-dependency program has: a proof assistant, a WebAssembly
+        runtime, a cipher suite or an auditor."""
+        system = systems.get("financial-system-stack-agi")
+        self.assertEqual((len(system.rules), len(system.enforced),
+                          len(system.unmet)), (13, 9, 4))
+        unmet = " ".join(rule.rule for rule in system.unmet)
+        for marker in ("Lean", "WebAssembly", "mTLS", "PCI DSS"):
+            self.assertIn(marker, unmet)
 
     def test_the_hub_system_meets_all_five(self):
         system = systems.get("hub-of-agents-data-integrity-layer")

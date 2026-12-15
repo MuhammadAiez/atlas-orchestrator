@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Eight systems run. Thirty-two do not.
+Nine systems run. Thirty-one do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 32 to take on, ranked
+atlas catalog --next          # which of the 31 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 8 that run, and how much of their governance holds
+atlas systems                 # the 9 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the thirty-two by how much governance they
+`atlas catalog --next` ranks the thirty-one by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-thirty-two state no governance rules at all, and it says which, because
+thirty-one state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,14 +46,17 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The eight existing implementations run from 500
+The work is everything else. The nine existing implementations run from 500
 to 2,185 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-AEGIS, the scaffold was 114 lines: it placed sixteen governance rules
-verbatim, no tool stubs and one capability mapping. The module came to
-2,185 lines, with 1,292 more in its tests. No tool stubs because that page
-names no tools, and the ratio is the honest measure of what a scaffold
-does: it transcribes the claim and leaves every mechanism to be written.
+the Financial System Stack AGI, the scaffold was 119 lines: it placed
+thirteen governance rules verbatim, two tool stubs and five capability
+mappings. The module came to 1,975 lines, with 679 more in its tests.
+Four of those thirteen rules are declared unmet, and the scaffold could not
+have known that. Deciding that a rule cannot be kept, and saying why, is
+part of the work it leaves to you. The ratio is the honest measure of what
+a scaffold does: it transcribes the claim and leaves every mechanism to be
+written.
 Treat it as a transcription aid and a set of safe defaults, not a labour
 saver.
 
@@ -252,8 +255,8 @@ claim is a word rather than a number - most of the catalogued governance is
 not enforced, which holds until 133 of the 265 rules are - and
 `tests/test_fraction_claims.py` checks the fraction words in the prose
 against the real share, so a fraction written out in words has to be true, or
-hedged in the right direction. 71 of 265 are enforced today, which is just
-over a quarter.
+hedged in the right direction. 80 of 265 are enforced today, which is just
+under a third.
 
 ### Naming agents
 

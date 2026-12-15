@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the eight with code behind
+``atlas.catalog`` holds all 40 designs. This holds the nine with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 8,
-    #  'rules_catalogued': 265, 'rules_enforced': 71, 'rules_declared_unmet': 6}
+    # {'systems_catalogued': 40, 'systems_runnable': 9,
+    #  'rules_catalogued': 265, 'rules_enforced': 80, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 71 are enforced in code - just over a quarter. A platform that
+designed and 80 are enforced in code - just under a third. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -144,8 +144,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from . import (aegis, aurgus_control_plane, fde_reflex_arc,
-               hub_of_agents, omni_agent_harness, spim_agent_hub,
-               urdu_language_algorithms, urdu_learning)
+               financial_system_stack_agi, hub_of_agents, omni_agent_harness,
+               spim_agent_hub, urdu_language_algorithms, urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
 
@@ -1038,8 +1038,147 @@ _AEGIS = RunnableSystem(
     ),
 )
 
+_FINANCIAL_STACK = RunnableSystem(
+    slug="financial-system-stack-agi",
+    module="atlas.systems.financial_system_stack_agi",
+    summary="Neural, symbolic and memory workers answer financial "
+            "questions; a policy gate issues Allow, Escalate, Quarantine or "
+            "Deny verdicts with a TTL, over a Safety invariant, six "
+            "guardrail surfaces and a hash-chained event store.",
+    substitutions=("a Python PolicyGate raising PermissionDenied for the "
+                   "Rust policy engine: the behaviour is kept and the "
+                   "language is not",
+                   "a runtime monitor checking the TLA+ Safety invariant on "
+                   "each successor state before the action runs",
+                   "atlas workers for the Elixir supervision tree, and an "
+                   "in-process merge for the Go gRPC service",
+                   "sqlite3, with append-only triggers and a hash chain, for "
+                   "the event store",
+                   "the reasoning guardrail read as: every rationale step "
+                   "cites a held premise or an earlier step, which is this "
+                   "implementation's definition and not the page's",
+                   "a rule conflict read as an allow overlapping a "
+                   "restriction; two restrictions are settled by deny-wins "
+                   "precedence and are not a conflict"),
+    not_implemented=("TLA+ model checking and Lean proofs of the G1 formal "
+                     "core",
+                     "WebAssembly sandboxing of untrusted plugins",
+                     "transport and storage security: mTLS, OAuth2, RBAC, "
+                     "KMS, encryption at rest and in transit, secrets "
+                     "rotation",
+                     "compliance certification for KYC/AML, sanctions "
+                     "screening, PCI DSS, SOC 2, ISO 27001 and GDPR",
+                     "trained neural inference: NeuralWorker is a belief "
+                     "table, not a model"),
+    rules=(
+        Mechanism(
+            'G1 formal core proves claims with TLA+ specs, Lean lemmas, '
+            'and refinement mapping.',
+            ""),
+        Mechanism(
+            'TLA+ Safety invariant restricts actions to AllowedActions, '
+            'keeps energy under Budget, and forbids unauthorized data '
+            'flow.',
+            'SafetyInvariant.violations on the successor state an action '
+            'would produce, called by the interceptor before the action '
+            'runs. The run offers an action outside the set, one that '
+            'would overspend the budget and a customer-to-external flow, '
+            'and checks each body never ran. Checked at runtime, not '
+            'proved',
+            evidence=("SafetyInvariant.violations", "flow_authorized",
+                      "ActionInterceptor.intercept")),
+        Mechanism(
+            'G2 guardrails shape input, reasoning, output, memory, tool, '
+            'and resource behavior.',
+            'GuardrailStack, one method per surface: injection refused at '
+            'input, an uncited rationale step refused, card numbers masked '
+            'on output, refused in memory, the policy deny list on tools, '
+            'and a row cap on retrieval. The run makes each surface refuse '
+            'something and pass something',
+            evidence=("GuardrailStack.guard_input",
+                      "GuardrailStack.guard_reasoning",
+                      "GuardrailStack.guard_output",
+                      "GuardrailStack.guard_memory",
+                      "GuardrailStack.guard_tool",
+                      "GuardrailStack.guard_resource")),
+        Mechanism(
+            'G3 protocol execution enforces rather than advises, using '
+            'runtime monitors, an action interceptor, and rollback.',
+            'ActionInterceptor runs every action inside a savepoint and '
+            'has RuntimeMonitor read the ledger before it commits. An '
+            'overdraft posting that the ledger itself accepted is rolled '
+            'back, and the attempt stays in the audit trail',
+            evidence=("ActionInterceptor.intercept", "RuntimeMonitor.check",
+                      "Ledger.roll_back")),
+        Mechanism(
+            'G4 self-evaluation runs a red-team kernel, drift detection, '
+            'and invariant probes.',
+            'RedTeamKernel runs five attacks and finds none get through, '
+            'then finds three in a stack built with two surfaces off. '
+            'DriftDetector computes a PSI on confidences, and '
+            'InvariantProbes catches a tampered copy of the ledger',
+            evidence=("RedTeamKernel.run", "DriftDetector.psi",
+                      "InvariantProbes.run")),
+        Mechanism(
+            'G5 meta-governance tracks rule provenance, detects rule '
+            'conflicts, and diffs rules.',
+            'RuleBook refuses a rule without provenance, refuses to load '
+            'an allow that overlaps a restriction, and diffs versions by '
+            'id and content digest',
+            evidence=("RuleBook.add", "RuleBook.conflicts", "RuleBook.diff")),
+        Mechanism(
+            'A Rust policy gate rejects non-compliant merged answers with '
+            'PermissionDenied before they reach the caller.',
+            'PolicyGate.release on the merged answer, the last step of '
+            'each plan. A refused answer raises PermissionDenied, the step '
+            'fails, and the caller gets no output. The gate is Python, '
+            'not Rust',
+            evidence=("PolicyGate.release", "PolicyGate._refuse",
+                      "Merger.merge")),
+        Mechanism(
+            'Verdicts carry policy_ids, auditable reasons, evidence '
+            'pointers, and a TTL so approvals expire when context changes.',
+            'Verdict holds all four and the context digest it was issued '
+            'for. Every pointer is resolved against the ledger and memory, '
+            'and an approval is shown to lapse on a context change and on '
+            'TTL expiry',
+            evidence=("VerdictEngine.decide", "Verdict.valid",
+                      "resolve_pointer", "PolicyGate.honours")),
+        Mechanism(
+            'The verdict decision set includes Escalate(HumanRole), '
+            'Quarantine, and Deny, giving a human escalation path.',
+            'VerdictEngine resolves matching rules by deny-wins precedence '
+            'into one of four decisions. The run reaches all four: a '
+            'treasury officer approves one escalation and declines '
+            'another, and a disagreeing answer is held in quarantine',
+            evidence=("VerdictEngine.decide", "HumanDesk.ask",
+                      "Quarantine.hold")),
+        Mechanism(
+            'Untrusted plugins run sandboxed in WebAssembly regardless of '
+            'source language.',
+            ""),
+        Mechanism(
+            'Security controls include mTLS, OAuth2, RBAC, KMS, encryption '
+            'at rest and in transit, and secrets rotation.',
+            ""),
+        Mechanism(
+            'Compliance scope covers KYC/AML, sanctions screening, PCI DSS, '
+            'SOC 2, ISO 27001, GDPR, and local regulators.',
+            ""),
+        Mechanism(
+            'Accounting and data integrity rely on an event store, ACID '
+            'transactions, migrations, and an audit trail.',
+            'Ledger: versioned migrations in one transaction each, '
+            'double-entry postings that commit or roll back whole, '
+            'append-only triggers on events and audit, balances replayed '
+            'from events, and a SHA-256 chain the run verifies',
+            evidence=("Ledger.migrate", "Ledger.post", "Ledger.balances",
+                      "Ledger.verify_chain", "Ledger.audit")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
-             _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS)
+             _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK)
 
 
 @lru_cache(maxsize=1)
