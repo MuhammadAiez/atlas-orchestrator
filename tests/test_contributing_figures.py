@@ -115,8 +115,8 @@ class TestTheFiguresItQuotes(unittest.TestCase):
         """
         import pathlib
         root = pathlib.Path(__file__).resolve().parent.parent
-        counts = {"twenty": 20, "sixteen": 16, "twelve": 12, "eight": 8,
-                  "five": 5, "four": 4}
+        counts = {"twenty": 20, "sixteen": 16, "thirteen": 13,
+                  "twelve": 12, "eight": 8, "five": 5, "four": 4}
         # The article moved - "the most recent, the Omni Agent Harness"
         # became "the most recent, AEGIS" - so the pattern takes it or
         # leaves it. Everything else is unchanged, including the counts
@@ -125,7 +125,7 @@ class TestTheFiguresItQuotes(unittest.TestCase):
         for name, scaffold_lines, rules, lines, test_lines in self.claim(
                 r"the most recent, (?:the )?([^,]+), the scaffold was (\d+) "
                 r"lines: it placed (\w+) governance rules verbatim, \w+ "
-                r"tool stubs and \w+ capability mapping\. The module came "
+                r"tool stubs and \w+ capability mappings?\. The module came "
                 r"to ([\d,]+) lines, with ([\d,]+) more in its tests"):
             slug = next((s.slug for s in systems.runnable()
                          if systems.get(s.slug).catalogued.name == name), None)

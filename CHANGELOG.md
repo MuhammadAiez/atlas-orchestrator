@@ -34,10 +34,38 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.8.0
 
-- systems running: 8 of 40
-- governance rules enforced: 71 of 265
+- systems running: 9 of 40
+- governance rules enforced: 80 of 265
 
-Stage 19 (this change) — 0.7.0 is published, and installing it from PyPI
+Stage 20 (this change) — the Financial System Stack AGI runs, the ninth
+system: 9 of its 13 rules enforced and 4 declared unmet. The four are G1's
+proofs in TLA+ and Lean, WebAssembly sandboxing, the security bundle (mTLS,
+OAuth2, RBAC, KMS, encryption, rotation) and the compliance scope (KYC/AML
+to GDPR). Each needs a proof assistant, a WebAssembly runtime, a cipher
+suite or an auditor, and none is counted. Building RBAC and rotation and
+ticking off the security rule would have turned a conjunction into a sample.
+The nine enforced rules rest on 33 new evidence citations, so 194 in all.
+Two of them needed a definition the page does not give, and the module
+states its own: the "reasoning" guardrail requires every rationale step to
+cite a held premise, and a rule conflict is an allow overlapping a
+restriction, never two restrictions.
+Two findings. The selection metric ranked this system first on its 13 rules,
+and four of them could not be kept by any code, so ranking by rule count
+overstates what a system offers when its rules are organisational. And the
+first run exposed a library sharp edge: a worker retries any tool
+exception, so the gate's `PermissionDenied` ran twice. Attempt one
+quarantined the answer, and attempt two failed on the state attempt one had
+consumed, so the caller saw a `KeyError` instead of the refusal. The policy
+worker now runs with `max_retries=0`, a regression test holds it there, and
+the README's retries section names the hazard. C3 reopens as designed: 0.7.0
+runs eight systems, and this tree runs nine until 0.8.0 ships it. 24 mutants,
+24 caught, five of them vacuity mutants that disable an instrument while
+leaving every claim in place: a chain check that never breaks, a pointer
+resolver that resolves anything, a conflict detector that finds nothing, a
+red-team kernel that reports every probe refused, and a "weakened" stack that
+is not weakened. 1016 tests.
+
+Stage 19 (`997958b`) — 0.7.0 is published, and installing it from PyPI
 reports 8 systems and 71 rules, the figures the README had been promising
 for four stages. `scripts/check_published.py --install` asked the published
 artefact itself before this entry was written.
@@ -54,7 +82,7 @@ Mutation found the hole in that check before it shipped: broken to report
 pass with the status still reading "holds", because nothing tested the
 comparison itself. It is now a pure function held to fixtures, including a
 release one system short and one rules short. 5 mutants, 5 caught, one of
-them that vacuity mutant. 947 tests.
+them that vacuity mutant. 947 tests at the time.
 
 ## 0.7.0 — 2026-12-14
 
