@@ -237,7 +237,9 @@ class TestTheConnectionBehindTheGuard(Shared):
 
     def test_without_the_authorizer_the_file_is_still_read_only(self):
         conn = rag.QueryDatabase(self.desk.database).connect()
-        conn.set_authorizer(None)
+        # An authorizer that allows everything, rather than None: Python
+        # 3.10 ignores None and leaves the tool's authorizer in place.
+        conn.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
         try:
             with self.assertRaises(sqlite3.OperationalError):
                 conn.execute("DELETE FROM records")

@@ -51,7 +51,7 @@ to 2,185 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
 the Dockerized RAG Records Agent, the scaffold was 100 lines: it placed
 five governance rules verbatim, two tool stubs and two capability mappings.
-The module came to 1,792 lines, with 562 more in its tests. All five rules
+The module came to 1,792 lines, with 564 more in its tests. All five rules
 are enforced, and the scaffold could not have known what three of them
 mean. The page never says what counts as a SELECT statement, what execution
 "in the Python layer" rules out, or what a result sanity check checks, so

@@ -65,7 +65,10 @@ every table stopped at the largest count seen so far. This adoption failed
 in five places for want of the word "eleven", not for a wrong figure, and
 Stage 21 had patched one table by hand with "Twenty-one". One helper,
 `tests.helpers.number_word`, now covers every count the project can reach,
-and the verifier has its own equivalent. 1155 tests.
+and the verifier has its own equivalent. 1155 tests. Python 3.10 CI then
+showed that `set_authorizer(None)` does not remove an authorizer before
+3.11, so the test that the file itself is read-only installs one that
+allows everything instead.
 
 After 0.9.0 (`49bf2f9`) — 0.9.0 is published, uploaded on 2026-12-16, and
 installing it from PyPI reports 10 systems and 88 rules, the figures Stage 21
