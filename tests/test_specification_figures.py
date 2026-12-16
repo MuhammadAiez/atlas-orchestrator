@@ -23,6 +23,7 @@ import unittest
 from pathlib import Path
 
 from atlas import catalog, systems
+from tests.helpers import NUMBER_WORDS, word_number
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "SPECIFICATION.md"
@@ -116,19 +117,15 @@ class TestTheVerdictsFigures(SpecificationCase):
 
     def test_the_stage_count_matches_the_changelog(self):
         """"Sixteen development stages" is a claim about the changelog."""
-        words = {"Fourteen": 14, "Fifteen": 15, "Sixteen": 16,
-                 "Seventeen": 17, "Eighteen": 18, "Nineteen": 19,
-                 "Twenty": 20, "Twenty-one": 21}
         # A hyphen, not anything wider: "Twenty-one" is one number word,
         # and \w+ alone read it as "one".
         claimed = self.claim(r"(\w+(?:-\w+)?) development\s+stages")[0]
-        self.assertIn(claimed, words,
-                      f"{claimed!r} is not a number word this test knows; "
-                      f"add it rather than loosening the pattern")
+        self.assertIn(claimed.lower(), NUMBER_WORDS,
+                      f"{claimed!r} is not a number word")
         entries = re.findall(r"^## ", (ROOT / "CHANGELOG.md").read_text(
             encoding="utf-8"), flags=re.M)
         self.assertGreaterEqual(
-            words[claimed], len(entries),
+            word_number(claimed), len(entries),
             "the specification claims fewer stages than the changelog "
             "records entries")
 
@@ -224,8 +221,7 @@ class TestTheFiveConditions(SpecificationCase):
         every figure test, this module included. When a condition opens or
         closes, this sentence is what goes stale first.
         """
-        words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-                 "no": 0}
+        words = {**NUMBER_WORDS, "no": 0}
         gap, hold = (w.lower() for w in self.claim(
             r"(\w+) conditions? (?:has|have) a measurable gap, and (\w+) "
             r"hold")[0])
@@ -257,11 +253,10 @@ class TestWhatRemains(SpecificationCase):
 
     def test_the_systems_that_state_no_rules_are_named(self):
         ruleless = sorted(c.slug for c in self.candidates if not c.rules)
-        words = {"Two": 2, "Three": 3, "Four": 4, "Five": 5, "Six": 6}
         claimed = self.claim(
-            r"(\w+) of the \d+ state no governance rules at all:")[0]
-        self.assertIn(claimed, words)
-        self.assertEqual(words[claimed], len(ruleless))
+            r"([\w-]+) of the \d+ state no governance rules at all:")[0]
+        self.assertIn(claimed.lower(), NUMBER_WORDS)
+        self.assertEqual(word_number(claimed), len(ruleless))
         for slug in ruleless:
             self.assertIn(f"`{slug}`", self.text,
                           f"{slug} states no governance rules and the "

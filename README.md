@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 88 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 223 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 93 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 240 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -131,14 +131,14 @@ the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the eleventh system, the tool will tell you which one is
+If you want to add the twelfth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 30 that do not run by how much governance they carry,
+It ranks the 29 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -198,7 +198,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Ten of the forty have had that work done. The AURGUS control plane is the
+Eleven of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -246,8 +246,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.9.0 prints the same
-ten; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.9.0 prints ten of
+these eleven, without `dockerized-rag-records-agent`;
+[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -256,6 +257,9 @@ ten; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
   aurgus-control-plane
     A curator agent's skill proposals are swept for credentials, scored on a held-out set, gated by policy and a human, then promoted with evidence and rolled back on canary regression.
     governance: 10/12 rules enforced
+  dockerized-rag-records-agent
+    Messy public PDFs are parsed into a SQLite records database, and a function-calling agent answers questions over it through one guarded sql_query tool behind an HTTP /query endpoint.
+    governance: 5/5 rules enforced
   fde-reflex-arc-infrastructure
     Edge Spokes sample host state, autofix locally and escalate to a Hub that governs but does not execute.
     governance: 6/8 rules enforced
@@ -281,14 +285,14 @@ ten; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-10 of 40 catalogued systems run.
-88 of 265 catalogued governance rules are enforced in code
+11 of 40 catalogued systems run.
+93 of 265 catalogued governance rules are enforced in code
 (10 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 88, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 93, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -466,7 +470,7 @@ with an error that says what to use instead, the same refusal covers every
 other way two agents could share one name, and the scaffold generator no
 longer emits it.
 
-### Adopting one of the other 30
+### Adopting one of the other 29
 
 [CONTRIBUTING.md](CONTRIBUTING.md) sets out what an implementation has to do.
 The short version: express the architecture rather than the original code,
@@ -974,7 +978,7 @@ atlas catalog --with-tools      # only the 20 with named tools
 atlas catalog <slug>            # agents, governance rules and sources
 atlas catalog <slug> --scaffold # Python for that system's structure
 atlas catalog <slug> --registration # its registry entry, rules verbatim
-atlas catalog --next            # which of the 30 that don't run to take on
+atlas catalog --next            # which of the 29 that don't run to take on
 atlas systems                   # the systems that run, and their governance
 atlas systems <slug>            # which rules hold, and which do not
 atlas systems <slug> --blueprint # what its run promises, without running it
@@ -1075,7 +1079,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1104 tests covering policy ordering**, the approval gate, and the rest of
+**1155 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1104,7 +1108,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All ten systems, end to end.** The Hub-blackout and mind-blackout
+**All eleven systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1127,7 +1131,10 @@ something, and its four unmet rules are held to the module docstring that
 says why no code here can keep them. The Source Allocation Pipeline's
 controller and sources are real HTTP servers. Twelve agents ask for one
 source at once and exactly three are granted, and every defect in the
-agent code is offered to the CI stage and refused before build.
+agent code is offered to the CI stage and refused before build. The RAG
+Records Agent reads three messy PDFs back into 1,260 records that match
+what was printed, one for one. Its stand-in model is wrong on purpose, and
+each of the five rules is shown catching the mistake it exists for.
 
 **Claims checked against something other than this repository.** Every
 other check here compares this tree with itself, so the changelog's record

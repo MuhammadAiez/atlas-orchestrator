@@ -25,13 +25,10 @@ import unittest
 from pathlib import Path
 
 from atlas import catalog, systems
+from tests.helpers import number_word, word_number
 
 DOC = Path(__file__).resolve().parent.parent / "CONTRIBUTING.md"
 
-WORDS = {4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine",
-         10: "Ten", 30: "Thirty", 31: "Thirty-one", 32: "Thirty-two",
-         33: "Thirty-three", 34: "Thirty-four", 35: "Thirty-five",
-         36: "Thirty-six"}
 
 
 class TestTheFiguresItQuotes(unittest.TestCase):
@@ -56,11 +53,11 @@ class TestTheFiguresItQuotes(unittest.TestCase):
     def test_how_many_systems_run_in_words(self):
         for running, not_running in self.claim(
                 r"(\w+) systems run\. (\S+) do not\."):
-            self.assertEqual(running, WORDS[self.numbers["systems_runnable"]])
-            self.assertEqual(
-                not_running,
-                WORDS[self.numbers["systems_catalogued"]
-                      - self.numbers["systems_runnable"]])
+            self.assertEqual(running, number_word(
+                self.numbers["systems_runnable"], capital=True))
+            self.assertEqual(not_running, number_word(
+                self.numbers["systems_catalogued"]
+                - self.numbers["systems_runnable"], capital=True))
 
     def test_the_annotated_command_agrees_with_that(self):
         """The two disagreed, nine lines apart, for two adoptions."""
@@ -115,8 +112,6 @@ class TestTheFiguresItQuotes(unittest.TestCase):
         """
         import pathlib
         root = pathlib.Path(__file__).resolve().parent.parent
-        counts = {"twenty": 20, "sixteen": 16, "thirteen": 13,
-                  "twelve": 12, "eight": 8, "five": 5, "four": 4}
         # The article moved - "the most recent, the Omni Agent Harness"
         # became "the most recent, AEGIS" - so the pattern takes it or
         # leaves it. Everything else is unchanged, including the counts
@@ -133,7 +128,7 @@ class TestTheFiguresItQuotes(unittest.TestCase):
                 slug, f"CONTRIBUTING.md works through {name!r}, which is "
                       f"not a system that runs")
             system = systems.get(slug)
-            self.assertEqual(len(system.rules), counts[rules])
+            self.assertEqual(len(system.rules), word_number(rules))
             # The scaffold's size is a figure the generator can be asked
             # for, so it is asked rather than trusted.
             generated = system.catalogued.scaffold()

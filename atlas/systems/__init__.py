@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the ten with code behind
+``atlas.catalog`` holds all 40 designs. This holds the eleven with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 10,
-    #  'rules_catalogued': 265, 'rules_enforced': 88, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 11,
+    #  'rules_catalogued': 265, 'rules_enforced': 93, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 88 are enforced in code - just under a third. A platform that
+designed and 93 are enforced in code - just over a third. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -1304,9 +1304,107 @@ _SOURCE_ALLOCATION = RunnableSystem(
     ),
 )
 
+_RAG_RECORDS = RunnableSystem(
+    slug="dockerized-rag-records-agent",
+    module="atlas.systems.dockerized_rag_records_agent",
+    summary="Messy public PDFs are parsed into a SQLite records database, "
+            "and a function-calling agent answers questions over it through "
+            "one guarded sql_query tool behind an HTTP /query endpoint.",
+    substitutions=("write_pdf and read_pdf, a standard-library PDF writer "
+                   "and reader, for the public PDFs and Camelot, with "
+                   "extract_tables reading table cells by text position as "
+                   "Camelot's stream mode does",
+                   "clean for pandas: repeated headers, footers and "
+                   "footnotes dropped, wrapped rows rejoined, amounts and "
+                   "dates in several printed forms parsed",
+                   "ChatClient and RAGChatbotAgent, speaking the OpenAI tools "
+                   "protocol, for llama_index's FunctionAgent and "
+                   "FunctionTool",
+                   "ScriptedModel, an OpenAI-compatible server on localhost "
+                   "whose answers are written in advance and several of "
+                   "them wrong on purpose, for the LLM API",
+                   "RecordsAPI, a ThreadingHTTPServer keeping the /query "
+                   "endpoint, for Flask",
+                   "a SELECT statement read as one starting with SELECT or "
+                   "WITH; replace( as a function is allowed, the REPLACE "
+                   "statement is not",
+                   "result sanity checks read as: an empty result, a "
+                   "column = 'value' comparison whose value no record holds, "
+                   "named with the closest stored values, and a column empty "
+                   "in every returned row"),
+    not_implemented=("Docker and docker-compose: the module runs in the "
+                     "interpreter that imports it",
+                     "a hosted model in the run: the scripted model keeps it "
+                     "repeatable offline, and --ask sends one question to "
+                     "any OpenAI-compatible endpoint through the same guards",
+                     "the article's claim that retrieval drops from 10 to 15 "
+                     "minutes to under a minute, which nothing here measures"),
+    rules=(
+        Mechanism(
+            'Read-only SQL enforcement: only SELECT statements are '
+            'allowed, and '
+            'INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE/REPLACE/ATTACH/DETACH'
+            ' keywords are rejected at the code layer rather than left '
+            "to the LLM's judgment.",
+            'ReadOnlyGuard.check tokenises the query, skipping string '
+            'literals, quoted names and comments, rejects any of the ten '
+            'keywords by name, anything not starting with SELECT or WITH, '
+            'and a second statement. Behind it, the connection is opened '
+            'read-only and an authorizer refuses every action but reading. '
+            'The run sends all ten keywords, three hidden variants and a '
+            'model-proposed DELETE, and shows the records unchanged',
+            evidence=("ReadOnlyGuard.check", "QueryDatabase.run",
+                      "QueryDatabase.connect", "QueryDatabase._authorize")),
+        Mechanism(
+            'Row cap of 500 (max_rows) on returned rows to prevent '
+            'memory blowup from generated queries.',
+            'QueryDatabase.compose wraps every proposal in a LIMIT of '
+            'max_rows + 1, and run fetches at most that many rows, keeps '
+            '500 and marks the result truncated. A query over all 1,260 '
+            'records, with the model asking for LIMIT 5000, returns 500, '
+            'and no query pulls more than 501 rows out of SQLite',
+            evidence=("QueryDatabase.compose", "QueryDatabase.run")),
+        Mechanism(
+            'SQL execution happens in the Python layer, so the LLM '
+            'never generates directly executable SQL.',
+            'The model holds no connection and is never told where the '
+            'database is. RAGChatbotAgent.dispatch runs only a sql_query '
+            'tool call with exactly one argument, and SQLite runs only the '
+            'statement compose builds around it. A trace of every statement '
+            'SQLite ran shows each one composed, and SQL the model writes '
+            'as prose is answered with a refusal, not executed',
+            evidence=("RAGChatbotAgent.dispatch", "RAGChatbotAgent._final",
+                      "QueryDatabase.compose", "QueryDatabase.connect")),
+        Mechanism(
+            'SQL syntax validation and result sanity checks are added '
+            'inside the query_database tool to catch hallucinated SQL.',
+            'QueryDatabase.validate has SQLite compile the statement with '
+            'EXPLAIN before it runs, so an invented column, a syntax error '
+            'or a read of the schema table never runs. sanity flags an '
+            'empty result, a compared value no record holds with the '
+            'closest stored one, and a column empty in every row. The agent '
+            'returns each reason to the model, which corrects itself',
+            evidence=("QueryDatabase.validate", "QueryDatabase.sanity",
+                      "RAGChatbotAgent.answer")),
+        Mechanism(
+            'Deterministic code-layer routing of tool invocation, '
+            'judging intent at the code layer and forcing the matching '
+            'tool instead of relying on the LLM to decide.',
+            'IntentRouter.route classifies each request by rule before any '
+            'model is asked. A records question is sent with tool_choice '
+            'forcing sql_query, a request to change records or an '
+            'out-of-scope one is refused without the model, and a reply '
+            'that skips the forced tool is not passed on. The run shows the '
+            'model, left to choose, inventing a figure the routed path '
+            'answers correctly',
+            evidence=("IntentRouter.route", "RAGChatbotAgent.answer",
+                      "forced", "RAGChatbotAgent._final")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
-             _SOURCE_ALLOCATION)
+             _SOURCE_ALLOCATION, _RAG_RECORDS)
 
 
 @lru_cache(maxsize=1)

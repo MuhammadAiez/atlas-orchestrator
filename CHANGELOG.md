@@ -34,10 +34,40 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.10.0
 
-- systems running: 10 of 40
-- governance rules enforced: 88 of 265
+- systems running: 11 of 40
+- governance rules enforced: 93 of 265
 
-After 0.9.0 (this change) — 0.9.0 is published, uploaded on 2026-12-16, and
+Stage 22 (this change) — the Dockerized RAG Records Agent runs, the
+eleventh system, with all five of its rules enforced. The run prints three
+years of procurement records as PDF tables, with the mess public PDFs
+carry, and reads them back with a standard-library PDF reader standing in
+for Camelot. Repeated headers, footers and footnotes are dropped, wrapped
+descriptions rejoined, and amounts and dates in several printed forms
+parsed. All 1,260 records loaded into SQLite match what was printed.
+An agent answers questions over them through one `sql_query` tool. The
+model is a scripted OpenAI-compatible server, wrong on purpose.
+Read-only SQL is a tokeniser that ignores literals and comments. It rejects
+the ten listed keywords by name, anything not starting with SELECT or WITH,
+and a second statement. Behind it, the connection is read-only and an
+authorizer refuses everything but reading. Every query runs inside a
+statement Python composes with a LIMIT of 501, so no query pulls more than
+501 rows, and 500 are returned. SQLite compiles each query with EXPLAIN
+before it runs, so an invented column, a syntax error or a read of the
+schema table never runs. A sanity check names a compared value no record
+holds, with the closest stored one, and the model corrects itself. Intent
+is routed by code before any model is asked. A records question goes out
+with the tool forced, and a request to change records is refused without
+the model. Left to choose, the model answers with a figure it made up, and
+the routed path answers from the records.
+One finding outside the system. Six tests here, and the catalogue's
+verifier, each spelled counts from their own table of number words, and
+every table stopped at the largest count seen so far. This adoption failed
+in five places for want of the word "eleven", not for a wrong figure, and
+Stage 21 had patched one table by hand with "Twenty-one". One helper,
+`tests.helpers.number_word`, now covers every count the project can reach,
+and the verifier has its own equivalent. 1155 tests.
+
+After 0.9.0 (`49bf2f9`) — 0.9.0 is published, uploaded on 2026-12-16, and
 installing it from PyPI reports 10 systems and 88 rules, the figures Stage 21
 merged. `scripts/check_published.py --install --all` asked every published
 artefact itself before this entry was written. The tree moves to 0.10.0, and
