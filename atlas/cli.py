@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
 import sys
@@ -351,8 +352,13 @@ def main(argv: list[str] | None = None) -> int:
         return int(args.func(args))
     except KeyboardInterrupt:
         return 130
-    except BrokenPipeError:
+    except OSError as exc:
         # The reader left early, as `atlas catalog --next | head` does.
+        # POSIX reports that as BrokenPipeError; Windows reports EINVAL,
+        # which other faults raise too, so it counts only if stdout itself
+        # can no longer be written.
+        if not (isinstance(exc, BrokenPipeError) or _stdout_is_gone(exc)):
+            raise
         # Point stdout at devnull, or the interpreter's last flush raises
         # the same error again as a traceback. 141 is 128 + SIGPIPE.
         try:
@@ -360,6 +366,18 @@ def main(argv: list[str] | None = None) -> int:
         except (AttributeError, OSError, ValueError):
             pass
         return 141
+
+
+def _stdout_is_gone(exc):
+    """True when an EINVAL came from a stdout whose reader has closed."""
+    if exc.errno != errno.EINVAL:
+        return False
+    try:
+        sys.stdout.write("\n")
+        sys.stdout.flush()
+    except OSError:
+        return True
+    return False
 
 
 if __name__ == "__main__":

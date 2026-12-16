@@ -67,12 +67,14 @@ specified eight-rule page. The test now asserts what the formula guarantees:
 more rules never rank lower with all else equal, and a page stating none
 ranks last. And `atlas catalog --next | head` printed a BrokenPipeError
 traceback, so the command CONTRIBUTING.md hands a newcomer crashed when
-piped. It now ends quietly with status 141.
+piped. It now ends quietly with status 141. Windows CI then showed that
+Windows reports the closed pipe as `OSError` EINVAL, not as BrokenPipeError;
+that also ends quietly, but only when stdout itself is the stream that broke.
 36 mutants, 36 caught, eight of them vacuity mutants that remove a mechanism
 outright. Three survived the first run and each exposed a test gap: every
 owner name differed in its first letter, nothing showed that marking a
 source unavailable takes it out of rotation, and nothing showed that a new
-rollout terminates the old pods. 1102 tests.
+rollout terminates the old pods. 1104 tests.
 
 After 0.8.0 (`3c0cdf3`) — 0.8.0 is published, uploaded on 2026-12-15, and
 installing it from PyPI reports 9 systems and 80 rules, the figures Stage 20

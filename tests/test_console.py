@@ -11,6 +11,8 @@ to find; it should not cost a second.
 """
 from __future__ import annotations
 
+import contextlib
+import errno
 import io
 import sys
 import unittest
@@ -215,3 +217,38 @@ class TestAReaderThatLeavesEarly(unittest.TestCase):
             except OSError:
                 pass
         self.assertEqual(code, 141)
+
+
+class TestAWindowsReaderThatLeavesEarly(unittest.TestCase):
+    """Windows reports a closed pipe as EINVAL, not as BrokenPipeError.
+
+    CI on windows-latest showed it: the test above failed there with
+    ``OSError: [Errno 22] Invalid argument``. EINVAL has other causes, so
+    it ends the command quietly only when stdout itself is the broken one.
+    """
+
+    class _Gone(io.StringIO):
+        def write(self, text):
+            raise OSError(errno.EINVAL, "Invalid argument")
+
+    def test_einval_from_a_dead_stdout_ends_quietly(self):
+        from atlas import cli
+
+        saved = sys.stdout
+        sys.stdout = self._Gone()
+        try:
+            code = cli.main(["catalog", "--next"])
+        finally:
+            sys.stdout = saved
+        self.assertEqual(code, 141)
+
+    def test_einval_from_anywhere_else_still_raises(self):
+        from unittest import mock
+        from atlas import cli
+
+        fault = OSError(errno.EINVAL, "Invalid argument")
+        with mock.patch.object(cli, "cmd_catalog", side_effect=fault):
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(OSError) as caught:
+                    cli.main(["catalog", "--next"])
+        self.assertIs(caught.exception, fault)
