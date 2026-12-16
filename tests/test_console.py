@@ -185,3 +185,33 @@ class TestTheCliEntryPointIsGuardedToo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAReaderThatLeavesEarly(unittest.TestCase):
+    """`atlas catalog --next | head` is how the ranking gets read.
+
+    Stage 21 piped it into ``head`` and got a BrokenPipeError traceback,
+    because ``head`` closes the pipe before the listing is flushed. The
+    reader's end here is a real OS pipe, closed before anything is written,
+    so the write fails the way it does under ``head`` on every platform.
+    """
+
+    def test_a_closed_pipe_ends_the_command_quietly(self):
+        import os
+        from atlas import cli
+
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        stream = io.TextIOWrapper(io.FileIO(write_end, "w", closefd=True),
+                                  encoding="utf-8", write_through=True)
+        saved = sys.stdout
+        sys.stdout = stream
+        try:
+            code = cli.main(["catalog", "--next"])
+        finally:
+            sys.stdout = saved
+            try:
+                stream.close()
+            except OSError:
+                pass
+        self.assertEqual(code, 141)

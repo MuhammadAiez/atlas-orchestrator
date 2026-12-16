@@ -118,8 +118,10 @@ class TestTheVerdictsFigures(SpecificationCase):
         """"Sixteen development stages" is a claim about the changelog."""
         words = {"Fourteen": 14, "Fifteen": 15, "Sixteen": 16,
                  "Seventeen": 17, "Eighteen": 18, "Nineteen": 19,
-                 "Twenty": 20}
-        claimed = self.claim(r"(\w+) development\s+stages")[0]
+                 "Twenty": 20, "Twenty-one": 21}
+        # A hyphen, not anything wider: "Twenty-one" is one number word,
+        # and \w+ alone read it as "one".
+        claimed = self.claim(r"(\w+(?:-\w+)?) development\s+stages")[0]
         self.assertIn(claimed, words,
                       f"{claimed!r} is not a number word this test knows; "
                       f"add it rather than loosening the pattern")

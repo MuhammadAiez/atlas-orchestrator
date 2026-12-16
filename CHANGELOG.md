@@ -34,10 +34,47 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.9.0
 
-- systems running: 9 of 40
-- governance rules enforced: 80 of 265
+- systems running: 10 of 40
+- governance rules enforced: 88 of 265
 
-After 0.8.0 (this change) — 0.8.0 is published, uploaded on 2026-12-15, and
+Stage 21 (this change) — the Real-Time Agent Source Allocation Pipeline
+runs, the tenth system, with all eight of its rules enforced. The controller
+and the sources are real HTTP servers on localhost. Leases last sixty
+seconds on a clock the run controls, only the recorded owner may renew, and
+twelve agents asking at once for one 100 requests per second source get
+exactly three 30 requests per second leases. Every source is probed
+immediately before anything is assigned to it.
+Source policy lives in a content-addressed commit history standing in for
+Git, and the controller changes a source only by applying a committed
+revision. One invalid manifest refuses the whole revision. A CI stage runs
+the agents' unit tests, lint and a security scan built on `atlas.secrets`,
+and the build refuses a tree without a passing report for exactly that tree.
+A rollout gate keeps a pipeline from completing until every pod is ready.
+The eight rules rest on 29 new evidence citations, so 223 in all.
+The page gives capacity only by example, so the module defines it: a lease
+reserves the rate its agent declares, and a lowered capacity drains, with no
+new lease and no renewal that keeps a source over. The `not owner` check
+trusts the name a caller sends, as the page's controller does, and
+authenticated identity is recorded as not built.
+Rule 5, that agents hardcode nothing, is kept perfectly by code that does
+nothing. So, as with AEGIS, it is proved by attempts that are refused: agent
+code with a hardcoded endpoint, and with an embedded credential, never
+reaches build.
+Two findings outside the system. A ranking test asserted that the first
+pick always carries more rules than the median candidate. The formula never
+promised that, and it stopped holding when this adoption took the last fully
+specified eight-rule page. The test now asserts what the formula guarantees:
+more rules never rank lower with all else equal, and a page stating none
+ranks last. And `atlas catalog --next | head` printed a BrokenPipeError
+traceback, so the command CONTRIBUTING.md hands a newcomer crashed when
+piped. It now ends quietly with status 141.
+36 mutants, 36 caught, eight of them vacuity mutants that remove a mechanism
+outright. Three survived the first run and each exposed a test gap: every
+owner name differed in its first letter, nothing showed that marking a
+source unavailable takes it out of rotation, and nothing showed that a new
+rollout terminates the old pods. 1102 tests.
+
+After 0.8.0 (`3c0cdf3`) — 0.8.0 is published, uploaded on 2026-12-15, and
 installing it from PyPI reports 9 systems and 80 rules, the figures Stage 20
 merged. `scripts/check_published.py --install` asked the published artefact
 itself before this entry was written. The tree moves to 0.9.0, and C3 holds

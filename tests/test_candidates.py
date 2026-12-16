@@ -86,13 +86,42 @@ class TestTheOrdering(unittest.TestCase):
     def test_it_does_not_reward_emptiness(self):
         """The defect in the metric this replaced.
 
-        Ranking by mean rules per page crowned a page with one rule. The
-        first pick here must carry more rules than the median candidate,
-        which the naive metric could not promise.
+        Ranking by mean rules per page crowned a page with one rule. Here a
+        page stating no rules weighs nothing and ranks below every page that
+        states one.
         """
-        counts = sorted(c.rules for c in self.candidates)
-        median = counts[len(counts) // 2]
-        self.assertGreater(self.candidates[0].rules, median)
+        empty = [c for c in self.candidates if not c.rules]
+        bearing = [c for c in self.candidates if c.rules]
+        self.assertTrue(empty and bearing)
+        self.assertEqual({c.weight for c in empty}, {0.0})
+        self.assertLess(max(self.candidates.index(c) for c in bearing),
+                        min(self.candidates.index(c) for c in empty))
+
+    def test_more_rules_never_rank_lower_with_all_else_equal(self):
+        """What the weight does promise about rules.
+
+        This replaced an assertion that the first pick carries more rules
+        than the median candidate. The formula never promised that: it
+        discounts a page for naming no tools, for partial maturity and for
+        medium confidence. It held while fully specified eight-rule pages
+        remained, and stopped holding at Stage 21, when the first pick
+        became a five-rule page against a median of six.
+        """
+        groups: dict[tuple, list] = {}
+        for candidate in self.candidates:
+            system = candidate.system
+            groups.setdefault((candidate.tools_shared, bool(
+                candidate.tools_named), system.maturity, system.confidence),
+                []).append(candidate)
+        compared = 0
+        for members in groups.values():
+            for higher, lower in zip(members, members[1:]):
+                compared += 1
+                self.assertGreaterEqual(higher.rules, lower.rules,
+                                        f"{higher.slug} outranks "
+                                        f"{lower.slug} with fewer rules")
+        self.assertGreater(compared, 10, "too few like-for-like pairs to "
+                                         "say anything")
 
     def test_naming_no_tools_is_a_discount_not_a_disqualification(self):
         toolless = [c for c in self.candidates
