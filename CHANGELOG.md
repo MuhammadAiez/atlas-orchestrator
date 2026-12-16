@@ -32,12 +32,62 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.8.0
+## Unreleased — will be 0.9.0
+
+- systems running: 10 of 40
+- governance rules enforced: 88 of 265
+
+Stage 21 (this change) — the Real-Time Agent Source Allocation Pipeline
+runs, the tenth system, with all eight of its rules enforced. The controller
+and the sources are real HTTP servers on localhost. Leases last sixty
+seconds on a clock the run controls, only the recorded owner may renew, and
+twelve agents asking at once for one 100 requests per second source get
+exactly three 30 requests per second leases. Every source is probed
+immediately before anything is assigned to it.
+Source policy lives in a content-addressed commit history standing in for
+Git, and the controller changes a source only by applying a committed
+revision. One invalid manifest refuses the whole revision. A CI stage runs
+the agents' unit tests, lint and a security scan built on `atlas.secrets`,
+and the build refuses a tree without a passing report for exactly that tree.
+A rollout gate keeps a pipeline from completing until every pod is ready.
+The eight rules rest on 29 new evidence citations, so 223 in all.
+The page gives capacity only by example, so the module defines it: a lease
+reserves the rate its agent declares, and a lowered capacity drains, with no
+new lease and no renewal that keeps a source over. The `not owner` check
+trusts the name a caller sends, as the page's controller does, and
+authenticated identity is recorded as not built.
+Rule 5, that agents hardcode nothing, is kept perfectly by code that does
+nothing. So, as with AEGIS, it is proved by attempts that are refused: agent
+code with a hardcoded endpoint, and with an embedded credential, never
+reaches build.
+Two findings outside the system. A ranking test asserted that the first
+pick always carries more rules than the median candidate. The formula never
+promised that, and it stopped holding when this adoption took the last fully
+specified eight-rule page. The test now asserts what the formula guarantees:
+more rules never rank lower with all else equal, and a page stating none
+ranks last. And `atlas catalog --next | head` printed a BrokenPipeError
+traceback, so the command CONTRIBUTING.md hands a newcomer crashed when
+piped. It now ends quietly with status 141. Windows CI then showed that
+Windows reports the closed pipe as `OSError` EINVAL, not as BrokenPipeError;
+that also ends quietly, but only when stdout itself is the stream that broke.
+36 mutants, 36 caught, eight of them vacuity mutants that remove a mechanism
+outright. Three survived the first run and each exposed a test gap: every
+owner name differed in its first letter, nothing showed that marking a
+source unavailable takes it out of rotation, and nothing showed that a new
+rollout terminates the old pods. 1104 tests.
+
+After 0.8.0 (`3c0cdf3`) — 0.8.0 is published, uploaded on 2026-12-15, and
+installing it from PyPI reports 9 systems and 80 rules, the figures Stage 20
+merged. `scripts/check_published.py --install` asked the published artefact
+itself before this entry was written. The tree moves to 0.9.0, and C3 holds
+until the next adoption reopens it.
+
+## 0.8.0 — 2026-12-15
 
 - systems running: 9 of 40
 - governance rules enforced: 80 of 265
 
-Stage 20 (this change) — the Financial System Stack AGI runs, the ninth
+Stage 20 (`99f0597`) — the Financial System Stack AGI runs, the ninth
 system: 9 of its 13 rules enforced and 4 declared unmet. The four are G1's
 proofs in TLA+ and Lean, WebAssembly sandboxing, the security bundle (mTLS,
 OAuth2, RBAC, KMS, encryption, rotation) and the compliance scope (KYC/AML
@@ -57,8 +107,8 @@ exception, so the gate's `PermissionDenied` ran twice. Attempt one
 quarantined the answer, and attempt two failed on the state attempt one had
 consumed, so the caller saw a `KeyError` instead of the refusal. The policy
 worker now runs with `max_retries=0`, a regression test holds it there, and
-the README's retries section names the hazard. C3 reopens as designed: 0.7.0
-runs eight systems, and this tree runs nine until 0.8.0 ships it. 24 mutants,
+the README's retries section names the hazard. C3 reopened as designed: 0.7.0
+ran eight systems, and the tree ran nine until 0.8.0 shipped it. 24 mutants,
 24 caught, five of them vacuity mutants that disable an instrument while
 leaving every claim in place: a chain check that never breaks, a pointer
 resolver that resolves anything, a conflict detector that finds nothing, a

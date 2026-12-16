@@ -11,6 +11,8 @@ to find; it should not cost a second.
 """
 from __future__ import annotations
 
+import contextlib
+import errno
 import io
 import sys
 import unittest
@@ -185,3 +187,68 @@ class TestTheCliEntryPointIsGuardedToo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAReaderThatLeavesEarly(unittest.TestCase):
+    """`atlas catalog --next | head` is how the ranking gets read.
+
+    Stage 21 piped it into ``head`` and got a BrokenPipeError traceback,
+    because ``head`` closes the pipe before the listing is flushed. The
+    reader's end here is a real OS pipe, closed before anything is written,
+    so the write fails the way it does under ``head`` on every platform.
+    """
+
+    def test_a_closed_pipe_ends_the_command_quietly(self):
+        import os
+        from atlas import cli
+
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        stream = io.TextIOWrapper(io.FileIO(write_end, "w", closefd=True),
+                                  encoding="utf-8", write_through=True)
+        saved = sys.stdout
+        sys.stdout = stream
+        try:
+            code = cli.main(["catalog", "--next"])
+        finally:
+            sys.stdout = saved
+            try:
+                stream.close()
+            except OSError:
+                pass
+        self.assertEqual(code, 141)
+
+
+class TestAWindowsReaderThatLeavesEarly(unittest.TestCase):
+    """Windows reports a closed pipe as EINVAL, not as BrokenPipeError.
+
+    CI on windows-latest showed it: the test above failed there with
+    ``OSError: [Errno 22] Invalid argument``. EINVAL has other causes, so
+    it ends the command quietly only when stdout itself is the broken one.
+    """
+
+    class _Gone(io.StringIO):
+        def write(self, text):
+            raise OSError(errno.EINVAL, "Invalid argument")
+
+    def test_einval_from_a_dead_stdout_ends_quietly(self):
+        from atlas import cli
+
+        saved = sys.stdout
+        sys.stdout = self._Gone()
+        try:
+            code = cli.main(["catalog", "--next"])
+        finally:
+            sys.stdout = saved
+        self.assertEqual(code, 141)
+
+    def test_einval_from_anywhere_else_still_raises(self):
+        from unittest import mock
+        from atlas import cli
+
+        fault = OSError(errno.EINVAL, "Invalid argument")
+        with mock.patch.object(cli, "cmd_catalog", side_effect=fault):
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(OSError) as caught:
+                    cli.main(["catalog", "--next"])
+        self.assertIs(caught.exception, fault)

@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the nine with code behind
+``atlas.catalog`` holds all 40 designs. This holds the ten with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 9,
-    #  'rules_catalogued': 265, 'rules_enforced': 80, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 10,
+    #  'rules_catalogued': 265, 'rules_enforced': 88, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 80 are enforced in code - just under a third. A platform that
+designed and 88 are enforced in code - just under a third. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -145,7 +145,8 @@ from functools import lru_cache
 
 from . import (aegis, aurgus_control_plane, fde_reflex_arc,
                financial_system_stack_agi, hub_of_agents, omni_agent_harness,
-               spim_agent_hub, urdu_language_algorithms, urdu_learning)
+               real_time_agent_source_allocation_pipeline, spim_agent_hub,
+               urdu_language_algorithms, urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
 
@@ -1177,8 +1178,135 @@ _FINANCIAL_STACK = RunnableSystem(
     ),
 )
 
+_SOURCE_ALLOCATION = RunnableSystem(
+    slug="real-time-agent-source-allocation-pipeline",
+    module="atlas.systems.real_time_agent_source_allocation_pipeline",
+    summary="An allocation controller leases shared sources to a fleet of "
+            "workload agents for sixty seconds at a time over HTTP, while a "
+            "pipeline tests, builds and rolls the agents out from a "
+            "versioned policy repository.",
+    substitutions=("a Python AllocationController behind ThreadingHTTPServer "
+                   "for the Go controller, keeping its mutex-guarded store "
+                   "and its /allocate, /renew and /resync endpoints",
+                   "a SourceGateway HTTP server for the S3 buckets, Redis "
+                   "shards and API rate slots",
+                   "PolicyRepo, a content-addressed commit history that "
+                   "verifies by recomputing its hashes, for Git",
+                   "Source manifests in JSON, a subset of YAML, checked "
+                   "against this module's reading of the Source CRD",
+                   "threads for pods and a digest-keyed registry for the "
+                   "container registry, with rollout status waiting on the "
+                   "threads",
+                   "capacity read as a requests-per-second budget that each "
+                   "lease reserves, and a lowered capacity read as a drain: "
+                   "no new lease, and no renewal that keeps the source over",
+                   "lint read as syntax, line length, trailing whitespace, "
+                   "unused imports and bare except; the security check as "
+                   "credentials, hardcoded endpoints, eval, exec and shells"),
+    not_implemented=("authenticated agent identity: the controller trusts "
+                     "the agent name a caller sends, as the page's "
+                     "controller does",
+                     "the HorizontalPodAutoscaler: each rollout starts the "
+                     "replicas its manifest states and nothing scales them",
+                     "GitLab, Docker builds and a Kubernetes API server"),
+    rules=(
+        Mechanism(
+            'Sources are handed out as 60-second leases that agents '
+            "must periodically renew via /renew, so a dead agent's "
+            'source expires and can be reassigned.',
+            'AllocationController issues every lease for LEASE_SECONDS, '
+            'renew extends it to sixty seconds from the renewal, and reap '
+            'frees a lease nobody renewed. The run lets a holder stop '
+            'renewing, shows the source refused to a waiter at t+89 and '
+            'granted at t+91, and the dead holder refused both a renewal '
+            'and a read',
+            evidence=("AllocationController.allocate",
+                      "AllocationController.renew",
+                      "AllocationController.reap")),
+        Mechanism(
+            "The controller's renew check rejects any caller that is "
+            'not the recorded owner ("not owner" error), preventing an '
+            "agent from taking over another agent's source.",
+            'AllocationController._check_owner, called by renew before '
+            'anything changes, answers 403 "not owner" over HTTP. The run '
+            "has a second agent renew a lease it copied and checks the "
+            "owner's expiry did not move",
+            evidence=("AllocationController.renew",
+                      "AllocationController._check_owner")),
+        Mechanism(
+            'Allocation is bounded by per-source capacity declared in '
+            'the Source CRD (e.g. 100 requests per second), and '
+            'operators can lower capacity to stop new assignments.',
+            'allocate counts the requests per second already leased under '
+            'the controller mutex and refuses past the manifest capacity. '
+            'Twelve agents request at once and exactly three are granted. '
+            'An operator commits a lower capacity, the pipeline applies it, '
+            'and new requests and over-capacity renewals are refused',
+            evidence=("AllocationController.allocate",
+                      "AllocationController.load",
+                      "AllocationController.apply")),
+        Mechanism(
+            'The controller runs health checks on sources and marks '
+            'failed sources unavailable before assigning them.',
+            'check_health probes each candidate over HTTP immediately '
+            'before allocate assigns it, and marks a failure unavailable. '
+            'reconcile probes every source and moves leases off failures. '
+            'The run checks every issued lease was preceded by a passing '
+            'probe of its source',
+            evidence=("AllocationController.check_health",
+                      "AllocationController.reconcile",
+                      "AllocationController.resync")),
+        Mechanism(
+            'Agents do not hardcode sources or credentials; endpoints '
+            'and headers are obtained dynamically from the controller '
+            'at startup.',
+            'The agent code is scanned for endpoints and credentials before '
+            'build, pods are given only the controller URL, and /allocate '
+            'returns the endpoint and a per-lease token header. The '
+            'sources refuse a request with no lease header or a guessed '
+            'token',
+            evidence=("security_findings", "AllocationController.describe",
+                      "AllocationController.authorize",
+                      "_GatewayHandler.do_GET")),
+        Mechanism(
+            'Source allocation policies live in Git and are applied by '
+            'the deploy stage via kubectl apply -f k8s/sources/, giving'
+            ' a versioned, reviewable policy path.',
+            'The controller changes a source only in apply, which reads '
+            'k8s/sources/ from a committed revision of PolicyRepo and '
+            'refuses the whole revision if one manifest fails the schema. '
+            'Each source records its revision, diff gives the review, and '
+            'verify recomputes the history',
+            evidence=("PolicyRepo.commit", "PolicyRepo.diff",
+                      "PolicyRepo.verify", "DeployStage.apply_sources",
+                      "AllocationController.apply", "validate_source")),
+        Mechanism(
+            'The CI test stage runs unit tests plus lint and security '
+            'checks on agent code before build.',
+            "TestStage.run runs the repository's unit tests, lint and the "
+            'security scan, and BuildStage.build refuses a tree without a '
+            'passing report for exactly that tree. Four defective commits '
+            'never reach build, and a passing report offered for another '
+            'tree is refused',
+            evidence=("TestStage.run", "run_unit_tests", "lint",
+                      "security_findings", "BuildStage.build")),
+        Mechanism(
+            'The deploy stage waits on kubectl rollout status for the '
+            'agents deployment, gating a completed pipeline on a '
+            'healthy rollout.',
+            'DeployStage.rollout_status blocks until every pod of the '
+            'rollout is ready or one has crashed, and Pipeline.run marks '
+            'itself complete only after a complete rollout. An image that '
+            'passes CI and crashes at startup fails its pipeline and leaves '
+            'the previous pods serving',
+            evidence=("DeployStage.rollout_status", "Pipeline.run",
+                      "Cluster.rollout")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
-             _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK)
+             _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
+             _SOURCE_ALLOCATION)
 
 
 @lru_cache(maxsize=1)
