@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.9.0
+## Unreleased — will be 0.10.0
 
 - systems running: 10 of 40
 - governance rules enforced: 88 of 265
 
-Stage 21 (this change) — the Real-Time Agent Source Allocation Pipeline
+After 0.9.0 (this change) — 0.9.0 is published, uploaded on 2026-12-16, and
+installing it from PyPI reports 10 systems and 88 rules, the figures Stage 21
+merged. `scripts/check_published.py --install --all` asked every published
+artefact itself before this entry was written. The tree moves to 0.10.0, and
+C3 holds until the next adoption reopens it.
+
+## 0.9.0 — 2026-12-16
+
+- systems running: 10 of 40
+- governance rules enforced: 88 of 265
+
+Stage 21 (`3f7b889`, `9c8de8d`) — the Real-Time Agent Source Allocation Pipeline
 runs, the tenth system, with all eight of its rules enforced. The controller
 and the sources are real HTTP servers on localhost. Leases last sixty
 seconds on a clock the run controls, only the recorded owner may renew, and
@@ -74,7 +85,8 @@ that also ends quietly, but only when stdout itself is the stream that broke.
 outright. Three survived the first run and each exposed a test gap: every
 owner name differed in its first letter, nothing showed that marking a
 source unavailable takes it out of rotation, and nothing showed that a new
-rollout terminates the old pods. 1104 tests.
+rollout terminates the old pods. C3 reopened as designed: 0.8.0 ran nine
+systems, and the tree ran ten until 0.9.0 shipped it. 1104 tests.
 
 After 0.8.0 (`3c0cdf3`) — 0.8.0 is published, uploaded on 2026-12-15, and
 installing it from PyPI reports 9 systems and 80 rules, the figures Stage 20
