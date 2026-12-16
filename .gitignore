@@ -19,3 +19,5 @@ atlas-demo/
 .urdu-language-algorithms-run/
 .urdu-learning-run/
 .aurgus-control-plane-run/
+# every system run writes to a .<name>-run/ workspace by default
+.*-run/

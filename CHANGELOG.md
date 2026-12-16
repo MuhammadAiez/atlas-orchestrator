@@ -32,12 +32,56 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.9.0
+## Unreleased — will be 0.10.0
+
+- systems running: 11 of 40
+- governance rules enforced: 93 of 265
+
+Stage 22 (this change) — the Dockerized RAG Records Agent runs, the
+eleventh system, with all five of its rules enforced. The run prints three
+years of procurement records as PDF tables, with the mess public PDFs
+carry, and reads them back with a standard-library PDF reader standing in
+for Camelot. Repeated headers, footers and footnotes are dropped, wrapped
+descriptions rejoined, and amounts and dates in several printed forms
+parsed. All 1,260 records loaded into SQLite match what was printed.
+An agent answers questions over them through one `sql_query` tool. The
+model is a scripted OpenAI-compatible server, wrong on purpose.
+Read-only SQL is a tokeniser that ignores literals and comments. It rejects
+the ten listed keywords by name, anything not starting with SELECT or WITH,
+and a second statement. Behind it, the connection is read-only and an
+authorizer refuses everything but reading. Every query runs inside a
+statement Python composes with a LIMIT of 501, so no query pulls more than
+501 rows, and 500 are returned. SQLite compiles each query with EXPLAIN
+before it runs, so an invented column, a syntax error or a read of the
+schema table never runs. A sanity check names a compared value no record
+holds, with the closest stored one, and the model corrects itself. Intent
+is routed by code before any model is asked. A records question goes out
+with the tool forced, and a request to change records is refused without
+the model. Left to choose, the model answers with a figure it made up, and
+the routed path answers from the records.
+One finding outside the system. Six tests here, and the catalogue's
+verifier, each spelled counts from their own table of number words, and
+every table stopped at the largest count seen so far. This adoption failed
+in five places for want of the word "eleven", not for a wrong figure, and
+Stage 21 had patched one table by hand with "Twenty-one". One helper,
+`tests.helpers.number_word`, now covers every count the project can reach,
+and the verifier has its own equivalent. 1155 tests. Python 3.10 CI then
+showed that `set_authorizer(None)` does not remove an authorizer before
+3.11, so the test that the file itself is read-only installs one that
+allows everything instead.
+
+After 0.9.0 (`49bf2f9`) — 0.9.0 is published, uploaded on 2026-12-16, and
+installing it from PyPI reports 10 systems and 88 rules, the figures Stage 21
+merged. `scripts/check_published.py --install --all` asked every published
+artefact itself before this entry was written. The tree moves to 0.10.0, and
+C3 holds until the next adoption reopens it.
+
+## 0.9.0 — 2026-12-16
 
 - systems running: 10 of 40
 - governance rules enforced: 88 of 265
 
-Stage 21 (this change) — the Real-Time Agent Source Allocation Pipeline
+Stage 21 (`3f7b889`, `9c8de8d`) — the Real-Time Agent Source Allocation Pipeline
 runs, the tenth system, with all eight of its rules enforced. The controller
 and the sources are real HTTP servers on localhost. Leases last sixty
 seconds on a clock the run controls, only the recorded owner may renew, and
@@ -74,7 +118,8 @@ that also ends quietly, but only when stdout itself is the stream that broke.
 outright. Three survived the first run and each exposed a test gap: every
 owner name differed in its first letter, nothing showed that marking a
 source unavailable takes it out of rotation, and nothing showed that a new
-rollout terminates the old pods. 1104 tests.
+rollout terminates the old pods. C3 reopened as designed: 0.8.0 ran nine
+systems, and the tree ran ten until 0.9.0 shipped it. 1104 tests.
 
 After 0.8.0 (`3c0cdf3`) — 0.8.0 is published, uploaded on 2026-12-15, and
 installing it from PyPI reports 9 systems and 80 rules, the figures Stage 20

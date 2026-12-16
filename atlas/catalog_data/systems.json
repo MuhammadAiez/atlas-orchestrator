@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "c2381b6a7f984676b8cabf0fad4d9940a45de726"
+  "commit": "f85e5c03e6a571d16726817ab693030244c53042"
  },
  "systems": [
   {
@@ -1319,7 +1319,7 @@
      "date": "2026-09-22"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/dockerized_rag_records_agent.py"
   },
   {
    "slug": "fde-reflex-arc-infrastructure",

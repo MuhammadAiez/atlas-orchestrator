@@ -19,12 +19,13 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_ten_systems_run(self):
+    def test_eleven_systems_run(self):
         """A hard count and a hard list, so growth is a deliberate edit."""
-        self.assertEqual(len(systems.runnable()), 10)
+        self.assertEqual(len(systems.runnable()), 11)
         self.assertEqual(systems.slugs(), (
              "aegis",
              "aurgus-control-plane",
+             "dockerized-rag-records-agent",
              "fde-reflex-arc-infrastructure",
              "financial-system-stack-agi",
              "hub-of-agents-data-integrity-layer",
@@ -326,14 +327,13 @@ class TestTheModuleDocstringIsCurrent(unittest.TestCase):
     def test_it_says_how_many_systems_have_code_in_words(self):
         import re
         doc = systems.__doc__ or ""
-        words = {"four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
-                 "nine": 9, "ten": 10}
-        found = re.findall(r"This holds the (\w+) with code behind", doc)
+        from tests.helpers import NUMBER_WORDS, word_number
+        found = re.findall(r"This holds the ([\w-]+) with code behind", doc)
         self.assertTrue(found, "the opening sentence changed; change this "
                                "test with it")
-        self.assertIn(found[0], words,
-                      f"{found[0]!r} is not a number this test knows; add it")
-        self.assertEqual(words[found[0]],
+        self.assertIn(found[0].lower(), NUMBER_WORDS,
+                      f"{found[0]!r} is not a number word")
+        self.assertEqual(word_number(found[0]),
                          systems.coverage()["systems_runnable"])
 
 

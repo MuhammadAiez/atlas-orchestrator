@@ -180,10 +180,12 @@ class TestEveryFractionClaimIsTrue(unittest.TestCase):
         digits. The number of running systems is spelled out in three
         places in the prose and this is the one that reads it back.
         """
-        names = ("one", "two", "three", "four", "five", "six", "seven",
-                 "eight", "nine", "ten")
+        from tests.helpers import number_word
+        # Longest first, so "twenty-one" is tried before "twenty".
+        names = sorted((number_word(n) for n in range(1, 41)),
+                       key=len, reverse=True)
         running = len(systems.runnable())
-        expected = names[running - 1]
+        expected = number_word(running)
         found = 0
         for where, text in SOURCES.items():
             flat = re.sub(r"\s+", " ", text).lower()

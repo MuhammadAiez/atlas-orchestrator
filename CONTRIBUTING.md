@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Ten systems run. Thirty do not.
+Eleven systems run. Twenty-nine do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 30 to take on, ranked
+atlas catalog --next          # which of the 29 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 10 that run, and how much of their governance holds
+atlas systems                 # the 11 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the thirty by how much governance they
+`atlas catalog --next` ranks the twenty-nine by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-thirty state no governance rules at all, and it says which, because
+twenty-nine state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,15 +46,16 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The ten existing implementations run from 500
+The work is everything else. The eleven existing implementations run from 500
 to 2,185 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-the Real-Time Agent Source Allocation Pipeline, the scaffold was 130 lines:
-it placed eight governance rules verbatim, five tool stubs and five
-capability mappings. The module came to 2,005 lines, with 799 more in its
-tests. All eight rules are enforced, and the scaffold could not have known
-what two of them mean: the page gives capacity and its lowering only by
-example, so the module had to define both. Deciding what an underspecified
+the Dockerized RAG Records Agent, the scaffold was 100 lines: it placed
+five governance rules verbatim, two tool stubs and two capability mappings.
+The module came to 1,792 lines, with 564 more in its tests. All five rules
+are enforced, and the scaffold could not have known what three of them
+mean. The page never says what counts as a SELECT statement, what execution
+"in the Python layer" rules out, or what a result sanity check checks, so
+the module had to define all three. Deciding what an underspecified
 rule asks for, and saying so, is part of the work it leaves to you. The ratio is the honest measure of what
 a scaffold does: it transcribes the claim and leaves every mechanism to be
 written.
@@ -256,8 +257,8 @@ claim is a word rather than a number - most of the catalogued governance is
 not enforced, which holds until 133 of the 265 rules are - and
 `tests/test_fraction_claims.py` checks the fraction words in the prose
 against the real share, so a fraction written out in words has to be true, or
-hedged in the right direction. 88 of 265 are enforced today, which is just
-under a third.
+hedged in the right direction. 93 of 265 are enforced today, which is just
+over a third.
 
 ### Naming agents
 
