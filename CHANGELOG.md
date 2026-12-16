@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.8.0
+## Unreleased — will be 0.9.0
 
 - systems running: 9 of 40
 - governance rules enforced: 80 of 265
 
-Stage 20 (this change) — the Financial System Stack AGI runs, the ninth
+After 0.8.0 (this change) — 0.8.0 is published, uploaded on 2026-12-15, and
+installing it from PyPI reports 9 systems and 80 rules, the figures Stage 20
+merged. `scripts/check_published.py --install` asked the published artefact
+itself before this entry was written. The tree moves to 0.9.0, and C3 holds
+until the next adoption reopens it.
+
+## 0.8.0 — 2026-12-15
+
+- systems running: 9 of 40
+- governance rules enforced: 80 of 265
+
+Stage 20 (`99f0597`) — the Financial System Stack AGI runs, the ninth
 system: 9 of its 13 rules enforced and 4 declared unmet. The four are G1's
 proofs in TLA+ and Lean, WebAssembly sandboxing, the security bundle (mTLS,
 OAuth2, RBAC, KMS, encryption, rotation) and the compliance scope (KYC/AML
@@ -57,8 +68,8 @@ exception, so the gate's `PermissionDenied` ran twice. Attempt one
 quarantined the answer, and attempt two failed on the state attempt one had
 consumed, so the caller saw a `KeyError` instead of the refusal. The policy
 worker now runs with `max_retries=0`, a regression test holds it there, and
-the README's retries section names the hazard. C3 reopens as designed: 0.7.0
-runs eight systems, and this tree runs nine until 0.8.0 ships it. 24 mutants,
+the README's retries section names the hazard. C3 reopened as designed: 0.7.0
+ran eight systems, and the tree ran nine until 0.8.0 shipped it. 24 mutants,
 24 caught, five of them vacuity mutants that disable an instrument while
 leaving every claim in place: a chain check that never breaks, a pointer
 resolver that resolves anything, a conflict detector that finds nothing, a

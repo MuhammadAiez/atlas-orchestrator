@@ -44,13 +44,11 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.7.0**, which runs 8 of the forty
-catalogued systems and enforces 71 of their 265 governance rules. Every
+The latest published release is **0.8.0**, which runs 9 of the forty
+catalogued systems and enforces 80 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
-until the next release goes out. That is the case now: this tree runs nine
-systems and enforces 80 rules, and 0.8.0 is the release that will carry
-them. [CHANGELOG.md](CHANGELOG.md) records what each release actually
+until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
 contained, measured by installing it from PyPI rather than written from
 memory, and `scripts/check_published.py` checks that record against PyPI.
 
@@ -248,9 +246,8 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.7.0 prints eight of
-these nine, without `financial-system-stack-agi`;
-[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.8.0 prints the same
+nine; [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
