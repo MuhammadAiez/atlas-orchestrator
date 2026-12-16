@@ -44,8 +44,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.9.0**, which runs 10 of the forty
-catalogued systems and enforces 88 of their 265 governance rules. Every
+The latest published release is **0.10.0**, which runs 11 of the forty
+catalogued systems and enforces 93 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -246,9 +246,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.9.0 prints ten of
-these eleven, without `dockerized-rag-records-agent`;
-[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.10.0 prints the
+same eleven; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
+ran.
 
 ```
   aegis

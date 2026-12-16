@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.10.0
+## Unreleased — will be 0.11.0
 
 - systems running: 11 of 40
 - governance rules enforced: 93 of 265
 
-Stage 22 (this change) — the Dockerized RAG Records Agent runs, the
+After 0.10.0 (this change) — 0.10.0 is published, uploaded on 2026-12-16,
+and installing it from PyPI reports 11 systems and 93 rules, the figures
+Stage 22 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.11.0, and C3 holds until the next adoption reopens it.
+
+## 0.10.0 — 2026-12-16
+
+- systems running: 11 of 40
+- governance rules enforced: 93 of 265
+
+Stage 22 (`13be3db`, `cb5e8e1`) — the Dockerized RAG Records Agent runs, the
 eleventh system, with all five of its rules enforced. The run prints three
 years of procurement records as PDF tables, with the mess public PDFs
 carry, and reads them back with a standard-library PDF reader standing in
@@ -68,7 +79,8 @@ Stage 21 had patched one table by hand with "Twenty-one". One helper,
 and the verifier has its own equivalent. 1155 tests. Python 3.10 CI then
 showed that `set_authorizer(None)` does not remove an authorizer before
 3.11, so the test that the file itself is read-only installs one that
-allows everything instead.
+allows everything instead. C3 reopened as designed: 0.9.0 ran ten systems,
+and the tree ran eleven until 0.10.0 shipped it.
 
 After 0.9.0 (`49bf2f9`) — 0.9.0 is published, uploaded on 2026-12-16, and
 installing it from PyPI reports 10 systems and 88 rules, the figures Stage 21
