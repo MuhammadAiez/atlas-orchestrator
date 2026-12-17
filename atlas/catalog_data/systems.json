@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "f85e5c03e6a571d16726817ab693030244c53042"
+  "commit": "906b898600db6da60b0fcb559c5d0a0deb21cc27"
  },
  "systems": [
   {
@@ -2153,7 +2153,7 @@
      "date": "2026-10-03"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/sovereign_agent.py"
   },
   {
    "slug": "sovereign-kernel-skills-agent",
