@@ -32,13 +32,25 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.11.0
+## Unreleased — will be 0.12.0
 
 - systems running: 12 of 40
 - governance rules enforced: 100 of 265
 
-Stage 23 (this change) — the Sovereign Agent runs, the twelfth system, with
-all seven of its rules enforced. One agent polls three synthetic sources,
+After 0.11.0 (this change) — 0.11.0 is published, uploaded on 2026-12-20,
+and installing it from PyPI reports 12 systems and 100 rules, the figures
+Stage 23 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.12.0, and C3 holds until the next adoption reopens it.
+
+## 0.11.0 — 2026-12-20
+
+- systems running: 12 of 40
+- governance rules enforced: 100 of 265
+
+Stage 23 (`5582d64`, merged in `d664e61`) — the Sovereign Agent runs, the
+twelfth system, with all seven of its rules enforced. One agent polls three
+synthetic sources,
 keeps the most salient events, consolidates them into a belief graph, and
 chooses every action through a softmax policy with reward. Its seven skills
 sit behind capability grants. With no grant a skill raises `Denied` before
