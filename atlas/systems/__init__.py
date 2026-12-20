@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the eleven with code behind
+``atlas.catalog`` holds all 40 designs. This holds the twelve with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 11,
-    #  'rules_catalogued': 265, 'rules_enforced': 93, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 12,
+    #  'rules_catalogued': 265, 'rules_enforced': 100, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 93 are enforced in code - just over a third. A platform that
+designed and 100 are enforced in code - over a third. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -143,10 +143,6 @@ import importlib
 from dataclasses import dataclass
 from functools import lru_cache
 
-from . import (aegis, aurgus_control_plane, fde_reflex_arc,
-               financial_system_stack_agi, hub_of_agents, omni_agent_harness,
-               real_time_agent_source_allocation_pipeline, spim_agent_hub,
-               urdu_language_algorithms, urdu_learning)
 from .. import catalog
 from ..errors import UnknownSystem
 
@@ -1402,9 +1398,119 @@ _RAG_RECORDS = RunnableSystem(
     ),
 )
 
+_SOVEREIGN = RunnableSystem(
+    slug="sovereign-agent",
+    module="atlas.systems.sovereign_agent",
+    summary="One self-evolving agent polls three sources, remembers, believes "
+            "and chooses through a softmax policy; its skills sit behind "
+            "capability grants, and its trained graph network ships as a "
+            "sandboxed WebAssembly module.",
+    substitutions=("Python for the Rust crate, with Denied one subclass of "
+                   "AgentError, raised for a missing grant and nothing else",
+                   "audit_closure and audit_code, an AST audit of every module "
+                   "the agent imports and of every skill and plugin before it "
+                   "registers, for the compiler's forbid(unsafe_code) and an "
+                   "empty dependency table",
+                   "WasmModule and WasmInstance, a standard-library "
+                   "WebAssembly interpreter, for a wasm32 runtime, with "
+                   "compile_gcn writing the binary by hand where the crate "
+                   "would build for wasm32-unknown-unknown",
+                   "synthetic DVS, log and sensor sources for real devices, "
+                   "as on the page",
+                   "unsafe code read as code reaching raw memory (ctypes, "
+                   "_ctypes, cffi), and auditable code as code that builds no "
+                   "code from text (eval, exec, compile, __import__)",
+                   "reproducible for audit read as one seeded Lcg behind every "
+                   "draw, and a journal that replays from its seed to the "
+                   "same SHA-256 digest",
+                   "sandboxed execution read as a module that imports "
+                   "nothing, touches only its own bounds-checked memory, "
+                   "cannot grow it, and runs on a fixed budget of fuel"),
+    not_implemented=("the CNN and FNN manuals, and the LSTM and GRU "
+                     "extensions: TrainRnn trains an Elman RNN",
+                     "SafeTensors, ONNX, Burn and Candle deployment",
+                     "real-time re-engineering of the agent's own source: "
+                     "Refactor tunes the policy, and new code arrives only as "
+                     "audited plugins"),
+    rules=(
+        Mechanism(
+            'Capability grants such as agent.grant("inspect") form an '
+            'explicit governance boundary, with a dedicated Denied error '
+            'variant.',
+            'Nothing is granted until SovereignAgent.grant is called, and it '
+            'grants only inspect, train or deploy. SkillRegistry.invoke '
+            'raises Denied, a variant of AgentError raised for nothing else, '
+            'before a scoped skill\'s body is entered. The run shows Align '
+            'denied, granted, and denied again after a revoke, and the '
+            'episode\'s Deploy denied until the operator grants '
+            'deploy',
+            evidence=("SovereignAgent.grant", "SkillRegistry.invoke")),
+        Mechanism(
+            'Skills are registered with optional capability scopes '
+            '(inspect, train, deploy) that gate their use.',
+            'SkillRegistry.register accepts a scope of inspect, train, deploy '
+            'or none, and load_plugin reads a plugin\'s declared SCOPE before '
+            'anything in the file runs. A skill and a plugin with unknown '
+            'scopes are refused. invoke checks the scope against the grants '
+            'on every call, and unscoped skills run with nothing granted',
+            evidence=("SkillRegistry.register", "SkillRegistry.load_plugin",
+                      "SkillRegistry.invoke")),
+        Mechanism(
+            'Action selection is mediated by a softmax policy over the '
+            'belief graph with reward feedback.',
+            'SovereignAgent.step takes no action from anyone: '
+            'SoftmaxPolicy.select draws one from the softmax of '
+            'BeliefGraph.scores plus learned preferences, and reward updates '
+            'those preferences as a gradient bandit does. The run shows a '
+            'belief raising its action\'s probability, penalties and rewards '
+            'moving it, and denials teaching the policy to stop asking',
+            evidence=("SovereignAgent.step", "SoftmaxPolicy.select",
+                      "SoftmaxPolicy.reward", "BeliefGraph.scores")),
+        Mechanism(
+            'A MetricsHook records per-event counts in a shared map for '
+            'observability.',
+            'HookBus.emit shows every event to every hook, and '
+            'MetricsHook.on_event counts it by name in Metrics, a locked map '
+            'the Align skill reads. The run checks the counts of every kind '
+            'against the episode\'s own journal, and against the ConsoleHook',
+            evidence=("HookBus.emit", "MetricsHook.on_event")),
+        Mechanism(
+            'No unsafe code and zero external dependencies make the agent '
+            'memory-safe and auditable.',
+            'audit_closure follows every import of the agent through the '
+            'source, package inits included, and the agent refuses to start '
+            'on any finding. audit_code refuses a third-party import, '
+            'ctypes or cffi, and eval, exec, compile or __import__. Each skill '
+            'and plugin is audited before it registers, and the run refuses '
+            'plugins importing numpy, importing ctypes and calling exec, '
+            'before they load',
+            evidence=("audit_closure", "audit_code", "audit_callable",
+                      "SkillRegistry.load_plugin")),
+        Mechanism(
+            'A deterministic, seedable LCG makes runs reproducible for '
+            'audit.',
+            'Lcg, with Knuth\'s MMIX constants, is the only source of chance, '
+            'and agent code importing random or secrets is refused. Each '
+            'run\'s journal is saved with its seed, and replay runs it again '
+            'to the same SHA-256 digest; another seed gives another journal',
+            evidence=("Lcg.next_u64", "replay", "SovereignAgent.digest")),
+        Mechanism(
+            'Deployment guidance targets wasm32-unknown-unknown/WebAssembly '
+            'for sandboxed execution.',
+            'compile_gcn writes the trained graph network as a WebAssembly '
+            'module that imports nothing, and Deploy runs it in WasmInstance, '
+            'whose logits must equal the Python model\'s bit for bit. '
+            'WasmModule.decode refuses imports, memory.grow and unknown '
+            'instructions. A store past memory traps, and a loop that never '
+            'ends runs out of fuel',
+            evidence=("compile_gcn", "WasmModule.decode", "WasmInstance.call",
+                      "deploy_gcn")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
-             _SOURCE_ALLOCATION, _RAG_RECORDS)
+             _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN)
 
 
 @lru_cache(maxsize=1)

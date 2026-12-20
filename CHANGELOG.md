@@ -32,12 +32,54 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.10.0
+## Unreleased — will be 0.11.0
+
+- systems running: 12 of 40
+- governance rules enforced: 100 of 265
+
+Stage 23 (this change) — the Sovereign Agent runs, the twelfth system, with
+all seven of its rules enforced. One agent polls three synthetic sources,
+keeps the most salient events, consolidates them into a belief graph, and
+chooses every action through a softmax policy with reward. Its seven skills
+sit behind capability grants. With no grant a skill raises `Denied` before
+its body runs, and over 48 ticks Deploy is denied five times, then runs
+once the deploy grant arrives. A grant clears the penalties that denials
+taught the policy for that scope, or the agent would never ask again. Rust's
+guarantees become an audit. Before the agent starts, every module it
+imports is read for raw memory access, code built from text and third-party
+imports. Each skill and plugin is checked the same way before it registers,
+and agent code may draw chance only from one seeded LCG. Five hostile
+plugins are each refused for their reason before any of their code runs.
+The journal replays from its seed to the same SHA-256 digest. A graph
+network, an Elman RNN and a spiking reservoir train from scratch, with
+gradients checked against finite differences. Deploy compiles the graph
+network to a real WebAssembly module with no imports. A standard-library
+interpreter runs it with bounds-checked memory that cannot grow and a fixed
+budget of fuel, and its logits equal the Python model's bit for bit.
+Node.js's engine runs the same bytes in the tests and agrees.
+One finding outside the system. The audit refused to let the agent start.
+`atlas.systems` imported every system at the top, though the registry
+loads them by name, so each system's import closure held every other
+system's code. That included the source-allocation pipeline's `exec`. The
+eager import is gone, and a test holds the agent's closure to its own
+modules. The mutation run then found the audit's own gap. It followed
+`from atlas.systems import aegis` into the package but not into `aegis`,
+while relative imports already followed the names they list. Both forms
+are followed now. 1243 tests. C3 reopened as designed: 0.10.0 runs eleven
+systems, and the tree runs twelve until 0.11.0 ships it.
+
+After 0.10.0 (`8b154c8`) — 0.10.0 is published, uploaded on 2026-12-16,
+and installing it from PyPI reports 11 systems and 93 rules, the figures
+Stage 22 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.11.0, and C3 holds until the next adoption reopens it.
+
+## 0.10.0 — 2026-12-16
 
 - systems running: 11 of 40
 - governance rules enforced: 93 of 265
 
-Stage 22 (this change) — the Dockerized RAG Records Agent runs, the
+Stage 22 (`13be3db`, `cb5e8e1`) — the Dockerized RAG Records Agent runs, the
 eleventh system, with all five of its rules enforced. The run prints three
 years of procurement records as PDF tables, with the mess public PDFs
 carry, and reads them back with a standard-library PDF reader standing in
@@ -68,7 +110,8 @@ Stage 21 had patched one table by hand with "Twenty-one". One helper,
 and the verifier has its own equivalent. 1155 tests. Python 3.10 CI then
 showed that `set_authorizer(None)` does not remove an authorizer before
 3.11, so the test that the file itself is read-only installs one that
-allows everything instead.
+allows everything instead. C3 reopened as designed: 0.9.0 ran ten systems,
+and the tree ran eleven until 0.10.0 shipped it.
 
 After 0.9.0 (`49bf2f9`) — 0.9.0 is published, uploaded on 2026-12-16, and
 installing it from PyPI reports 10 systems and 88 rules, the figures Stage 21
