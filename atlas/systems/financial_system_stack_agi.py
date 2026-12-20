@@ -17,10 +17,10 @@ declared unmet, because no honest Python program could keep them:
   A proof covers all of them. Calling the check a proof would be the exact
   overclaim this project exists to catch.
 * **WebAssembly sandboxing of untrusted plugins.** The standard library has
-  no WebAssembly runtime. The Sovereign Agent now carries an interpreter
-  for the subset its own compiler emits, which is not a runtime for
-  plugins written in any source language. Nothing here loads plugins at
-  all, so there is no sandbox to report.
+  no WebAssembly runtime. ``atlas.wasm`` now carries an interpreter for a
+  small subset of it, which is not a runtime for plugins written in any
+  source language. Nothing here loads plugins at all, so there is no
+  sandbox to report.
 * **Transport and storage security.** The rule bundles mTLS, OAuth2, RBAC,
   KMS, encryption at rest and in transit, and secrets rotation. The
   standard library has no symmetric cipher and no key service. Building the

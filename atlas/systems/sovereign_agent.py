@@ -25,7 +25,8 @@ What the page names and this module substitutes:
   audit of the source of every module the agent imports. It runs before the
   agent starts, and again on every skill and plugin before it is registered.
 * ``WasmModule`` and ``WasmInstance``, a WebAssembly interpreter written in
-  the standard library, for a wasm32 runtime. ``compile_gcn`` writes the
+  the standard library, for a wasm32 runtime. It lives in ``atlas.wasm``,
+  where the agent offers it no host functions. ``compile_gcn`` writes the
   binary module by hand, where the crate would compile with
   ``--target wasm32-unknown-unknown``. The tests run the same bytes in
   Node.js's WebAssembly engine when one is installed, and both must agree.
@@ -92,6 +93,9 @@ from ..console import RULE, use_utf8_stdout
 from ..model import Risk, Step
 from ..policy import Policy
 from ..runtime import Atlas
+from .. import wasm
+from ..wasm import (F64, FUEL, I32, MAX_PAGES, PAGE, Asm, Refused, Trap,
+                    WasmInstance, WasmModule, fmax, sleb, uleb)
 
 #: The one agent the catalogue page names.
 AGENT = "Sovereign Agent"
@@ -155,10 +159,6 @@ class SkillFailed(AgentError):
         self.skill = skill
         self.reason = reason
         super().__init__(f"{skill} failed: {reason}")
-
-
-class Trap(AgentError):
-    """The WebAssembly sandbox stopped a running module."""
 
 
 # ---------------------------------------------------------------------------
@@ -859,15 +859,6 @@ class SkillRegistry:
 # The models: from scratch, gradients checked
 # ---------------------------------------------------------------------------
 
-def fmax(a: float, b: float) -> float:
-    """WebAssembly's f64.max: NaN wins, and +0 beats -0."""
-    if a != a or b != b:
-        return math.nan
-    if a == 0.0 and b == 0.0:
-        return b if math.copysign(1.0, a) < 0 else a
-    return a if a > b else b
-
-
 def matmul(a: Matrix, b: Matrix, relu: bool = False) -> Matrix:
     """Row by column, summed in order, exactly as the compiled module does."""
     out = []
@@ -1157,102 +1148,6 @@ class SpikeReadout:
 # Rule 7: WebAssembly, compiled and sandboxed
 # ---------------------------------------------------------------------------
 
-WASM_HEADER = b"\0asm\x01\0\0\0"
-I32, F64 = 0x7F, 0x7C
-PAGE = 65536
-MAX_PAGES = 16
-FUEL = 2_000_000
-
-
-def uleb(value: int) -> bytes:
-    out = bytearray()
-    while True:
-        byte = value & 0x7F
-        value >>= 7
-        out.append(byte | (0x80 if value else 0))
-        if not value:
-            return bytes(out)
-
-
-def sleb(value: int) -> bytes:
-    out = bytearray()
-    while True:
-        byte = value & 0x7F
-        value >>= 7
-        done = (value == 0 and not byte & 0x40) or (value == -1
-                                                    and byte & 0x40)
-        out.append(byte | (0 if done else 0x80))
-        if done:
-            return bytes(out)
-
-
-def _vec(items: list[bytes]) -> bytes:
-    return uleb(len(items)) + b"".join(items)
-
-
-def _name(text: str) -> bytes:
-    raw = text.encode("utf-8")
-    return uleb(len(raw)) + raw
-
-
-def _wasm_section(number: int, payload: bytes) -> bytes:
-    return bytes([number]) + uleb(len(payload)) + payload
-
-
-def _functype(params: tuple[int, ...], results: tuple[int, ...]) -> bytes:
-    return b"\x60" + _vec([bytes([p]) for p in params]) + _vec(
-        [bytes([r]) for r in results])
-
-
-def _body(locals_: list[tuple[int, int]], code: bytes) -> bytes:
-    body = _vec([uleb(count) + bytes([kind]) for count, kind in locals_])
-    body += code + b"\x0b"
-    return uleb(len(body)) + body
-
-
-class Asm:
-    """Writes instructions for one function body."""
-
-    def __init__(self) -> None:
-        self.out = bytearray()
-
-    def op(self, *codes: int) -> Asm:
-        self.out += bytes(codes)
-        return self
-
-    def i32(self, value: int) -> Asm:
-        self.out += b"\x41" + sleb(value)
-        return self
-
-    def f64(self, value: float) -> Asm:
-        self.out += b"\x44" + struct.pack("<d", value)
-        return self
-
-    def get(self, index: int) -> Asm:
-        self.out += b"\x20" + uleb(index)
-        return self
-
-    def set(self, index: int) -> Asm:
-        self.out += b"\x21" + uleb(index)
-        return self
-
-    def address(self, base: int, row: int, width: int, col: int) -> Asm:
-        """base + (row * width + col) * 8, from locals."""
-        self.get(base).get(row).get(width).op(0x6C).get(col).op(0x6A)
-        self.i32(3).op(0x74).op(0x6A)
-        return self
-
-    def count(self, var: int, limit: int, body: Callable[[], None]) -> Asm:
-        """for var in range(limit): body()"""
-        self.i32(0).set(var)
-        self.op(0x02, 0x40, 0x03, 0x40)
-        self.get(var).get(limit).op(0x4E, 0x0D, 0x01)
-        body()
-        self.get(var).i32(1).op(0x6A).set(var)
-        self.op(0x0C, 0x00, 0x0B, 0x0B)
-        return self
-
-
 def _matmul_code() -> bytes:
     """matmul(a, b, out, n, k, m, relu), locals i, j, p and acc."""
     A, B, OUT, N, K, M, RELU, I, J, P, ACC = range(11)
@@ -1333,15 +1228,15 @@ def compile_gcn(model: Gcn) -> tuple[bytes, GcnLayout]:
         forward.op(0x10, 0x00)
     pages = -(-layout.end // PAGE)
     module = (
-        WASM_HEADER
-        + _wasm_section(1, _vec([_functype((I32,) * 7, ()), _functype((), ())]))
-        + _wasm_section(3, _vec([uleb(0), uleb(1)]))
-        + _wasm_section(5, _vec([b"\x00" + uleb(pages)]))
-        + _wasm_section(7, _vec([_name("forward") + b"\x00" + uleb(1),
-                            _name("memory") + b"\x02" + uleb(0)]))
-        + _wasm_section(10, _vec([_body([(3, I32), (1, F64)], _matmul_code()),
-                             _body([], bytes(forward.out))]))
-        + _wasm_section(11, _vec([b"\x00" + b"\x41" + sleb(0) + b"\x0b"
+        wasm.HEADER
+        + wasm.section(1, wasm.vec([wasm.functype((I32,) * 7, ()), wasm.functype((), ())]))
+        + wasm.section(3, wasm.vec([uleb(0), uleb(1)]))
+        + wasm.section(5, wasm.vec([b"\x00" + uleb(pages)]))
+        + wasm.section(7, wasm.vec([wasm.name("forward") + b"\x00" + uleb(1),
+                            wasm.name("memory") + b"\x02" + uleb(0)]))
+        + wasm.section(10, wasm.vec([wasm.body([(3, I32), (1, F64)], _matmul_code()),
+                             wasm.body([], bytes(forward.out))]))
+        + wasm.section(11, wasm.vec([b"\x00" + b"\x41" + sleb(0) + b"\x0b"
                              + uleb(len(data)) + data])))
     return module, layout
 
@@ -1350,23 +1245,23 @@ def _one_function_module(code: bytes, *, imports: bytes = b"",
                          pages: int = 1) -> bytes:
     """A module exporting ``run`` with the given body, for probing the
     sandbox."""
-    types = [_functype((), ())]
+    types = [wasm.functype((), ())]
     if imports:
-        types.append(_functype((I32, I32, I32, I32), (I32,)))
+        types.append(wasm.functype((I32, I32, I32, I32), (I32,)))
     function_index = 1 if imports else 0
-    return (WASM_HEADER
-            + _wasm_section(1, _vec(types))
-            + (_wasm_section(2, _vec([imports])) if imports else b"")
-            + _wasm_section(3, _vec([uleb(0)]))
-            + _wasm_section(5, _vec([b"\x00" + uleb(pages)]))
-            + _wasm_section(7, _vec([_name("run") + b"\x00"
+    return (wasm.HEADER
+            + wasm.section(1, wasm.vec(types))
+            + (wasm.section(2, wasm.vec([imports])) if imports else b"")
+            + wasm.section(3, wasm.vec([uleb(0)]))
+            + wasm.section(5, wasm.vec([b"\x00" + uleb(pages)]))
+            + wasm.section(7, wasm.vec([wasm.name("run") + b"\x00"
                                 + uleb(function_index)]))
-            + _wasm_section(10, _vec([_body([], code)])))
+            + wasm.section(10, wasm.vec([wasm.body([], code)])))
 
 
 def wasi_module() -> bytes:
     """Asks the host for WASI's fd_write, as a wasm32-wasi build would."""
-    entry = (_name("wasi_snapshot_preview1") + _name("fd_write") + b"\x00"
+    entry = (wasm.name("wasi_snapshot_preview1") + wasm.name("fd_write") + b"\x00"
              + uleb(1))
     return _one_function_module(b"", imports=entry)
 
@@ -1385,320 +1280,6 @@ def spin_module() -> bytes:
 def grow_module() -> bytes:
     """Asks for more memory at run time."""
     return _one_function_module(bytes(Asm().i32(1).op(0x40, 0x00, 0x1A).out))
-
-
-#: The instructions the sandbox runs. Anything else is refused at load.
-INSTRUCTIONS = {
-    0x02: "block", 0x03: "loop", 0x0B: "end", 0x0C: "br", 0x0D: "br_if",
-    0x0F: "return", 0x10: "call", 0x1A: "drop",
-    0x20: "local.get", 0x21: "local.set", 0x22: "local.tee",
-    0x2B: "f64.load", 0x39: "f64.store",
-    0x41: "i32.const", 0x44: "f64.const",
-    0x45: "i32.eqz", 0x4E: "i32.ge_s", 0x6A: "i32.add", 0x6C: "i32.mul",
-    0x74: "i32.shl", 0xA0: "f64.add", 0xA2: "f64.mul", 0xA5: "f64.max",
-}
-
-
-class _Reader:
-    def __init__(self, data: bytes, pos: int = 0, end: int | None = None):
-        self.data = data
-        self.pos = pos
-        self.end = len(data) if end is None else end
-
-    def byte(self) -> int:
-        if self.pos >= self.end:
-            raise Rejected("module", "it ends in the middle of a section")
-        value = self.data[self.pos]
-        self.pos += 1
-        return value
-
-    def uleb(self) -> int:
-        result = shift = 0
-        while True:
-            byte = self.byte()
-            result |= (byte & 0x7F) << shift
-            shift += 7
-            if not byte & 0x80:
-                return result
-
-    def sleb(self) -> int:
-        result = shift = 0
-        while True:
-            byte = self.byte()
-            result |= (byte & 0x7F) << shift
-            shift += 7
-            if not byte & 0x80:
-                if byte & 0x40:
-                    result -= 1 << shift
-                return result
-
-    def raw(self, n: int) -> bytes:
-        if self.pos + n > self.end:
-            raise Rejected("module", "it ends in the middle of a section")
-        chunk = self.data[self.pos:self.pos + n]
-        self.pos += n
-        return chunk
-
-    def name(self) -> str:
-        return self.raw(self.uleb()).decode("utf-8")
-
-
-@dataclass
-class WasmFunction:
-    params: tuple[int, ...]
-    results: tuple[int, ...]
-    locals: tuple[int, ...]
-    code: list[tuple[int, int, int]]
-    ends: dict[int, int]
-
-
-@dataclass
-class WasmModule:
-    """A decoded module the sandbox has agreed to run."""
-
-    functions: list[WasmFunction]
-    pages: int
-    exports: dict[str, tuple[int, int]]
-    data: list[tuple[int, bytes]]
-    size: int
-
-    @classmethod
-    def decode(cls, wasm: bytes) -> WasmModule:
-        """Read a module, and refuse anything the sandbox does not offer.
-
-        Imports are refused, because a wasm32-unknown-unknown module has no
-        host to import from. So are the instructions and sections the
-        interpreter does not implement, and more memory than it gives.
-        """
-        if wasm[:8] != WASM_HEADER:
-            raise Rejected("module", "it is not WebAssembly version 1")
-        reader = _Reader(wasm, 8)
-        types: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
-        indices: list[int] = []
-        pages = 0
-        exports: dict[str, tuple[int, int]] = {}
-        bodies: list[WasmFunction] = []
-        data: list[tuple[int, bytes]] = []
-        while reader.pos < len(wasm):
-            number = reader.byte()
-            size = reader.uleb()
-            section = _Reader(wasm, reader.pos, reader.pos + size)
-            reader.pos += size
-            if number == 0:
-                continue
-            if number == 1:
-                for _ in range(section.uleb()):
-                    if section.byte() != 0x60:
-                        raise Rejected("module", "a type is not a function")
-                    params = tuple(section.byte()
-                                   for _ in range(section.uleb()))
-                    results = tuple(section.byte()
-                                    for _ in range(section.uleb()))
-                    types.append((params, results))
-            elif number == 2:
-                count = section.uleb()
-                if count:
-                    module, name = section.name(), section.name()
-                    raise Rejected("module", (
-                        f"it imports {module}.{name}; a wasm32-unknown-"
-                        f"unknown module imports nothing, and the sandbox "
-                        f"offers no host functions"))
-            elif number == 3:
-                indices = [section.uleb() for _ in range(section.uleb())]
-            elif number == 5:
-                for _ in range(section.uleb()):
-                    flag = section.byte()
-                    pages = section.uleb()
-                    if flag:
-                        section.uleb()
-                if pages > MAX_PAGES:
-                    raise Rejected("module", (
-                        f"it asks for {pages} pages of memory; the sandbox "
-                        f"gives {MAX_PAGES}"))
-            elif number == 7:
-                for _ in range(section.uleb()):
-                    name = section.name()
-                    exports[name] = (section.byte(), section.uleb())
-            elif number == 10:
-                for index in range(section.uleb()):
-                    params, results = types[indices[index]]
-                    bodies.append(cls._function(section, params, results))
-            elif number == 11:
-                for _ in range(section.uleb()):
-                    if section.byte() != 0:
-                        raise Rejected("module", "a data segment is passive")
-                    if section.byte() != 0x41:
-                        raise Rejected("module", "a data offset is not a "
-                                                 "constant")
-                    offset = section.sleb()
-                    if section.byte() != 0x0B:
-                        raise Rejected("module", "a data offset is not a "
-                                                 "constant")
-                    data.append((offset, section.raw(section.uleb())))
-            else:
-                raise Rejected("module", (
-                    f"section {number} is outside what the sandbox runs"))
-        return cls(bodies, pages, exports, data, len(wasm))
-
-    @staticmethod
-    def _function(section: _Reader, params: tuple[int, ...],
-                  results: tuple[int, ...]) -> WasmFunction:
-        size = section.uleb()
-        body = _Reader(section.data, section.pos, section.pos + size)
-        section.pos += size
-        local_types: list[int] = []
-        for _ in range(body.uleb()):
-            count, kind = body.uleb(), body.byte()
-            local_types += [kind] * count
-        code: list[tuple[int, int, int]] = []
-        ends: dict[int, int] = {}
-        open_blocks: list[int] = []
-        while body.pos < body.end:
-            op = body.byte()
-            if op not in INSTRUCTIONS:
-                raise Rejected("module", (
-                    f"instruction 0x{op:02x} is outside the sandbox's "
-                    f"instruction set"))
-            a = b = 0
-            if op in (0x02, 0x03):
-                if body.byte() != 0x40:
-                    raise Rejected("module", "a block returns a value")
-                open_blocks.append(len(code))
-            elif op == 0x0B:
-                if open_blocks:
-                    ends[open_blocks.pop()] = len(code)
-            elif op in (0x0C, 0x0D, 0x10, 0x20, 0x21, 0x22):
-                a = body.uleb()
-            elif op in (0x2B, 0x39):
-                body.uleb()
-                a = body.uleb()
-            elif op == 0x41:
-                a = body.sleb()
-            elif op == 0x44:
-                a = struct.unpack("<d", body.raw(8))[0]  # type: ignore[assignment]
-            code.append((op, a, b))
-        if open_blocks or not code or code[-1][0] != 0x0B:
-            raise Rejected("module", "a function body is not closed")
-        return WasmFunction(params, results, tuple(local_types), code, ends)
-
-
-def _i32(value: int) -> int:
-    value &= 0xFFFFFFFF
-    return value - (1 << 32) if value & 0x80000000 else value
-
-
-class WasmInstance:
-    """A running module: its own memory, and a budget of fuel."""
-
-    def __init__(self, module: WasmModule, fuel: int = FUEL):
-        self.module = module
-        self.memory = bytearray(module.pages * PAGE)
-        self.fuel = fuel
-        self.burned = 0
-        self.depth = 0
-        for offset, chunk in module.data:
-            if offset < 0 or offset + len(chunk) > len(self.memory):
-                raise Rejected("module", "a data segment lies outside memory")
-            self.memory[offset:offset + len(chunk)] = chunk
-
-    def call(self, export: str, *args: Any) -> list[Any]:
-        kind, index = self.module.exports.get(export, (None, None))
-        if kind != 0x00 or index is None:
-            raise Trap(f"no exported function {export!r}")
-        try:
-            return self._invoke(index, list(args))
-        except (IndexError, KeyError, struct.error) as exc:
-            raise Trap(f"invalid module: {type(exc).__name__}") from exc
-
-    def read_f64s(self, offset: int, count: int) -> list[float]:
-        return list(struct.unpack_from(f"<{count}d", self.memory, offset))
-
-    def _address(self, base: int, offset: int) -> int:
-        address = (base & 0xFFFFFFFF) + offset
-        if address + 8 > len(self.memory):
-            raise Trap("out of bounds memory access")
-        return address
-
-    def _invoke(self, index: int, args: list[Any]) -> list[Any]:
-        self.depth += 1
-        if self.depth > 64:
-            raise Trap("call stack exhausted")
-        fn = self.module.functions[index]
-        local = args + [0.0 if t == F64 else 0 for t in fn.locals]
-        stack: list[Any] = []
-        labels: list[tuple[int, int, bool]] = []
-        code, pc = fn.code, 0
-        while True:
-            if self.burned >= self.fuel:
-                raise Trap("out of fuel")
-            self.burned += 1
-            op, a, _ = code[pc]
-            pc += 1
-            if op == 0x20:
-                stack.append(local[a])
-            elif op == 0x21:
-                local[a] = stack.pop()
-            elif op == 0x41 or op == 0x44:
-                stack.append(a)
-            elif op == 0x6A:
-                y = stack.pop()
-                stack.append(_i32(stack.pop() + y))
-            elif op == 0x6C:
-                y = stack.pop()
-                stack.append(_i32(stack.pop() * y))
-            elif op == 0x74:
-                y = stack.pop()
-                stack.append(_i32(stack.pop() << (y & 31)))
-            elif op == 0x2B:
-                at = self._address(stack.pop(), a)
-                stack.append(struct.unpack_from("<d", self.memory, at)[0])
-            elif op == 0x39:
-                value = stack.pop()
-                at = self._address(stack.pop(), a)
-                struct.pack_into("<d", self.memory, at, value)
-            elif op == 0xA0:
-                y = stack.pop()
-                stack.append(stack.pop() + y)
-            elif op == 0xA2:
-                y = stack.pop()
-                stack.append(stack.pop() * y)
-            elif op == 0xA5:
-                y = stack.pop()
-                stack.append(fmax(stack.pop(), y))
-            elif op == 0x4E:
-                y = stack.pop()
-                stack.append(1 if stack.pop() >= y else 0)
-            elif op == 0x45:
-                stack.append(1 if stack.pop() == 0 else 0)
-            elif op == 0x02:
-                labels.append((fn.ends[pc - 1] + 1, len(stack), False))
-            elif op == 0x03:
-                labels.append((pc, len(stack), True))
-            elif op == 0x0B:
-                if not labels:
-                    break
-                labels.pop()
-            elif op == 0x0C or (op == 0x0D and stack.pop() != 0):
-                target, height, is_loop = labels[-1 - a]
-                del stack[height:]
-                del labels[len(labels) - a - (0 if is_loop else 1):]
-                pc = target
-            elif op == 0x0D:
-                pass
-            elif op == 0x22:
-                local[a] = stack[-1]
-            elif op == 0x1A:
-                stack.pop()
-            elif op == 0x10:
-                callee = self.module.functions[a]
-                count = len(callee.params)
-                call_args = stack[len(stack) - count:] if count else []
-                del stack[len(stack) - count:]
-                stack.extend(self._invoke(a, call_args))
-            elif op == 0x0F:
-                break
-        self.depth -= 1
-        return stack[len(stack) - len(fn.results):] if fn.results else []
 
 
 @dataclass(frozen=True)
@@ -2611,7 +2192,7 @@ def _sandbox(bp: Blueprint, agent: SovereignAgent) -> None:
               f"{len(module.functions)} functions, {module.pages} page, "
               f"imports {deployment.imports}, fuel used {deployment.fuel}")
         bp.hold("Deploy compiled the trained GCN to wasm with no imports",
-                deployment.wasm[:8] == WASM_HEADER and deployment.imports == 0
+                deployment.wasm[:8] == wasm.HEADER and deployment.imports == 0
                 and set(module.exports) == {"forward", "memory"},
                 f"{len(deployment.wasm)} bytes, exports forward and memory")
         model = agent.models["gnn"]
@@ -2630,10 +2211,10 @@ def _sandbox(bp: Blueprint, agent: SovereignAgent) -> None:
     }
     outcome: dict[str, str] = {}
     memory_intact = False
-    for name, wasm in probes.items():
+    for name, probe in probes.items():
         try:
-            instance = WasmInstance(WasmModule.decode(wasm), fuel=50_000)
-        except Rejected as exc:
+            instance = WasmInstance(WasmModule.decode(probe), fuel=50_000)
+        except Refused as exc:
             outcome[name] = "refused at load: " + exc.reason
         else:
             before = bytes(instance.memory)

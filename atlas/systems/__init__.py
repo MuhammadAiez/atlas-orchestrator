@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the twelve with code behind
+``atlas.catalog`` holds all 40 designs. This holds the thirteen with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 12,
-    #  'rules_catalogued': 265, 'rules_enforced': 100, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 13,
+    #  'rules_catalogued': 265, 'rules_enforced': 108, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 100 are enforced in code - over a third. A platform that
+designed and 108 are enforced in code - over a third. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -1411,8 +1411,9 @@ _SOVEREIGN = RunnableSystem(
                    "the agent imports and of every skill and plugin before it "
                    "registers, for the compiler's forbid(unsafe_code) and an "
                    "empty dependency table",
-                   "WasmModule and WasmInstance, a standard-library "
-                   "WebAssembly interpreter, for a wasm32 runtime, with "
+                   "WasmModule and WasmInstance, the standard-library "
+                   "WebAssembly interpreter in atlas.wasm, for a wasm32 "
+                   "runtime, with "
                    "compile_gcn writing the binary by hand where the crate "
                    "would build for wasm32-unknown-unknown",
                    "synthetic DVS, log and sensor sources for real devices, "
@@ -1508,9 +1509,149 @@ _SOVEREIGN = RunnableSystem(
     ),
 )
 
+_NEXUS_PLAY = RunnableSystem(
+    slug="nexus-play-entertainment-graph",
+    module="atlas.systems.nexus_play_entertainment_graph",
+    summary="Puzzles, mini-games and rooms chained through one activity "
+            "graph: players report signed results over a loopback edge, "
+            "developers' agents run as scoped, fuel-metered WebAssembly, and "
+            "the graph is reweighted nightly from a hash-chained event log.",
+    substitutions=("atlas.wasm for Wasmtime/WASI: agents are WebAssembly "
+                   "modules offered only nexus.* host functions, one set per "
+                   "declared scope, and no WASI",
+                   "EdgeGateway, a ThreadingHTTPServer on loopback, for the "
+                   "Rust realtime gateway, the NestJS core API and the edge, "
+                   "with HS256 JWTs verified by hmac",
+                   "HMAC-SHA256 for the signatures on results and modules, "
+                   "where a production gateway would use public-key "
+                   "signatures the standard library does not have",
+                   "EventLog, a hash-chained SQLite table, for ClickHouse, and "
+                   "EventBus for the NATS/Kafka event bus",
+                   "MlService, a smoothed completion rate per edge retrained "
+                   "from the log alone, for the FastAPI and PyTorch ranking "
+                   "model",
+                   "Ledger, a hash-chained double-entry table, for the "
+                   "on-chain or ledger record",
+                   "CarbonStandIn, a loopback server answering "
+                   "electricityMap's /v3/carbon-intensity/latest in its "
+                   "response shape, for the electricityMap API",
+                   "simulated players for the React Native and SvelteKit "
+                   "clients"),
+    not_implemented=("the clients, the WebRTC mesh and SFU, and the Pulumi "
+                     "and Helm infrastructure",
+                     "leverage tokens and on-chain settlement",
+                     "registering the collective mark with a trademark "
+                     "office: the program is enforced as a gate in code",
+                     "calls to the real electricityMap API"),
+    rules=(
+        Mechanism(
+            'Agents run only as sandboxed WASM modules in Wasmtime with '
+            'fuel-metered execution, so they cannot spin idle VMs.',
+            'AgentRuntime.install accepts an agent only as a WebAssembly '
+            'module that WasmModule.decode admits, and gives it no thread, '
+            'process or start function. AgentRuntime.deliver runs each agent '
+            'inside one room event, on that delivery\'s fuel and no more, and '
+            'a trapped delivery\'s effects are discarded. The run stops an '
+            'agent that never returns at exactly its fuel, keeps the room '
+            'working after it, and refuses a module importing WASI',
+            evidence=("AgentRuntime.install", "AgentRuntime.deliver",
+                      "AgentRuntime._run_one", "WasmModule.decode",
+                      "WasmInstance.call")),
+        Mechanism(
+            'Each AgentNode declares explicit scopes (read_graph, '
+            'emit_reward, unlock_node, send_room_message, trigger_agent) '
+            'enforced as least privilege.',
+            'A Manifest declares scopes, and offered_for gives decode the '
+            'host functions of those scopes and nothing else, so a module '
+            'importing outside them is refused at install. install also '
+            'refuses an unknown scope and a declared scope the module never '
+            'imports. unlock_node reaches only the nodes its room\'s reward '
+            'edges name, and traps on any other',
+            evidence=("AgentRuntime.install", "offered_for",
+                      "ActivityGraph.reward_targets")),
+        Mechanism(
+            'The orchestrator validates client-emitted signed results before '
+            'advancing the graph and hands clients signed WASM plus room '
+            'tokens.',
+            'Orchestrator.submit_result calls validate_result before anything '
+            'moves: the HMAC over the canonical payload, the session, the '
+            'current node, an unused nonce and a score in range. Entering a '
+            'room, the reply carries each agent\'s module with its signature '
+            'and a room token from the realtime gateway, and the client '
+            'verifies the module before keeping it. The run shows a forged '
+            'result leave the session where it was, and an altered module '
+            'refused',
+            evidence=("Orchestrator.submit_result",
+                      "Orchestrator.validate_result", "sign_wasm",
+                      "verify_wasm", "Player.receive_agents",
+                      "RealtimeGateway.issue_room_token")),
+        Mechanism(
+            'JWT authentication and rate limiting sit at the edge/API '
+            'gateway, and the realtime gateway issues room tokens for '
+            'session access.',
+            'EdgeGateway.authorize runs before any route: a bearer JWT that '
+            'jwt_decode accepts only as HS256, with a valid signature, '
+            'issuer, audience and expiry, then a per-subject TokenBucket '
+            'that answers 429 with Retry-After. Room routes take a room '
+            'token instead, which RealtimeGateway.admit accepts only for '
+            'that room and before it expires',
+            evidence=("EdgeGateway.authorize", "jwt_decode",
+                      "TokenBucket.take", "RealtimeGateway.admit",
+                      "RealtimeGateway.join")),
+        Mechanism(
+            'All activity events are routed to ClickHouse, forming an '
+            'auditable event log used for nightly retraining and graph '
+            'reweighting.',
+            'Every activity goes through EventBus.publish, which appends it '
+            'to EventLog before any subscriber sees it, each row hashed over '
+            'the one before. EventLog.verify names the first row that does '
+            'not hold. MlService.retrain reads the log and nothing else, '
+            'refuses one whose chain breaks, and gives the same weights from '
+            'a copy; nightly reweights the graph once a day',
+            evidence=("EventBus.publish", "EventLog.append", "EventLog.verify",
+                      "MlService.retrain", "MlService.nightly")),
+        Mechanism(
+            'Agent-triggered purchases are split 70/30 for developers and '
+            'tracked on-chain or in a ledger.',
+            'Orchestrator.purchase accepts a purchase only when the event log '
+            'holds the named agent\'s offer of that item, at that price, in '
+            'the buyer\'s room. split gives the developer price * 70 // 100 '
+            'cents and the platform the rest, and Ledger.record_purchase '
+            'posts the three legs to a hash-chained double-entry table whose '
+            'verify finds an altered row or an unbalanced transaction',
+            evidence=("Orchestrator.purchase", "split",
+                      "Ledger.record_purchase", "Ledger.verify")),
+        Mechanism(
+            'Scheduling policy selects the lowest-carbon region per session '
+            'via the electricityMap API.',
+            'Orchestrator.start_session asks CarbonScheduler.pick, which reads '
+            'each region\'s zone from the electricityMap endpoint with its '
+            'auth-token and takes the lowest intensity. A zone that cannot be '
+            'read is not a candidate, and with none readable the home region '
+            'is used and the session recorded as carbon unknown. The run '
+            'shows the choice change as the grid does',
+            evidence=("Orchestrator.start_session", "CarbonScheduler.pick",
+                      "CarbonScheduler.intensity")),
+        Mechanism(
+            'A Certified Agent collective mark program gates developer '
+            'co-branding under the \'Nexus Play Certified: <AgentName>\' '
+            'sub-mark.',
+            'CertificationBoard.certify runs a module through a battery of '
+            'events in a scratch room and refuses one that does not verify, '
+            'does not install or traps, and otherwise grants exactly '
+            '"Nexus Play Certified: <AgentName>" for that module\'s hash. '
+            'check_branding refuses the mark in a room message or listing '
+            'from an agent without that certificate, for another module, or '
+            'in any other form',
+            evidence=("CertificationBoard.certify",
+                      "CertificationBoard.check_branding",
+                      "CertificationBoard.listing")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
-             _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN)
+             _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY)
 
 
 @lru_cache(maxsize=1)

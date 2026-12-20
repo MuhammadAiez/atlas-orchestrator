@@ -32,13 +32,65 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.11.0
+## Unreleased — will be 0.12.0
+
+- systems running: 13 of 40
+- governance rules enforced: 108 of 265
+
+Stage 24 (this change) — the Nexus Play Entertainment Graph runs, the
+thirteenth system, with all eight of its rules enforced. Puzzles, mini-games
+and a room are chained through one activity graph. Players are clients over
+loopback HTTP: the edge accepts only HS256 JWTs and rate limits each subject,
+answering 429 with Retry-After. A room admits only a room token for that
+room. The orchestrator checks every signed result before the graph moves,
+so a forged result, a replayed nonce, a result for another node or a score
+out of range leaves the session where it was. Developers' agents are real
+WebAssembly modules, written byte by byte. Each is offered only the host
+functions of the scopes it declares, and is refused at install for an
+import outside them, WASI included, for a scope it never imports, or for an
+unknown scope. An agent runs only inside one room event, on that event's
+fuel. One that never returns is stopped at exactly its fuel, its reward is
+discarded, and the room carries on. On the third solved puzzle the certified
+`hint_bot` opens the locked vault through its room's reward edge, and an
+agent unlocking any other node traps. Every activity goes through one bus
+into a hash-chained SQLite log standing in for ClickHouse. The nightly job
+retrains edge weights from that log alone, refuses a tampered log, and gets
+the same weights from a copy. A purchase counts only when the log holds the
+agent's offer of that item at that price in the buyer's room. It is split
+`price * 70 // 100` to the developer in a hash-chained double-entry ledger.
+Each session goes to the cleanest grid, read from a loopback server that
+answers electricityMap's endpoint in its shape, and skips a zone it cannot
+read. The mark "Nexus Play Certified: <AgentName>" is granted after a battery
+of events, and only for the module certified. An uncertified agent's use of
+it never reaches the room.
+The sandbox moved into the library. The Sovereign Agent's WebAssembly
+interpreter is now `atlas.wasm`. It gives a module only the host functions it
+is offered, at the signatures offered, and charges fuel for each host call.
+The Sovereign Agent offers it none. Node.js found a bug in it on the first
+day. `Asm.unless` wrote its condition before the block it guarded, where a
+block cannot reach it. The interpreter ran it, because it does not validate
+operand stacks, and V8 refused the module. The condition now goes inside
+the block, the gap is stated in the module's docstring, and the tests run
+every agent the system hosts in V8 as well. The run's own players also
+tripped the rate limiter until they paced themselves at its refill rate,
+which is the behaviour a well-made client has anyway. 1313 tests. C3
+reopened as designed: 0.11.0 runs twelve systems, and the tree runs thirteen
+until 0.12.0 ships it.
+
+After 0.11.0 (`c7ba67c`) — 0.11.0 is published, uploaded on 2026-12-20,
+and installing it from PyPI reports 12 systems and 100 rules, the figures
+Stage 23 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.12.0, and C3 holds until the next adoption reopens it.
+
+## 0.11.0 — 2026-12-20
 
 - systems running: 12 of 40
 - governance rules enforced: 100 of 265
 
-Stage 23 (this change) — the Sovereign Agent runs, the twelfth system, with
-all seven of its rules enforced. One agent polls three synthetic sources,
+Stage 23 (`5582d64`, merged in `d664e61`) — the Sovereign Agent runs, the
+twelfth system, with all seven of its rules enforced. One agent polls three
+synthetic sources,
 keeps the most salient events, consolidates them into a belief graph, and
 chooses every action through a softmax policy with reward. Its seven skills
 sit behind capability grants. With no grant a skill raises `Denied` before
