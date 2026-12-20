@@ -25,6 +25,7 @@ from pathlib import Path
 from unittest import mock
 
 from atlas.budget import Budget
+from atlas import wasm
 from atlas.runtime import Atlas
 from atlas.systems import sovereign_agent as sa
 from tests.helpers import temp_workspace
@@ -610,17 +611,6 @@ class TestTheModels(unittest.TestCase):
 # Rule 7: WebAssembly
 # ---------------------------------------------------------------------------
 
-class TestTheEncoding(unittest.TestCase):
-    def test_leb128_matches_the_specification_examples(self):
-        self.assertEqual(sa.uleb(624485), bytes([0xE5, 0x8E, 0x26]))
-        self.assertEqual(sa.sleb(-123456), bytes([0xC0, 0xBB, 0x78]))
-        self.assertEqual(sa.sleb(63), b"\x3f")
-        self.assertEqual(sa.sleb(64), b"\xc0\x00")
-        for value in (0, 1, -1, 300, -300, 2**31 - 1, -2**31):
-            reader = sa._Reader(sa.sleb(value))
-            self.assertEqual(reader.sleb(), value)
-
-
 class TestTheSandbox(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -649,7 +639,7 @@ class TestTheSandbox(unittest.TestCase):
             L.t1, L.n * L.hidden)))
 
     def test_imports_are_refused_before_anything_runs(self):
-        with self.assertRaises(sa.Rejected) as caught:
+        with self.assertRaises(wasm.Refused) as caught:
             sa.WasmModule.decode(sa.wasi_module())
         self.assertIn("wasi_snapshot_preview1.fd_write",
                       caught.exception.reason)
@@ -679,17 +669,17 @@ class TestTheSandbox(unittest.TestCase):
         self.assertEqual(instance.burned, 10_000)
 
     def test_memory_cannot_grow(self):
-        with self.assertRaises(sa.Rejected) as caught:
+        with self.assertRaises(wasm.Refused) as caught:
             sa.WasmModule.decode(sa.grow_module())
         self.assertIn("instruction 0x40", caught.exception.reason)
 
     def test_more_memory_than_the_sandbox_gives_is_refused(self):
-        with self.assertRaises(sa.Rejected):
+        with self.assertRaises(wasm.Refused):
             sa.WasmModule.decode(sa._one_function_module(
                 b"", pages=sa.MAX_PAGES + 1))
 
     def test_something_that_is_not_wasm_is_refused(self):
-        with self.assertRaises(sa.Rejected):
+        with self.assertRaises(wasm.Refused):
             sa.WasmModule.decode(b"\x7fELF" + bytes(20))
 
     def test_an_unknown_export_traps(self):
