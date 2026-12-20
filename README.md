@@ -24,6 +24,12 @@ print(atlas.audit.tail(2))              # every decision, persisted
 
 ---
 
+## Demo
+
+![atlas-orchestrator demo: a terminal walkthrough of a real run](demo/demo.gif)
+
+Video version: [demo/demo.mp4](demo/demo.mp4)
+
 ## Why this exists
 
 LangGraph and LangChain are good at composing LLM calls into graphs. What they leave to you is the part that decides whether an agent is safe to run unattended: policy, approval, budgets, audit, and the boundary around tools.
