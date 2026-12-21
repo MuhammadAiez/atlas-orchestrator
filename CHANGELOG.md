@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.12.0
+## Unreleased — will be 0.13.0
 
 - systems running: 13 of 40
 - governance rules enforced: 108 of 265
 
-Stage 24 (this change) — the Nexus Play Entertainment Graph runs, the
+After 0.12.0 (this change) — 0.12.0 is published, uploaded on 2026-12-20,
+and installing it from PyPI reports 13 systems and 108 rules, the figures
+Stage 24 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.13.0, and C3 holds until the next adoption reopens it.
+
+## 0.12.0 — 2026-12-20
+
+- systems running: 13 of 40
+- governance rules enforced: 108 of 265
+
+Stage 24 (`85420f7`, merged in `7b939df`) — the Nexus Play Entertainment Graph runs, the
 thirteenth system, with all eight of its rules enforced. Puzzles, mini-games
 and a room are chained through one activity graph. Players are clients over
 loopback HTTP: the edge accepts only HS256 JWTs and rate limits each subject,

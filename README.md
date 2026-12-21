@@ -50,8 +50,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.11.0**, which runs 12 of the forty
-catalogued systems and enforces 100 of their 265 governance rules. Every
+The latest published release is **0.12.0**, which runs 13 of the forty
+catalogued systems and enforces 108 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -252,9 +252,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.11.0 prints twelve
-of these: nexus-play-entertainment-graph is the thirteenth and ships in
-0.12.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.12.0 prints the
+same thirteen; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
+ran.
 
 ```
   aegis
