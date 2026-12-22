@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.13.0
+## Unreleased — will be 0.14.0
 
 - systems running: 14 of 40
 - governance rules enforced: 114 of 265
 
-Stage 25 (this change) — the Digital Housing Enterprise runs, the fourteenth
+After 0.13.0 (this change) — 0.13.0 is published, uploaded on 2026-12-22,
+and installing it from PyPI reports 14 systems and 114 rules, the figures
+Stage 25 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.14.0, and C3 holds until the next adoption reopens it.
+
+## 0.13.0 — 2026-12-22
+
+- systems running: 14 of 40
+- governance rules enforced: 114 of 265
+
+Stage 25 (`9eaba74` and `64a509d`, merged in `34a1cae`) — the Digital Housing Enterprise runs, the fourteenth
 system, with all six of its rules enforced. Its 20 agents run as 27 processes
 of their own, and from one brief they lay out, model, check, draw, sell and
 secure a housing society of six houses. The run leaves `society.png` and
