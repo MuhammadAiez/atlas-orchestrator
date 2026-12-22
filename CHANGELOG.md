@@ -34,10 +34,42 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.15.0
 
-- systems running: 15 of 40
-- governance rules enforced: 118 of 265
+- systems running: 16 of 40
+- governance rules enforced: 126 of 265
 
-After 0.14.0 (this change) — 0.14.0 is published, uploaded on 2026-12-22,
+Stage 27 (this change) — the C++ Finance AI Skills run, the sixteenth system,
+with all eight of their rules enforced. One agent modernizes a legacy C++
+pricing library from its syntax tree and two draft changes to it. Every change
+must build, pass its unit tests, return the last version's values, obey six
+laws of option prices, keep the exported symbols and be measured before anyone
+approves it. The finished library prices an American put with 48% fewer
+instructions. A feed parser is fuzzed, which finds a read past the end of a
+line and an overflow. A portfolio policy is trained on Sharpe less a drawdown
+penalty, an execution agent has to beat VWAP by more than chance, and a
+service is deployed only if it can be watched. The pair programmers' drafts
+are scripted and the markets are made up. Of the 150 skills the page counts,
+eight run.
+The package cannot assume a C++ compiler, so it now holds one, for a subset of
+C++20 that targets `atlas.wasm`. It agrees with `clang++` and `g++` about 66 of
+68 programs and is stricter about the other two, and 3,000 results of random
+functions were the same to the last bit. libFuzzer finds the same two faults
+in the parser. `--native` builds the results with the compiler on the machine.
+`atlas.telemetry` joined the library: metrics, alerts, traces and logs in the
+formats of Prometheus, Grafana and OpenTelemetry, which four designs each ask
+for. Its answers to 168 queries and its alerts are the ones Prometheus gave.
+`atlas.wasm` gained the arithmetic a compiler needs, compared with V8 bit for
+bit, and now refuses code after a function's end, as V8 does.
+Two faults got past all 31 outcomes. The compiler zeroed an array by the value
+of an unrelated variable, and the parser it was used in happened to work. A
+test of a two-line program found it, and every module the tests compile is now
+given to V8 as well. A change that dropped a parameter was accepted where
+nobody outside used the library, because the call was made with a number too
+many and answered. The tests written for planted faults found that one, and a
+call that does not fit is now refused.
+1539 tests. C3 reopened as designed: 0.14.0 runs fifteen systems, and the
+tree runs sixteen until 0.15.0 ships it.
+
+After 0.14.0 (`4ffeb5d`) — 0.14.0 is published, uploaded on 2026-12-22,
 and installing it from PyPI reports 15 systems and 118 rules, the figures
 Stage 26 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to

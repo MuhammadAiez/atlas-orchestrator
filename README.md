@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 118 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 353 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 126 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 387 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -132,19 +132,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-15 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+16 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the sixteenth system, the tool will tell you which one is
+If you want to add the seventeenth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 25 that do not run by how much governance they carry,
+It ranks the 24 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -204,7 +204,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Fifteen of the forty have had that work done. The AURGUS control plane is the
+Sixteen of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -252,9 +252,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.14.0 prints the
-same fifteen; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
-ran.
+The listing below is this source tree's. An installed 0.14.0 prints fifteen
+of these: c-finance-ai-skills is the sixteenth and ships in 0.15.0.
+[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -263,6 +263,9 @@ ran.
   aurgus-control-plane
     A curator agent's skill proposals are swept for credentials, scored on a held-out set, gated by policy and a human, then promoted with evidence and rolled back on canary regression.
     governance: 10/12 rules enforced
+  c-finance-ai-skills
+    Agents that modernize and extend a C++ pricing library, whose every change must compile, pass its tests, obey the laws of option prices, keep the ABI and be measured before approval.
+    governance: 8/8 rules enforced
   digital-housing-enterprise-agent-system
     Twenty agents, each a confined process on a permissioned message bus, design, engineer, draw, sell and secure a housing society from one brief, while side-cars move the work of any that stall.
     governance: 6/6 rules enforced
@@ -303,14 +306,14 @@ ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-15 of 40 catalogued systems run.
-118 of 265 catalogued governance rules are enforced in code
+16 of 40 catalogued systems run.
+126 of 265 catalogued governance rules are enforced in code
 (10 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 118, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 126, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1097,7 +1100,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1433 tests covering policy ordering**, the approval gate, and the rest of
+**1539 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1126,7 +1129,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All fifteen systems, end to end.** The Hub-blackout and mind-blackout
+**All sixteen systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1176,7 +1179,13 @@ where those are installed. The Scalable Economy agent's code check is tried
 with 29 ways of breaking its instructions, and its fact check with 30 changed
 figures and 22 that only look changed. Its stand-in for pandas gives the
 answers pandas gave, and its MCP server and client are run against the
-official SDK where that is installed.
+official SDK where that is installed. The C++ Finance skills' compiler is held
+to `clang++` and `g++` where they are installed: they accept and refuse the
+same programs, and random functions give the same bits. libFuzzer finds the
+two faults the system's own fuzzer finds, and V8 accepts every module. A fault
+is planted against each gate a change must pass, and against each law of option
+prices. The answers and alerts of `atlas.telemetry` are the ones Prometheus
+gave for the same samples.
 
 **Claims checked against something other than this repository.** Every
 other check here compares this tree with itself, so the changelog's record

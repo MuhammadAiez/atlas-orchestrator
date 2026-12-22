@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "70150614d527f952c77518ffd7773ff19c937965"
+  "commit": "80151e6dd36fe83ba39708aed2052b1adc8fa2fa"
  },
  "systems": [
   {
@@ -1029,7 +1029,7 @@
      "date": "2026-09-10"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/c_finance_ai_skills.py"
   },
   {
    "slug": "cli-hub-for-agents",
