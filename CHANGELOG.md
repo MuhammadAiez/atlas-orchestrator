@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.14.0
+## Unreleased — will be 0.15.0
 
 - systems running: 15 of 40
 - governance rules enforced: 118 of 265
 
-Stage 26 (this change) — the Scalable Economy AI Agent runs, the fifteenth
+After 0.14.0 (this change) — 0.14.0 is published, uploaded on 2026-12-22,
+and installing it from PyPI reports 15 systems and 118 rules, the figures
+Stage 26 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.15.0, and C3 holds until the next adoption reopens it.
+
+## 0.14.0 — 2026-12-22
+
+- systems running: 15 of 40
+- governance rules enforced: 118 of 265
+
+Stage 26 (`a236e10`, merged in `d15d74e`) — the Scalable Economy AI Agent runs, the fifteenth
 system, with all four of its rules enforced. Two of the rules are
 instructions to a model, which a model can ignore, so code holds each reply to
 them. Generated analysis code is read before it runs, and refused if it
