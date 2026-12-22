@@ -157,13 +157,22 @@ class NatsClient:
         try:
             self.sock.sendall(data)
         except OSError as exc:
-            raise BusClosed(str(exc)) from exc
+            raise self._closed(str(exc)) from exc
 
     def _fill(self) -> None:
-        chunk = self.sock.recv(65536)
+        try:
+            chunk = self.sock.recv(65536)
+        except (TimeoutError, socket.timeout):
+            raise
+        except OSError as exc:             # reset, or aborted on Windows
+            raise self._closed(str(exc)) from exc
         if not chunk:
-            raise BusClosed("; ".join(self.errors) or "the bus closed")
+            raise self._closed("the bus closed")
         self.buffer += chunk
+
+    def _closed(self, otherwise: str) -> BusClosed:
+        """Why the bus hung up: its own words, if it had any."""
+        return BusClosed("; ".join(self.errors) or otherwise)
 
     def _line(self) -> bytes:
         while b"\r\n" not in self.buffer:

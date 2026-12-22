@@ -355,6 +355,43 @@ class TestRuleTwoSubjects(_Folder):
         self.assertEqual(len(self.bus.server.errors), 1)
         self.assertIn("JSONDecodeError", self.bus.server.errors[0])
 
+    def test_a_refusal_survives_what_the_client_had_already_sent(self):
+        """The bus hangs up after an error, with the client still talking.
+
+        Closing with unread input resets the connection, and the reset can
+        overtake the error. Windows lost that race on this system's first
+        run there. The pause makes the late message late every time.
+        """
+        for opening, late in ((b'CONNECT {"user":"x","pass":"y"}\r\n',
+                               b"PING\r\n"),
+                              (b"SUB a 1\r\n", b"PING\r\n" * 50)):
+            with self.subTest(opening), socket.create_connection(
+                    self.bus.server.address, timeout=5) as raw:
+                raw.sendall(opening)
+                time.sleep(0.2)
+                raw.sendall(late)
+                time.sleep(0.2)
+                raw.sendall(late)
+                raw.shutdown(socket.SHUT_WR)
+                text = b""
+                while chunk := raw.recv(4096):
+                    text += chunk
+                self.assertTrue(text.endswith(
+                    b"-ERR 'Authorization Violation'\r\n"), text)
+
+    def test_a_reset_is_reported_as_the_bus_closing(self):
+        for errors, words in (([], "reset"), (["Authorization Violation"],
+                                             "^Authorization Violation$")):
+            client = self.join("w-1", "3DDesigner", "design")
+            client.errors = errors
+            with mock.patch.object(client, "sock") as sock:
+                sock.recv.side_effect = ConnectionResetError("reset")
+                sock.sendall.side_effect = ConnectionResetError("reset")
+                for act in (client.flush, client._fill):
+                    with self.subTest(errors), self.assertRaisesRegex(
+                            sv.BusClosed, words):
+                        act()
+
     def test_a_client_that_skips_connect_is_dropped(self):
         with socket.create_connection(self.bus.server.address,
                                       timeout=5) as raw:

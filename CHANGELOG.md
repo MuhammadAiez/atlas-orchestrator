@@ -64,11 +64,14 @@ replica was stuck, because the side-car counted a stuck replica as busy. A
 task that killed every worker went round without end; it is now given up
 after five attempts, and the run fails with a reason. The columns first stood
 on fixed bases under a wind load nobody had derived, and no frame ever failed.
+CI found a fourth, on Windows. The bus hung up on a wrong password before the
+client had read why, and the reset destroyed the error. It now waits for the
+client to finish, and the client reports a reset as the bus closing.
 The work was held to outside tools while it was written. The frames match
 OpenSees to the last digit reported, trimesh finds every solid closed, and
 `nats-server`, `nats-py` and `redis-cli` all talk to the parts that imitate
 them. The README's sentences about what is left to do are now checked too.
-1379 tests. C3 reopened as designed: 0.12.0 runs thirteen systems, and the
+1381 tests. C3 reopened as designed: 0.12.0 runs thirteen systems, and the
 tree runs fourteen until 0.13.0 ships it.
 
 After 0.12.0 (`aa7f306`) — 0.12.0 is published, uploaded on 2026-12-20,

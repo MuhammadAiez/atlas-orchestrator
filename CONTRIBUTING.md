@@ -51,8 +51,8 @@ to 2,321 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
 the Digital Housing Enterprise Agent System, the scaffold was 176 lines: it placed
 six governance rules verbatim, ten tool stubs and twenty capability mappings.
-The module came to 1,662 lines, with 1,030 more in its tests. The agents
-themselves are 1,882 more, in a file of their own that runs in each container.
+The module came to 1,679 lines, with 1,067 more in its tests. The agents
+themselves are 1,891 more, in a file of their own that runs in each container.
 All six rules are enforced, and the scaffold could not have known what any of
 them mean. The page never says which changes are critical, what an agent's
 assigned subject allows, what permanent forbids, how long is stalled, what

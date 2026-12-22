@@ -487,6 +487,23 @@ class _BusHandler(_Line):
             except OSError:
                 pass
 
+    def dismiss(self, error: str) -> None:
+        """Send a last error, and let the client read it before hanging up.
+
+        Closing a socket with input still unread resets the connection, and
+        the client can lose the error. So this side stops sending, and reads
+        whatever was on its way until the client closes, for a second.
+        """
+        self.send(f"-ERR '{error}'\r\n".encode())
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(1.0)
+            deadline = time.monotonic() + 1.0
+            while time.monotonic() < deadline and self.connection.recv(4096):
+                pass
+        except OSError:
+            pass
+
     def handle(self) -> None:
         bus: Bus = self.server.owner
         self.send(b"INFO " + json.dumps({
@@ -502,7 +519,7 @@ class _BusHandler(_Line):
                 verb = verb.upper()
                 if verb == "CONNECT":
                     if not bus.authenticate(self, json.loads(rest)):
-                        self.send(b"-ERR 'Authorization Violation'\r\n")
+                        self.dismiss("Authorization Violation")
                         return
                 elif verb == "PING":
                     self.send(b"PONG\r\n")
@@ -510,7 +527,7 @@ class _BusHandler(_Line):
                 elif verb == "PONG" or not verb:
                     continue
                 elif not self.user:
-                    self.send(b"-ERR 'Authorization Violation'\r\n")
+                    self.dismiss("Authorization Violation")
                     return
                 elif verb == "SUB":
                     bus.on_subscribe(self, rest.split())
@@ -522,7 +539,7 @@ class _BusHandler(_Line):
                     payload = self.rfile.read(size + 2)[:size]
                     bus.on_publish(self, parts[0], payload)
                 else:
-                    self.send(b"-ERR 'Unknown Protocol Operation'\r\n")
+                    self.dismiss("Unknown Protocol Operation")
                     return
         except OSError:
             return
