@@ -7,6 +7,7 @@ graft examples
 include LICENSE
 include atlas/py.typed
 recursive-include atlas/catalog_data *.json
+recursive-include atlas/grounded *.md *.json *.jsonl
 graft scripts
 
 # Every document the suite reads back. The sdist runs its own test suite as

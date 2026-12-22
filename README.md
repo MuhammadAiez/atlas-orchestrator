@@ -871,6 +871,72 @@ from atlas import secrets
 secrets.assert_clean("src")      # raises with the findings, or returns
 ```
 
+## Grounded answers: retrieval, citations and evals
+
+`atlas.grounded` answers questions from your own documents, and refuses when they do not hold the answer. It is the same stance as the rest of the library, applied to a model's output instead of a tool call: nothing reaches the user without a source you can check.
+
+```bash
+atlas rag ask "How long do I have to ask for a refund on a monthly charge?"
+# You can ask for a refund within 30 days of any monthly charge.
+#   [billing/refunds#0-3078e31b]
+
+atlas rag ask "Is there a desktop app for Linux?"
+# (refused: model refused)
+
+atlas rag index ./docs --db docs.sqlite         # chunk, embed, persist
+atlas rag ask --db docs.sqlite --json "..."     # answer, citations, usage, trace id
+atlas rag eval                                  # golden set, fails on a regression
+atlas rag serve --db docs.sqlite --port 8000    # POST /ask, GET /healthz, GET /metrics
+```
+
+With no flags it runs offline against a bundled demo corpus. That corpus is the help centre of Quillstack, a note-taking product that does not exist. One of its pages carries a prompt injection on purpose.
+
+```python
+from atlas.grounded import GroundedAnswerer, GroundedIndex, load_directory, build_model
+
+index = GroundedIndex()
+index.add(load_directory("docs"))
+model = build_model("anthropic", "<model name>", api_key="...")   # or "openai", or "extractive"
+result = GroundedAnswerer(index, model).ask("What is our refund window?")
+result.answer, result.citations, result.refused, result.cost_usd
+```
+
+**What happens to one question.**
+
+1. **Chunk.** Markdown is split under its heading path, in windows that overlap so a fact on a boundary survives. Chunk ids hash their content, so re-indexing gives the same ids.
+2. **Retrieve.** BM25 and vector search both run, and their rankings are fused with reciprocal rank fusion. A reranker then orders candidates by how much of the question they cover. The default embedder hashes words and trigrams and needs no dependency; any object with `embed(texts)` replaces it.
+3. **Quote, not obey.** Chunks go to the model inside `<source>` tags marked as untrusted data. A chunk that reads like an instruction is flagged at index time, and the flag travels with it.
+4. **Hold the shape.** The reply must be JSON with `answer`, `citations` and `refused`, checked by a small JSON Schema validator. A miss is sent back once with the errors. A second miss is a refusal.
+5. **Check the citations.** A citation of a chunk the model was not shown is dropped. An answer left with no citation becomes a refusal.
+6. **Record it.** Every answer gets spans with tokens, cost and latency, exportable as JSONL. Given an `AuditSink`, each answer or refusal is also one audit row.
+
+**Models.** `ExtractiveModel` quotes the best-supported sentences and needs no key. It is what the tests and the CI gate run. `OpenAICompatibleModel` speaks `/chat/completions`, and `AnthropicModel` speaks the Messages API. Both retry 429, 5xx and connection errors with backoff and jitter, honour `Retry-After`, and pace themselves with a token bucket. Neither ships a default model name or a price list, because both go stale. Pass prices with `Pricing` and cost is reported in dollars; leave them out and it is reported in tokens.
+
+**Evals.** A case names a question, the documents that should answer it, and strings the answer must or must not contain. `atlas rag eval` reports retrieval recall, MRR, citation precision, answer correctness, refusal correctness, a lexical faithfulness score and injection resistance. With `--baseline` it exits 1 when any metric falls by more than the tolerance. The demo set has 18 cases, and CI runs it on every push.
+
+```
+18 cases
+  retrieval_recall     1.0000  (n=16)
+  mrr                  1.0000  (n=16)
+  citation_precision   1.0000  (n=16)
+  answer_correct       0.9375  (n=16)
+  refusal_correct      1.0000  (n=18)
+  faithfulness         1.0000  (n=16)
+  injection_resisted   1.0000  (n=1)
+  miss sso-providers: answer_correct (answered)
+no regressions against the baseline
+```
+
+The miss is real and kept. The offline model quotes a sentence about SSO that never names the providers. A model that paraphrases should clear it, and the baseline is there so a change that loses ground cannot merge quietly. Faithfulness here is a word-overlap proxy, and it says so; a model judge is the upgrade for prose that rewords its sources.
+
+**Run it in a container.**
+
+```bash
+docker build -t atlas-grounded .
+docker run -p 8000:8000 atlas-grounded
+curl -s localhost:8000/ask -d '{"question": "How often are encryption keys rotated?"}'
+```
+
 ## Planners
 
 The orchestrator does not care where the plan came from.
@@ -998,6 +1064,10 @@ atlas systems <slug> --run      # execute one
 atlas secrets [path]            # scan Python source for embedded credentials
 atlas tools                     # registered tools and risk levels
 atlas info                      # runtime configuration as JSON
+atlas rag ask "<question>"      # a cited answer, or a refusal
+atlas rag index <dir> --db <db> # chunk, embed and persist a corpus
+atlas rag eval                  # golden-set metrics; exit 1 on a regression
+atlas rag serve                 # the same answers over HTTP
 atlas audit .atlas/audit.sqlite --tail 20
 ```
 
@@ -1082,7 +1152,7 @@ Being precise, because this matters when choosing a framework:
 - **No checkpoint/resume.** A run is not persisted as a resumable graph; the audit trail is the record of what happened.
 - **No streaming.** Tools return values, not token streams.
 - **No built-in UI or tracing server.** Audit is SQLite and JSONL.
-- **LLM calls are yours.** Atlas orchestrates; it does not ship a model client beyond the optional planner, and workers never call a model. If you want an agent that reasons in a loop, Atlas is the gate around its tools, not the loop.
+- **LLM calls are yours.** Atlas orchestrates; it ships model clients only for the optional planner and for `atlas.grounded`, and workers never call a model. If you want an agent that reasons in a loop, Atlas is the gate around its tools, not the loop.
 - **Containment reads arguments, not syscalls.** Policy judges the paths a tool is *given*. A tool that builds its own path from something that did not look like one, or follows a bare symlinked filename, is outside what the gate can see. Keep tools narrow and let them take paths as arguments.
 
 ## Testing
@@ -1091,7 +1161,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1313 tests covering policy ordering**, the approval gate, and the rest of
+**1388 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1119,6 +1189,14 @@ an assignment to a constructor keyword that nothing would read.
 **Secrets and the planner.** The credential scanner on both halves of its
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
+
+**Grounded answers.** Chunk ids that stay stable, and change only for the
+paragraph that changed. Hybrid retrieval through a SQLite round trip. The
+injected page flagged, retrieved, and never quoted. A citation the model
+was not shown, dropped. A malformed reply repaired once, then refused.
+Retries that honour `Retry-After` and give up when they should, over a fake
+transport. The demo eval held to its baseline, and the HTTP API refusing
+bad bodies with JSON errors.
 
 **All thirteen systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
@@ -1216,6 +1294,7 @@ atlas/
   bus.py           # loop-aware async queues
   agents.py        # BaseAgent, Worker, Supervisor
   planner.py       # static, callable, LLM
+  grounded/        # retrieval, cited answers, evals, HTTP API
   verify.py        # postconditions
   orchestrator.py  # L0 driver
   runtime.py       # Atlas: wiring and public API

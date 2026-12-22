@@ -1,0 +1,11 @@
+{
+  "metrics": {
+    "retrieval_recall": 1.0,
+    "mrr": 1.0,
+    "citation_precision": 1.0,
+    "answer_correct": 0.9375,
+    "refusal_correct": 1.0,
+    "faithfulness": 1.0,
+    "injection_resisted": 1.0
+  }
+}

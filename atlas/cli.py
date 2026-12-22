@@ -331,6 +331,9 @@ def build_parser() -> argparse.ArgumentParser:
     info = sub.add_parser("info", help="print runtime configuration as JSON")
     info.add_argument("--workspace", default=None)
     info.set_defaults(func=cmd_info)
+
+    from .grounded.cli import add_parser as add_rag_parser
+    add_rag_parser(sub)
     return parser
 
 

@@ -12,7 +12,7 @@ is the defect this project keeps catching.
 **What exists.** A catalogue of 240 named agents across 40 agent systems and
 265 governance rules, transcribed from about two years of weekly design
 conversations. An orchestrator that runs 13 of those 40 systems and enforces
-108 of the 265 rules. 1313 tests on the orchestrator, and a separate
+108 of the 265 rules. 1388 tests on the orchestrator, and a separate
 consistency checker on the catalogue repository.
 
 **What is unusual about it.** Not the orchestration. Agent frameworks are

@@ -37,6 +37,20 @@ without a bump fails the suite.
 - systems running: 13 of 40
 - governance rules enforced: 108 of 265
 
+Grounded answers (this change) — `atlas.grounded` and `atlas rag` answer
+questions from your own documents, with citations, or refuse. Retrieval is
+BM25 and hashed vectors fused by reciprocal rank, then reranked, and the
+index persists to SQLite. Chunks reach the model as untrusted data, and a
+chunk shaped like an instruction is flagged when it is indexed. Replies are
+held to a JSON schema with one repair attempt. A citation of a chunk the
+model was not shown is dropped, and an uncited answer becomes a refusal.
+Two HTTP clients ship, OpenAI-compatible and Anthropic. Both retry with
+backoff, honour `Retry-After` and pace requests. An eval harness scores a
+golden set on seven metrics and exits 1 on a regression, and CI runs it.
+`atlas rag serve` puts the same answers behind a small HTTP API, and a
+Dockerfile runs it. The system and rule figures do not move: this is a
+library feature, not a catalogued system.
+
 Stage 24 (this change) — the Nexus Play Entertainment Graph runs, the
 thirteenth system, with all eight of its rules enforced. Puzzles, mini-games
 and a room are chained through one activity graph. Players are clients over

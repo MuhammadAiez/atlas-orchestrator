@@ -40,7 +40,7 @@ Issues = "https://github.com/MuhammadAiez/atlas-orchestrator/issues"
 include = ["atlas*"]
 
 [tool.setuptools.package-data]
-atlas = ["py.typed", "catalog_data/*.json"]
+atlas = ["py.typed", "catalog_data/*.json", "grounded/demo_corpus/*/*.md", "grounded/*.jsonl", "grounded/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -30,6 +30,9 @@ jobs:
       - name: Run the quickstart example
         run: python examples/quickstart.py
 
+      - name: Hold grounded answers to their eval baseline
+        run: python -m atlas rag eval
+
   published:
     # One job, not a matrix: this checks what is on PyPI, which does not
     # vary by runner or interpreter. It exists because every other check

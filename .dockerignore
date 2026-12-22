@@ -1,0 +1,8 @@
+.git
+.github
+tests
+demo
+examples
+scripts
+**/__pycache__
+*.sqlite
