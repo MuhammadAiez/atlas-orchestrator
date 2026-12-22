@@ -32,12 +32,51 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.13.0
+## Unreleased — will be 0.14.0
+
+- systems running: 15 of 40
+- governance rules enforced: 118 of 265
+
+Stage 26 (this change) — the Scalable Economy AI Agent runs, the fifteenth
+system, with all four of its rules enforced. Two of the rules are
+instructions to a model, which a model can ignore, so code holds each reply to
+them. Generated analysis code is read before it runs, and refused if it
+imports anything but pandas and numpy, prints, reads a file or never sets
+`answer`. The rest runs in a confined process with a time limit. A rewrite is
+returned only if it holds the same numbers and dates as its source, by value.
+The API key comes from the environment or a private `.env` file and reaches
+only the model's address. The skills are MCP tools, and `--serve` offers them
+over any CSV file to any MCP client. The run's stand-in model is wrong on
+purpose, and OpenAI's service has not been called.
+Two modules joined the library. `atlas.mcp` is an MCP server and client over
+stdio, which six catalogued designs ask for. It writes the schemas FastMCP
+1.30 writes, both official SDKs can use its server, and its client can use
+theirs. `atlas.confine` is the Digital Housing Enterprise's confinement,
+moved because a second system needed it. Moving it put a second file in each
+container's image, and importing that file wrote a cache folder into the
+image. The digest check refused to restart the container, which is what it is
+for, and containers now start with bytecode writing off.
+Two faults found by attacking the checks and not by running them. The fact
+check read "two hundred sites" as two sites, and did not see "doubled" or
+"half" at all. It now reads numbers in words and finds a fact too many when in
+doubt. A column of codes such as `0123` was read as numbers and lost its
+zeros. The stand-in for pandas was held to pandas 3.1.2 on 69 snippets, and 30
+of those answers are kept for CI, which has no pandas.
+1433 tests. C3 reopened as designed: 0.13.0 runs fourteen systems, and the
+tree runs fifteen until 0.14.0 ships it.
+
+After 0.13.0 (`6f00312`) — 0.13.0 is published, uploaded on 2026-12-22,
+and installing it from PyPI reports 14 systems and 114 rules, the figures
+Stage 25 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.14.0, and C3 holds until the next adoption reopens it.
+
+## 0.13.0 — 2026-12-22
 
 - systems running: 14 of 40
 - governance rules enforced: 114 of 265
 
-Stage 25 (this change) — the Digital Housing Enterprise runs, the fourteenth
+Stage 25 (`9eaba74` and `64a509d`, merged in `34a1cae`) — the Digital Housing Enterprise runs, the fourteenth
 system, with all six of its rules enforced. Its 20 agents run as 27 processes
 of their own, and from one brief they lay out, model, check, draw, sell and
 secure a housing society of six houses. The run leaves `society.png` and

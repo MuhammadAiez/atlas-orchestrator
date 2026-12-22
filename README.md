@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 114 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 328 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 118 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 353 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -50,8 +50,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.12.0**, which runs 13 of the forty
-catalogued systems and enforces 108 of their 265 governance rules. Every
+The latest published release is **0.13.0**, which runs 14 of the forty
+catalogued systems and enforces 114 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -132,19 +132,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-14 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+15 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the fifteenth system, the tool will tell you which one is
+If you want to add the sixteenth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 26 that do not run by how much governance they carry,
+It ranks the 25 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -204,7 +204,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Fourteen of the forty have had that work done. The AURGUS control plane is the
+Fifteen of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -252,10 +252,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.12.0 prints thirteen
-of these: digital-housing-enterprise-agent-system is the fourteenth and ships
-in 0.13.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release
-ran.
+The listing below is this source tree's. An installed 0.13.0 prints fourteen
+of these: scalable-economy-ai-agent is the fifteenth and ships in 0.14.0.
+[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -288,6 +287,9 @@ ran.
   real-time-agent-source-allocation-pipeline
     An allocation controller leases shared sources to a fleet of workload agents for sixty seconds at a time over HTTP, while a pipeline tests, builds and rolls the agents out from a versioned policy repository.
     governance: 8/8 rules enforced
+  scalable-economy-ai-agent
+    Two business skills as MCP tools: a model writes analysis code that is checked and confined before it answers a question about a table, and rewrites texts whose numbers and dates must all survive.
+    governance: 4/4 rules enforced
   sovereign-agent
     One self-evolving agent polls three sources, remembers, believes and chooses through a softmax policy; its skills sit behind capability grants, and its trained graph network ships as a sandboxed WebAssembly module.
     governance: 7/7 rules enforced
@@ -301,14 +303,14 @@ ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-14 of 40 catalogued systems run.
-114 of 265 catalogued governance rules are enforced in code
+15 of 40 catalogued systems run.
+118 of 265 catalogued governance rules are enforced in code
 (10 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 114, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 118, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1095,7 +1097,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1381 tests covering policy ordering**, the approval gate, and the rest of
+**1433 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1124,7 +1126,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All fourteen systems, end to end.** The Hub-blackout and mind-blackout
+**All fifteen systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1170,7 +1172,11 @@ their tasks finished by replicas, and a late result does not count. A patch
 that changes nothing is caught by the re-scan. The frame analysis is held to
 closed-form beams and to OpenSees's figures for the same six houses. The bus
 and the Redis cluster are checked with `redis-cli` and a real `nats-server`
-where those are installed.
+where those are installed. The Scalable Economy agent's code check is tried
+with 29 ways of breaking its instructions, and its fact check with 30 changed
+figures and 22 that only look changed. Its stand-in for pandas gives the
+answers pandas gave, and its MCP server and client are run against the
+official SDK where that is installed.
 
 **Claims checked against something other than this repository.** Every
 other check here compares this tree with itself, so the changelog's record

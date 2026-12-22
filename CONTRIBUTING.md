@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Fourteen systems run. Twenty-six do not.
+Fifteen systems run. Twenty-five do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 26 to take on, ranked
+atlas catalog --next          # which of the 25 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 14 that run, and how much of their governance holds
+atlas systems                 # the 15 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the twenty-six by how much governance they
+`atlas catalog --next` ranks the twenty-five by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-twenty-six state no governance rules at all, and it says which, because
+twenty-five state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,20 +46,19 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The fourteen existing implementations run from 500
+The work is everything else. The fifteen existing implementations run from 500
 to 2,321 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-the Digital Housing Enterprise Agent System, the scaffold was 176 lines: it placed
-six governance rules verbatim, ten tool stubs and twenty capability mappings.
-The module came to 1,679 lines, with 1,067 more in its tests. The agents
-themselves are 1,891 more, in a file of their own that runs in each container.
-All six rules are enforced, and the scaffold could not have known what any of
-them mean. The page never says which changes are critical, what an agent's
-assigned subject allows, what permanent forbids, how long is stalled, what
-closes the loop, or what isolated excludes, so the module had to define all
-six. The scaffold also split "Three.js/Blender glTF exchange" and "Blender
-glTF exchange" into two tools, and could not see that the sixth rule asks for
-each agent to be a process, which decided the shape of everything else.
+the Scalable Economy AI Agent, the scaffold was 149 lines: it placed
+four governance rules verbatim, nine tool stubs and four capability mappings.
+The module came to 1,555 lines, with 599 more in its tests. The program
+that runs the model's code is 1,049 more, in a file of its own that is started
+as a separate process. All four rules are enforced, and the scaffold could not
+have known that two of them are instructions to a model. "Constrained by
+prompt" asks and does not constrain, so the module had to decide what is
+checked afterwards, what counts as the same figure, and what becomes of a
+reply that fails. The scaffold also wrote stubs for asyncio, pandas and numpy,
+which the page lists as tools and which are what the tools are made of.
 Deciding what an underspecified rule asks for, and saying so, is part of the
 work it leaves to you. The ratio is the honest measure of what
 a scaffold does: it transcribes the claim and leaves every mechanism to be
@@ -91,6 +90,13 @@ copy:
   bounds-checked memory and fuel charged per instruction and per host call.
   The Sovereign Agent ships its model through it and the Nexus Play graph
   runs developers' agents in it.
+- `atlas.confine` - confines a Python process to a workspace, a program folder
+  and the addresses it is given, by an audit hook it cannot take off. The
+  Digital Housing Enterprise runs each agent in one and the Scalable Economy
+  agent runs a model's code in one. Its docstring says what it does not stop.
+- `atlas.mcp` - an MCP server and client over stdio. A typed function becomes a
+  tool with the schema FastMCP would write, and neither side makes or takes a
+  call that was not advertised. **Six** catalogued designs name MCP.
 
 Where your system's rule is the same rule in different words, map it to the
 library mechanism and say so in the `Mechanism` text. Where it genuinely
@@ -267,7 +273,7 @@ claim is a word rather than a number - most of the catalogued governance is
 not enforced, which holds until 133 of the 265 rules are - and
 `tests/test_fraction_claims.py` checks the fraction words in the prose
 against the real share, so a fraction written out in words has to be true, or
-hedged in the right direction. 114 of 265 are enforced today, which is just
+hedged in the right direction. 118 of 265 are enforced today, which is
 over two fifths.
 
 ### Naming agents
