@@ -32,12 +32,60 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.12.0
+## Unreleased — will be 0.13.0
+
+- systems running: 14 of 40
+- governance rules enforced: 114 of 265
+
+Stage 25 (this change) — the Digital Housing Enterprise runs, the fourteenth
+system, with all six of its rules enforced. Its 20 agents run as 27 processes
+of their own, and from one brief they lay out, model, check, draw, sell and
+secure a housing society of six houses. The run leaves `society.png` and
+`society.glb` behind. Each process starts from an image whose digest is
+checked, with an empty environment, and an audit hook refuses it files,
+connections, processes and native code outside its container. It is not
+Docker, and the module says what it does not isolate. The bus speaks the NATS
+client protocol with permissions for each agent, and logs every message
+before delivering it. SQLite triggers keep that log permanent, and it
+restores three Redis nodes wiped with work in flight. The orchestrator signs
+each patch and each release, once and for that change alone. It refuses a
+patch that cuts off the ledger and steel the wind would overload. A patch
+applied behind an older ACCEPT rule changes nothing, and VerifierAgent's
+re-scan sends the gap round again. One designer hangs and one analyser dies,
+and the side-cars give their tasks to replicas.
+The evidence check learned to see into processes. It profiled only its own,
+so the orchestrator, the side-cars and the confinement would all have counted
+as never entered. `tests/child_trace.py` now runs in front of any package file
+a system starts by itself, provided the file is byte for byte the package's
+own. Python also turns profiling off inside audit hooks unless they ask for
+it, which had hidden the confinement check a second time.
+Three faults found by running it. The first draft hung for ever when every
+replica was stuck, because the side-car counted a stuck replica as busy. A
+task that killed every worker went round without end; it is now given up
+after five attempts, and the run fails with a reason. The columns first stood
+on fixed bases under a wind load nobody had derived, and no frame ever failed.
+CI found a fourth, on Windows. The bus hung up on a wrong password before the
+client had read why, and the reset destroyed the error. It now waits for the
+client to finish, and the client reports a reset as the bus closing.
+The work was held to outside tools while it was written. The frames match
+OpenSees to the last digit reported, trimesh finds every solid closed, and
+`nats-server`, `nats-py` and `redis-cli` all talk to the parts that imitate
+them. The README's sentences about what is left to do are now checked too.
+1381 tests. C3 reopened as designed: 0.12.0 runs thirteen systems, and the
+tree runs fourteen until 0.13.0 ships it.
+
+After 0.12.0 (`aa7f306`) — 0.12.0 is published, uploaded on 2026-12-20,
+and installing it from PyPI reports 13 systems and 108 rules, the figures
+Stage 24 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.13.0, and C3 holds until the next adoption reopens it.
+
+## 0.12.0 — 2026-12-20
 
 - systems running: 13 of 40
 - governance rules enforced: 108 of 265
 
-Stage 24 (this change) — the Nexus Play Entertainment Graph runs, the
+Stage 24 (`85420f7`, merged in `7b939df`) — the Nexus Play Entertainment Graph runs, the
 thirteenth system, with all eight of its rules enforced. Puzzles, mini-games
 and a room are chained through one activity graph. Players are clients over
 loopback HTTP: the edge accepts only HS256 JWTs and rate limits each subject,
