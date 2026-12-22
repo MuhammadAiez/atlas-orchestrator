@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "402c056bbc4fd77cdcc6dc58e824c7d33f5c48b7"
+  "commit": "d6affbc5ab2b344109c2f8b27bf00eec10deea19"
  },
  "systems": [
   {
@@ -1277,7 +1277,7 @@
      "date": "2026-05-06"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/digital_housing_enterprise_agent_system.py"
   },
   {
    "slug": "dockerized-rag-records-agent",

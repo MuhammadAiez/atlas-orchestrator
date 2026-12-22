@@ -41,6 +41,11 @@ finding rather than a decision:
   trace is the rule being kept, so citing it would assert the refusal had
   failed. ``TestNothingWouldHavePassedThis`` keeps it as a fixture.
 
+A system may also start a file of this package as a process of its own, where
+no profiler in this process can see. ``_ChildTrace`` puts ``child_trace.py`` in
+front of such a file and reads back what it entered. The file started must be
+byte for byte the package's own, or it is not traced and vouches for nothing.
+
 Tool closures are indexed as well as module and class members. A governed
 tool like ``push_record`` is defined inside ``make_push_record`` and is
 exactly the code a rule about pushing rests on, so an index that saw only
@@ -53,9 +58,13 @@ import contextlib
 import importlib
 import inspect
 import io
+import os
 import pathlib
 import pkgutil
+import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 import types
 import unittest
@@ -173,14 +182,78 @@ def _index_code_objects() -> dict[types.CodeType, str]:
     return index
 
 
+class _ChildTrace:
+    """Trace the package files a system starts as separate processes."""
+
+    def __init__(self, index: dict[types.CodeType, str]) -> None:
+        self.names = {(str(pathlib.Path(code.co_filename).resolve()),
+                       code.co_firstlineno, code.co_name): name
+                      for code, name in index.items()}
+        self.files: dict[bytes, str] = {}
+        for file in sorted({file for file, _, _ in self.names}):
+            self.files[pathlib.Path(file).read_bytes()] = file
+        self.started: list[tuple[str, str]] = []
+
+    def __enter__(self) -> "_ChildTrace":
+        self.folder = tempfile.mkdtemp()
+        self.real = subprocess.Popen
+        outer = self
+
+        class Popen(self.real):  # type: ignore[misc, name-defined]
+            def __init__(self, args, *rest, **options):
+                super().__init__(outer.wrap(args), *rest, **options)
+
+        subprocess.Popen = Popen  # type: ignore[misc]
+        return self
+
+    def wrap(self, args: object) -> object:
+        """The same command, through the tracer if it runs our own file."""
+        if not isinstance(args, list) or args[:1] != [sys.executable]:
+            return args
+        for n, part in enumerate(args[1:], 1):
+            if str(part).startswith("-"):
+                continue
+            path = pathlib.Path(part)
+            file = (self.files.get(path.read_bytes())
+                    if path.is_file() else None)
+            if file is None:
+                return args
+            notes = os.path.join(self.folder, f"{len(self.started)}.txt")
+            self.started.append((notes, file))
+            tracer = pathlib.Path(__file__).with_name("child_trace.py")
+            return [*args[:n], str(tracer), notes, *args[n:]]
+        return args
+
+    def entered(self) -> set[str]:
+        found = set()
+        for notes, file in self.started:
+            path = pathlib.Path(notes)
+            for line in (path.read_text(encoding="utf-8").splitlines()
+                         if path.exists() else []):
+                number, _, name = line.partition(" ")
+                known = self.names.get((file, int(number), name))
+                if known is not None:
+                    found.add(known)
+        return found
+
+    def __exit__(self, *exception: object) -> bool:
+        subprocess.Popen = self.real  # type: ignore[misc]
+        self.seen = self.entered()
+        shutil.rmtree(self.folder, ignore_errors=True)
+        return False
+
+
 class _Trace:
     """Record which indexed code objects are entered."""
 
     def __init__(self, index: dict[types.CodeType, str]) -> None:
         self.index = index
         self.entered: set[str] = set()
+        self.children = _ChildTrace(index)
 
     def __enter__(self) -> "_Trace":
+        self.children.__enter__()
+
         def profile(frame, event, argument):
             if event == "call":
                 name = self.index.get(frame.f_code)
@@ -196,6 +269,8 @@ class _Trace:
     def __exit__(self, *exception: object) -> bool:
         sys.setprofile(None)
         threading.setprofile(None)
+        self.children.__exit__(*exception)
+        self.entered |= self.children.seen
         return False
 
 
@@ -205,6 +280,8 @@ class _Trace:
 INDEX: dict[types.CodeType, str] = {}
 NAMES: frozenset[str] = frozenset()
 ENTERED: dict[str, frozenset[str]] = {}
+#: What each system entered in processes of its own, as a part of the above.
+IN_CHILDREN: dict[str, frozenset[str]] = {}
 
 
 def setUpModule() -> None:
@@ -224,6 +301,7 @@ def setUpModule() -> None:
                 f"checked against a run that failed:\n"
                 f"{buffer.getvalue()[-2000:]}")
         ENTERED[system.slug] = frozenset(trace.entered)
+        IN_CHILDREN[system.slug] = frozenset(trace.children.seen)
 
 
 def unsupported(slug: str, evidence: tuple[str, ...]) -> tuple[str, ...]:
@@ -306,6 +384,45 @@ class TestEveryEnforcedRuleRestsOnCode(unittest.TestCase):
         self.assertLess(len(ENTERED["urdu-learning-multi-agent-platform"]),
                         len(pooled),
                         "pooling the traces would be a weaker check")
+
+
+class TestChildProcesses(unittest.TestCase):
+    """Code a system runs in another process is seen, and only if it ran."""
+
+    SLUG = "digital-housing-enterprise-agent-system"
+
+    def test_a_mechanism_in_another_process_is_seen(self):
+        """The side-cars and the orchestrator run nowhere but in children."""
+        for name in ("SideCar.reassign", "Orchestrator.review_patch",
+                     "confine"):
+            with self.subTest(name):
+                self.assertIn(name, IN_CHILDREN[self.SLUG])
+                self.assertEqual(unsupported(self.SLUG, (name,)), ())
+
+    def test_code_no_child_entered_is_still_unsupported(self):
+        name = "RedisClient.close"
+        self.assertIn(name, NAMES)
+        self.assertNotIn(name, IN_CHILDREN[self.SLUG])
+
+    def test_systems_with_no_processes_of_their_own_have_none(self):
+        self.assertEqual({slug for slug, seen in IN_CHILDREN.items() if seen},
+                         {self.SLUG})
+
+    def test_only_the_packages_own_file_is_traced(self):
+        """A copy counts, byte for byte. One more byte, and it does not."""
+        source = pathlib.Path(atlas.__file__).with_name("wasm.py")
+        with helpers.temp_workspace() as workspace:
+            copy = pathlib.Path(workspace) / "copy.py"
+            copy.write_bytes(source.read_bytes())
+            altered = pathlib.Path(workspace) / "altered.py"
+            altered.write_bytes(source.read_bytes() + b"\n")
+            with _ChildTrace(INDEX) as children:
+                command = [sys.executable, "-I", str(copy)]
+                self.assertEqual(len(children.wrap(command)), 5)
+                for other in ([sys.executable, "-I", str(altered)],
+                              [sys.executable, "-c", "pass"],
+                              ["git", str(copy)]):
+                    self.assertIs(children.wrap(other), other)
 
 
 class TestTheWeakSet(unittest.TestCase):

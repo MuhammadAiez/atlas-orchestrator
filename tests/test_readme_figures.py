@@ -23,6 +23,8 @@ from pathlib import Path
 
 from atlas import systems
 
+from .helpers import number_word
+
 README = Path(__file__).resolve().parent.parent / "README.md"
 
 
@@ -46,6 +48,22 @@ class TestTheHeadlineFigures(unittest.TestCase):
             self.assertEqual(int(runnable), self.numbers["systems_runnable"])
             self.assertEqual(int(catalogued),
                              self.numbers["systems_catalogued"])
+
+    def test_the_sentences_about_what_is_left(self):
+        """Nobody read these back. One still said nine systems ran when
+        twelve did, and invited a twelfth when it had been running."""
+        running = self.numbers["systems_runnable"]
+        left = self.numbers["systems_catalogued"] - running
+        for total, count in self.claim(
+                r"(\d+) of the 40 catalogued systems run\. (\[SPEC)"):
+            self.assertEqual(int(total), running)
+            self.assertTrue(count)
+        for count in self.claim(r"ranks the (\d+) that do not run"):
+            self.assertEqual(int(count), left)
+        for word in self.claim(r"want to add the (\w+) system,"):
+            following = number_word(running + 1)
+            self.assertEqual(word, {"twenty": "twentieth"}.get(
+                following, following + "th"))
 
     def test_how_many_rules_are_enforced(self):
         for enforced, catalogued in self.claim(

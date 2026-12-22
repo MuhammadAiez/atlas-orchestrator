@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the thirteen with code behind
+``atlas.catalog`` holds all 40 designs. This holds the fourteen with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 13,
-    #  'rules_catalogued': 265, 'rules_enforced': 108, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 14,
+    #  'rules_catalogued': 265, 'rules_enforced': 114, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 108 are enforced in code - over a third. A platform that
+designed and 114 are enforced in code - over two fifths. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -1649,9 +1649,122 @@ _NEXUS_PLAY = RunnableSystem(
     ),
 )
 
+_DIGITAL_HOUSING = RunnableSystem(
+    slug="digital-housing-enterprise-agent-system",
+    module="atlas.systems.digital_housing_enterprise_agent_system",
+    summary="Twenty agents, each a confined process on a permissioned "
+            "message bus, design, engineer, draw, sell and secure a housing "
+            "society from one brief, while side-cars move the work of any "
+            "that stall.",
+    substitutions=("a confined process for a Docker container: its own "
+                   "digest-checked image, workspace and empty environment, "
+                   "and an audit hook refusing files, connections, processes "
+                   "and native code outside them. It shares the host's kernel "
+                   "and user",
+                   "Bus, speaking the core NATS client protocol with a "
+                   "password and subject permissions for each container, for "
+                   "NATS/JetStream, and its messages for gRPC and NestJS",
+                   "PermanentLog, a SQLite table whose triggers refuse updates "
+                   "and deletes, for PostgreSQL",
+                   "three RedisNodes speaking RESP2 and sharing the hash "
+                   "slots, for the Redis cluster",
+                   "ObjectStore over HTTP for MinIO, and the standard "
+                   "library's own mesh, glTF and frame analysis for trimesh, "
+                   "cadquery and OpenSeesPy",
+                   "SocietyNetwork, hosts behind iptables rules read and "
+                   "matched in order, for the society's network",
+                   "critical changes read as network patches and releases for "
+                   "construction",
+                   "stalled read as no progress for two seconds, whether the "
+                   "worker is dead or alive and stuck"),
+    not_implemented=("Kubernetes, Docker and gRPC, and the React, Three.js, "
+                     "Apollo and Envoy frontend",
+                     "the Content and Operations supervisors, which the agent "
+                     "table does not name, and the other 39 of the 59 agents "
+                     "the source counts",
+                     "the GTA 6 and battleground prompts",
+                     "a structural design anyone should build: the frame "
+                     "analysis is linear and plane, with assumed loads"),
+    rules=(
+        Mechanism(
+            'The centralised Orchestrator must approve critical changes '
+            'before they are applied, such as patches from '
+            'PatchRecommenderAgent.',
+            'Orchestrator.decide reviews every patch against the network '
+            'diagram and every release against its checks, and signs an '
+            'approval of that exact change. SocietyNetwork.apply and '
+            'ObjectStore.put change nothing until Approvals.spend has verified '
+            'the signature, the change and that it is unused. The run refuses '
+            'a patch that cuts off the ledger, steel the wind would overload, '
+            'and a missing, swapped and reused approval',
+            evidence=("Orchestrator.decide", "Orchestrator.review_patch",
+                      "Orchestrator.review_construction", "Approvals.spend",
+                      "SocietyNetwork.apply", "ObjectStore.put")),
+        Mechanism(
+            'Each agent acts only through its assigned domain supervisor '
+            'subject and publishes results back to that supervisor.',
+            'ControlPlane.permissions gives each container the subjects of '
+            'its level and domain, and the bus checks every publish and '
+            'subscribe against them. A worker hears only its own task subject '
+            'and can publish only its own results and progress to its '
+            'supervisor. The run is refused a task for another domain, a '
+            'result in another worker\'s name, and two subscriptions outside '
+            'its own',
+            evidence=("ControlPlane.permissions", "Bus.authenticate",
+                      "Bus.on_publish", "Bus.on_subscribe", "covers")),
+        Mechanism(
+            'PostgreSQL holds permanent logs and audit records alongside the '
+            'Redis ephemeral state cluster.',
+            'Bus.on_publish writes each message to PermanentLog before '
+            'StateKeeper folds it into Redis and before anyone receives it, '
+            'and the table\'s triggers refuse updates and deletes. The run '
+            'wipes all three Redis nodes with work in flight, and '
+            'StateKeeper.recover rebuilds the same state from the log',
+            evidence=("PermanentLog.record", "StateKeeper.on_message",
+                      "StateKeeper.fold", "StateKeeper.recover",
+                      "RedisNode.execute")),
+        Mechanism(
+            'L3 self-healing side-car monitors detect stalled tasks and '
+            'reassign them to replica workers.',
+            'SideCar.sweep reads its domain\'s tasks from Redis, and gives any '
+            'with no progress for two seconds to a replica as a new attempt. '
+            'The supervisor counts only that attempt\'s result, and the '
+            'control plane replaces the container. The run hangs one designer '
+            'and kills one analyser, and both tasks are finished by others',
+            evidence=("SideCar.sweep", "SideCar.reassign",
+                      "Supervisor.on_reassigned", "Supervisor.on_result",
+                      "ControlPlane.replace")),
+        Mechanism(
+            'VerifierAgent re-scans after AnsibleAgent applies a patch to '
+            'close the remediation loop.',
+            'SecuritySupervisor.remediate closes a gap only when '
+            'SecuritySupervisor.closes finds VerifierAgent\'s re-scan clean and '
+            'no older than the patch. The re-scan connects from outside and '
+            'from every host that needs the port. In the run a patch applied '
+            'behind an older ACCEPT rule changes nothing, and the re-scan '
+            'sends that gap round again',
+            evidence=("SecuritySupervisor.remediate",
+                      "SecuritySupervisor.closes", "ansible_agent",
+                      "verifier_agent", "SocietyNetwork.connect")),
+        Mechanism(
+            'Each agent runs as an isolated containerised microservice '
+            '(Docker) with a lightweight control plane.',
+            'ControlPlane starts each agent as a process of its own from an '
+            'image whose digest must match the one it built, watches it and '
+            'restarts it. confine runs before any agent code: the process may '
+            'then use only its workspace and the addresses it was given, and '
+            'may start nothing. The run\'s probe tries eight ways out, and an '
+            'altered image is refused',
+            evidence=("ControlPlane.build_image", "ControlPlane.image_digest",
+                      "ControlPlane.launch", "ControlPlane._watch",
+                      "confine", "inside")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
-             _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY)
+             _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
+             _DIGITAL_HOUSING)
 
 
 @lru_cache(maxsize=1)
