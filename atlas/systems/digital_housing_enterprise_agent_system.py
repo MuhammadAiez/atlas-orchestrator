@@ -13,15 +13,15 @@ homes, takes deposits, and closes the gaps in the society's network. The
 picture and the 3D model are left in the workspace, as ``society.png`` and
 ``society.glb``.
 
-The agents' own code is in ``digital_housing_services``, one file that
-imports only the standard library. This module is what they run on: the bus,
+The agents' own code is in ``digital_housing_services``, and what confines it
+is ``atlas.confine``. Both files import only the standard library. This module is what they run on: the bus,
 the permanent log, the ephemeral state, the object store, the society's
 network and the control plane.
 
 What the page names and this module substitutes:
 
-* A confined process for a Docker container. Each agent runs ``python -I -S``
-  on its own image, a folder whose digest the control plane checks. It gets
+* A confined process for a Docker container. Each agent runs ``python -I -S
+  -B`` on its own image, a folder whose digest the control plane checks. It gets
   an empty environment, its own workspace, and an audit hook that refuses
   files outside the container, connections outside its network, child
   processes and native code. It shares the host's kernel and user, has no
@@ -99,6 +99,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
+from .. import confine as confinement
 from ..blueprint import Blueprint
 from ..budget import Budget
 from ..console import RULE, use_utf8_stdout
@@ -846,11 +847,13 @@ class ControlPlane:
         return total.hexdigest()
 
     def build_image(self, agent: str) -> str:
-        """The service file and the one agent this image runs."""
+        """The service file, what confines it, and the one agent it runs."""
         folder = self.image_path(agent)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "service.py").write_bytes(
             Path(services.__file__).read_bytes())
+        (folder / "confine.py").write_bytes(
+            Path(confinement.__file__).read_bytes())
         (folder / "image.json").write_text(json.dumps({"agent": agent}),
                                            encoding="utf-8")
         self.digests[agent] = self.image_digest(folder)
@@ -913,7 +916,8 @@ class ControlPlane:
         environment = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR")
                        if k in os.environ}
         process = subprocess.Popen(
-            [sys.executable, "-I", "-S", str(folder / "service.py")],
+            # -B, or importing confine.py would write a cache into the image.
+            [sys.executable, "-I", "-S", "-B", str(folder / "service.py")],
             stdin=subprocess.PIPE, stdout=container.log_file,
             stderr=container.log_file, cwd=str(workspace), env=environment)
         assert process.stdin is not None

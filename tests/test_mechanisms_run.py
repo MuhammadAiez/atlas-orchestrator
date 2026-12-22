@@ -41,10 +41,10 @@ finding rather than a decision:
   trace is the rule being kept, so citing it would assert the refusal had
   failed. ``TestNothingWouldHavePassedThis`` keeps it as a fixture.
 
-A system may also start a file of this package as a process of its own, where
-no profiler in this process can see. ``_ChildTrace`` puts ``child_trace.py`` in
-front of such a file and reads back what it entered. The file started must be
-byte for byte the package's own, or it is not traced and vouches for nothing.
+A system may also start this package's code as a process of its own, where no
+profiler in this process can see. ``_ChildTrace`` puts ``child_trace.py`` in
+front of such a process and reads back what it entered. A file must be byte
+for byte the package's own, or it vouches for nothing.
 
 Tool closures are indexed as well as module and class members. A governed
 tool like ``push_record`` is defined inside ``make_push_record`` and is
@@ -192,7 +192,7 @@ class _ChildTrace:
         self.files: dict[bytes, str] = {}
         for file in sorted({file for file, _, _ in self.names}):
             self.files[pathlib.Path(file).read_bytes()] = file
-        self.started: list[tuple[str, str]] = []
+        self.started: list[str] = []
 
     def __enter__(self) -> "_ChildTrace":
         self.folder = tempfile.mkdtemp()
@@ -206,32 +206,41 @@ class _ChildTrace:
         subprocess.Popen = Popen  # type: ignore[misc]
         return self
 
+    def package_file(self, name: object) -> str | None:
+        """The file of this package that ``name`` is, or is a copy of."""
+        path = pathlib.Path(str(name))
+        return self.files.get(path.read_bytes()) if path.is_file() else None
+
     def wrap(self, args: object) -> object:
-        """The same command, through the tracer if it runs our own file."""
+        """The same command, through the tracer if it runs our own code."""
         if not isinstance(args, list) or args[:1] != [sys.executable]:
             return args
         for n, part in enumerate(args[1:], 1):
-            if str(part).startswith("-"):
+            ours = (str(args[n + 1:n + 2]).startswith("['atlas.")
+                    if part == "-m" else self.package_file(part) is not None)
+            if str(part).startswith("-") and part != "-m":
                 continue
-            path = pathlib.Path(part)
-            file = (self.files.get(path.read_bytes())
-                    if path.is_file() else None)
-            if file is None:
+            if not ours:
                 return args
             notes = os.path.join(self.folder, f"{len(self.started)}.txt")
-            self.started.append((notes, file))
+            self.started.append(notes)
             tracer = pathlib.Path(__file__).with_name("child_trace.py")
             return [*args[:n], str(tracer), notes, *args[n:]]
         return args
 
     def entered(self) -> set[str]:
+        """What the children entered, in files that are the package's own."""
         found = set()
-        for notes, file in self.started:
+        known_files: dict[str, str | None] = {}
+        for notes in self.started:
             path = pathlib.Path(notes)
             for line in (path.read_text(encoding="utf-8").splitlines()
                          if path.exists() else []):
-                number, _, name = line.partition(" ")
-                known = self.names.get((file, int(number), name))
+                number, name, written = line.split("\t")
+                if written not in known_files:
+                    known_files[written] = self.package_file(written)
+                known = self.names.get((known_files[written], int(number),
+                                        name))
                 if known is not None:
                     found.add(known)
         return found
@@ -406,7 +415,12 @@ class TestChildProcesses(unittest.TestCase):
 
     def test_systems_with_no_processes_of_their_own_have_none(self):
         self.assertEqual({slug for slug, seen in IN_CHILDREN.items() if seen},
-                         {self.SLUG})
+                         {self.SLUG, "scalable-economy-ai-agent"})
+
+    def test_a_module_and_a_file_are_both_seen(self):
+        """The MCP server is started with ``-m``, the sandbox by its file."""
+        seen = IN_CHILDREN["scalable-economy-ai-agent"]
+        self.assertLessEqual({"McpServer.call", "run_code", "confine"}, seen)
 
     def test_only_the_packages_own_file_is_traced(self):
         """A copy counts, byte for byte. One more byte, and it does not."""
@@ -419,8 +433,11 @@ class TestChildProcesses(unittest.TestCase):
             with _ChildTrace(INDEX) as children:
                 command = [sys.executable, "-I", str(copy)]
                 self.assertEqual(len(children.wrap(command)), 5)
+                self.assertEqual(len(children.wrap(
+                    [sys.executable, "-m", "atlas.wasm", "x"])), 6)
                 for other in ([sys.executable, "-I", str(altered)],
                               [sys.executable, "-c", "pass"],
+                              [sys.executable, "-m", "json.tool"],
                               ["git", str(copy)]):
                     self.assertIs(children.wrap(other), other)
 

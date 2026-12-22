@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the fourteen with code behind
+``atlas.catalog`` holds all 40 designs. This holds the fifteen with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 14,
-    #  'rules_catalogued': 265, 'rules_enforced': 114, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 15,
+    #  'rules_catalogued': 265, 'rules_enforced': 118, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 114 are enforced in code - over two fifths. A platform that
+designed and 118 are enforced in code - over two fifths. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -1658,7 +1658,7 @@ _DIGITAL_HOUSING = RunnableSystem(
             "that stall.",
     substitutions=("a confined process for a Docker container: its own "
                    "digest-checked image, workspace and empty environment, "
-                   "and an audit hook refusing files, connections, processes "
+                   "and atlas.confine, an audit hook refusing files, connections, processes "
                    "and native code outside them. It shares the host's kernel "
                    "and user",
                    "Bus, speaking the core NATS client protocol with a "
@@ -1761,10 +1761,91 @@ _DIGITAL_HOUSING = RunnableSystem(
     ),
 )
 
+_SCALABLE_ECONOMY = RunnableSystem(
+    slug="scalable-economy-ai-agent",
+    module="atlas.systems.scalable_economy_ai_agent",
+    summary="Two business skills as MCP tools: a model writes analysis code "
+            "that is checked and confined before it answers a question about "
+            "a table, and rewrites texts whose numbers and dates must all "
+            "survive.",
+    substitutions=("atlas.mcp, a standard-library MCP server and client over "
+                   "stdio, for FastMCP and the MCP SDK",
+                   "ScriptedModel, a loopback server with OpenAI's request "
+                   "and reply shapes that is wrong on purpose, for "
+                   "gpt-4o-mini",
+                   "scalable_economy_frames, a small stand-in with their names "
+                   "and results, for pandas and numpy",
+                   "load_dotenv for python-dotenv, and a blocking client for "
+                   "asyncio",
+                   "constrained read as refused if broken: the prompt asks, "
+                   "and a check and a confined process enforce",
+                   "preserve read as the same set of numbers and dates by "
+                   "value; what is said about a figure is not checked"),
+    not_implemented=("the other Micro, Meso, Macro and Mega automations, which "
+                     "the page does not name, and the scipy and scikit-learn "
+                     "code they would use",
+                     "the multi-tenant SaaS product",
+                     "calls to OpenAI's service"),
+    rules=(
+        Mechanism(
+            'Generated data-forensics code is constrained by prompt to use '
+            'only pandas/numpy, store the result in an `answer` variable, and '
+            'print nothing else.',
+            'The prompt states the rule and check_code holds the reply to it: '
+            'code that imports anything else, prints, never sets answer or '
+            'reads a file is refused before it runs. Sandbox.run executes the '
+            'rest in a process that confine has closed, with a time limit, and '
+            'PandasExpert.correct tells the model what was wrong. The run '
+            'refuses the first code for all six questions, and sends five '
+            'escapes past the check that the sandbox stops',
+            evidence=("PandasExpert.brief", "check_code",
+                      "DataForensicsEngine.ask", "Sandbox.run", "run_code",
+                      "confine", "PandasExpert.correct")),
+        Mechanism(
+            'Narrative translation is required to preserve all factual numbers '
+            'and dates in the source text.',
+            'MasterCopywriter.rewrite returns a rewrite only when '
+            'compare_facts finds the same numbers and dates in it as in the '
+            'source. facts reads them by value, in digits, words and several '
+            'date forms. The run refuses a rounded figure, a moved date and an '
+            'invented multiplier, and returns nothing for a text the model '
+            'never gets right',
+            evidence=("MasterCopywriter.rewrite", "compare_facts", "facts",
+                      "number_in_words")),
+        Mechanism(
+            'The OpenAI API key is loaded from the environment/.env rather '
+            'than embedded in code, and setup sets OPENAI_API_KEY as an env '
+            'var.',
+            'Settings.from_environment is the only source of the key, and '
+            'without one the server does not start. setup writes it to a .env '
+            'file that only its owner can read and git ignores, and '
+            'load_dotenv sets it as a variable unless one is exported. '
+            'refuse_embedded_keys scans the source before serving. The run '
+            'finds the key on no command line, in no message, in no other file '
+            'and not in the sandbox',
+            evidence=("setup", "load_dotenv", "Settings.from_environment",
+                      "refuse_embedded_keys", "start_client",
+                      "Chat.complete")),
+        Mechanism(
+            'MCP tools are declared with explicit JSON input schemas via '
+            'FastMCP, so the client only sees and calls advertised tool '
+            'definitions.',
+            'McpServer.tool writes each schema from the function\'s types and '
+            'refuses a function without them. McpClient.call sends nothing '
+            'for a tool that was not advertised or for arguments that break '
+            'its schema, and McpServer.call refuses both again. The run\'s '
+            'model asks for a tool that does not exist and calls another with '
+            'the wrong argument, and neither call is sent',
+            evidence=("McpServer.tool", "input_schema", "McpClient.refresh",
+                      "McpClient.call", "problems", "McpServer.call",
+                      "to_function", "MCPAgent.use")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
-             _DIGITAL_HOUSING)
+             _DIGITAL_HOUSING, _SCALABLE_ECONOMY)
 
 
 @lru_cache(maxsize=1)
