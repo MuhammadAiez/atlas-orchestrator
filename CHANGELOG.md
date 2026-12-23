@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.15.0
+## Unreleased — will be 0.16.0
 
 - systems running: 16 of 40
 - governance rules enforced: 126 of 265
 
-Stage 27 (this change) — the C++ Finance AI Skills run, the sixteenth system,
+After 0.15.0 (this change) — 0.15.0 is published, uploaded on 2026-12-23,
+and installing it from PyPI reports 16 systems and 126 rules, the figures
+Stage 27 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.16.0, and C3 holds until the next adoption reopens it.
+
+## 0.15.0 — 2026-12-23
+
+- systems running: 16 of 40
+- governance rules enforced: 126 of 265
+
+Stage 27 (`733468c`, merged in `ec92b23`) — the C++ Finance AI Skills run, the sixteenth system,
 with all eight of their rules enforced. One agent modernizes a legacy C++
 pricing library from its syntax tree and two draft changes to it. Every change
 must build, pass its unit tests, return the last version's values, obey six
