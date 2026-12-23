@@ -223,7 +223,8 @@ each was learned by getting it wrong first.
 
 8. **A refusal is not a fault.** `PolicyDenied`, `ApprovalRejected` and
    `InvalidArguments` must never reach a retry, a fallback or a
-   recovery-plan request. A fallback that fires on a denial hands the caller
+   recovery-plan request. When one of your own tools says no, raise a
+   subclass of `atlas.Refusal`, and the worker keeps to the same rule. A fallback that fires on a denial hands the caller
    a value the governor refused to produce and tells them it worked. This is
    the single easiest way to make an implementation dishonest, and it is
    easy to do by accident: the Urdu Language Algorithms system did it, and

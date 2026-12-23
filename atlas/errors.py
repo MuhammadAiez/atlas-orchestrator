@@ -12,7 +12,22 @@ class AtlasError(Exception):
     """Base class for everything raised by Atlas."""
 
 
-class PolicyDenied(AtlasError):
+class Refusal(AtlasError):
+    """An answer of no, and not a fault.
+
+    Raise it, or a subclass, from a tool that decides something. A worker
+    makes the attempt once: it does not retry, runs no fallback, and reports
+    the error under its own name rather than as :class:`ToolFailed`. Any
+    other exception a tool raises might go differently next time, so it is
+    retried.
+
+    The difference matters most where the attempt changed something. A policy
+    gate that holds an answer in quarantine and says no must not be asked
+    again, because the second attempt finds what the first one left behind.
+    """
+
+
+class PolicyDenied(Refusal):
     """The governor refused an action."""
 
     def __init__(self, action: str, reason: str):
@@ -21,7 +36,7 @@ class PolicyDenied(AtlasError):
         super().__init__(f"denied {action!r}: {reason}")
 
 
-class ApprovalRejected(AtlasError):
+class ApprovalRejected(Refusal):
     """An action required approval and the approver said no."""
 
     def __init__(self, action: str, reason: str = "approval rejected"):
@@ -57,7 +72,7 @@ class UnknownTool(AtlasError):
     """The requested action is not in the tool registry."""
 
 
-class InvalidArguments(AtlasError):
+class InvalidArguments(Refusal):
     """The arguments do not fit the tool's signature.
 
     Distinct from :class:`ToolFailed`, which means the tool ran and raised.
@@ -73,7 +88,7 @@ class InvalidArguments(AtlasError):
 
 
 class ToolFailed(AtlasError):
-    """A tool raised while executing."""
+    """A tool raised while executing, and what it raised was no Refusal."""
 
 
 class VerificationFailed(AtlasError):

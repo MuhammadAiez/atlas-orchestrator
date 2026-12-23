@@ -18,7 +18,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping
 
 from .budget import Budget
-from .errors import InvalidArguments, PolicyDenied, ToolFailed, UnknownTool
+from .errors import (InvalidArguments, PolicyDenied, Refusal, ToolFailed,
+                     UnknownTool)
 from .governor import Governor
 from .model import Decision, Risk
 
@@ -304,6 +305,13 @@ class ToolRegistry:
             result = tool.fn(**args)
             if inspect.isawaitable(result):
                 result = await result
+        except Refusal as exc:
+            # The tool ran and its answer is no. Wrapped as ToolFailed it
+            # would read as a fault, and a worker would ask again.
+            governor.record_outcome(
+                name, risk, actor, correlation_id, outcome="refused",
+                detail=f"{type(exc).__name__}: {exc}")
+            raise
         except Exception as exc:  # noqa: BLE001 - surface as ToolFailed
             governor.record_outcome(
                 name, risk, actor, correlation_id, outcome="error",

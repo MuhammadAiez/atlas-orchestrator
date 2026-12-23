@@ -788,14 +788,31 @@ answer:
 # {'output': None, 'fallback': True, 'fallback_after': 'TimeoutError: ...'}
 ```
 
-One sharp edge remains. A refusal the *tool* raises in its own terms, such
-as a policy gate's `PermissionDenied`, is an ordinary exception to the
-worker, so it is retried like a timeout. The Financial System Stack found
-this on its first run. Its gate quarantined an answer on attempt one, and
-attempt two failed on the state attempt one had consumed, so the caller saw
-a `KeyError` where the refusal should have been. A worker whose tools return
-verdicts should be registered with `max_retries=0`, which is what that
-system does.
+A tool that decides something can refuse in its own terms. Raise a subclass of
+`atlas.Refusal`, and the worker treats it as it treats a `PolicyDenied`:
+
+```python
+from atlas import Refusal
+
+class OverTheLimit(Refusal):
+    """This account may not move that much."""
+
+def transfer(amount):
+    if amount > 5000:
+        raise OverTheLimit(f"{amount} is over 5000")
+```
+
+It is attempted once, never reaches the fallback, and is reported under its own
+name. The audit row says `refused`, and the reply carries `refused: True`, so a
+supervisor can tell a no from a fault without knowing the exception. Any other
+exception is still retried.
+
+The Financial System Stack is why this exists. Its gate quarantined an answer
+on attempt one, and attempt two failed on the state attempt one had consumed,
+so the caller saw a `KeyError` where the refusal should have been. Marking the
+refusal does not make a tool safe to repeat after a real fault. One that
+consumes its input or moves money should still be on a worker with
+`max_retries=0`, as that system's is.
 
 ## Self-healing that can admit defeat
 
@@ -1100,7 +1117,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1539 tests covering policy ordering**, the approval gate, and the rest of
+**1547 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.

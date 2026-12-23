@@ -37,11 +37,22 @@ without a bump fails the suite.
 - systems running: 16 of 40
 - governance rules enforced: 126 of 265
 
-After 0.15.0 (this change) — 0.15.0 is published, uploaded on 2026-12-23,
+After 0.15.0 (`a599ea1`) — 0.15.0 is published, uploaded on 2026-12-23,
 and installing it from PyPI reports 16 systems and 126 rules, the figures
 Stage 27 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to
 0.16.0, and C3 holds until the next adoption reopens it.
+
+A tool can say no (this change) — `atlas.Refusal` is a base class for a tool's
+own refusals. A worker retried any exception a tool raised, so a gate that
+refused was asked again, and in Stage 20 the second attempt failed on what the
+first had consumed and hid the refusal. A `Refusal` is attempted once, never
+reaches a fallback, is audited as `refused` and is reported under its own name.
+`PolicyDenied`, `ApprovalRejected` and `InvalidArguments` are now three of
+them. One raised inside a tool used to be wrapped as `ToolFailed` and retried,
+and no longer is. A worker's error reply carries `refused: True` for all of
+them, which the Urdu Language Algorithms' Superintendent reads.
+1547 tests.
 
 ## 0.15.0 — 2026-12-23
 

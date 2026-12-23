@@ -12,8 +12,7 @@ from typing import Any, Callable, Mapping
 
 from .budget import Budget, CircuitBreaker
 from .bus import EventBus
-from .errors import (ApprovalRejected, AtlasError, CircuitOpen, InvalidArguments,
-                     PolicyDenied)
+from .errors import AtlasError, CircuitOpen, Refusal
 from .governor import Governor
 from .memory import MemoryStore
 from .model import AgentMessage, Risk, new_id
@@ -175,15 +174,18 @@ class Worker(BaseAgent):
                     payload={"output": output, "action": action,
                              "attempts": attempts, "worker": self.name})
 
-            except (PolicyDenied, ApprovalRejected, InvalidArguments) as exc:
-                # Deterministic refusals. Retrying cannot change the answer,
-                # and retrying would double-log the denial. Arguments that do
-                # not fit the signature belong here for the same reason: the
-                # call was never made, and making it again fails identically.
+            except Refusal as exc:
+                # The governor's refusals and a tool's own. Retrying cannot
+                # change the answer, and retrying would double-log the denial.
+                # Arguments that do not fit the signature belong here for the
+                # same reason: the call was never made, and making it again
+                # fails identically. ``refused`` says so to a supervisor,
+                # which cannot know the name of every tool's exception.
                 self.breaker.record_failure()
                 return self._reply(
                     message, reply_to, kind="error",
-                    payload={"error": f"{type(exc).__name__}: {exc}", "attempts": attempts})
+                    payload={"error": f"{type(exc).__name__}: {exc}",
+                             "attempts": attempts, "refused": True})
             except AtlasError as exc:
                 last_error = f"{type(exc).__name__}: {exc}"
             except Exception as exc:  # noqa: BLE001
@@ -202,10 +204,10 @@ class Worker(BaseAgent):
 
         # A fallback runs only once the retries are spent on errors that might
         # have gone either way. It is deliberately unreachable from the
-        # deterministic-refusal branch above: a policy denial, a rejected
-        # approval or bad arguments return before this point, so no fallback
-        # can paper over a refusal and hand the caller a value the governor
-        # declined to produce.
+        # refusal branch above: a policy denial, a rejected approval, bad
+        # arguments or a tool's own Refusal return before this point, so no
+        # fallback can paper over a refusal and hand the caller a value that
+        # something declined to produce.
         if self.fallback is not None:
             try:
                 value = self.fallback(action, args, last_error)
