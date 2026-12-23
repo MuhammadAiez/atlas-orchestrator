@@ -242,7 +242,6 @@ class TestAutofixIsGated(unittest.TestCase):
                 deny_prefixes=("fetch_artifact_at_runtime",),
                 risk_ceiling=module.Risk.CRITICAL,
                 approval_at=module.Risk.CRITICAL)
-            atlas.governor.policy = atlas.policy
             atlas.hub.start()
             try:
                 atlas.plan(module.spoke_cycle("site-z", "dead", atlas.hub.url,

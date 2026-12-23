@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Sixteen systems run. Twenty-four do not.
+Seventeen systems run. Twenty-three do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 24 to take on, ranked
+atlas catalog --next          # which of the 23 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 16 that run, and how much of their governance holds
+atlas systems                 # the 17 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the twenty-four by how much governance they
+`atlas catalog --next` ranks the twenty-three by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-twenty-four state no governance rules at all, and it says which, because
+twenty-three state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,17 +46,18 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The sixteen existing implementations run from 500
+The work is everything else. The seventeen existing implementations run from 500
 to 2,321 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-the C++ Finance AI Skills, the scaffold was 128 lines: it placed
-eight governance rules verbatim, five tool stubs and three capability mappings.
-The module came to 1,891 lines, with 616 more in its tests. Its
-C++ compiler is 1,692 more and its trading agents 441, each in a file of its
-own. All eight rules are enforced, and the scaffold could not have known what
-they take. "Must pass a compiler" needs a compiler, on a machine that may have
-none. "Below VWAP" needs a benchmark, days the agent has not seen, and a
-decision about how much of a saving could be chance.
+the Nexus Personal Automation System, the scaffold was 105 lines: it placed
+eight governance rules verbatim, two tool stubs and two capability mappings.
+The module came to 2,058 lines, with 855 more in its tests. Its mail
+client is 748 more, its home folder 424 and its journal 306 each in a file
+of its own. All eight rules are enforced, and the scaffold could not have
+known what they take. "Contains both words" needs a decision about words that
+are hidden. "Sensitive conversations" needs one about where a conversation
+ends. "Rollback-able" needs an answer for what happens when somebody else has
+changed the thing since.
 Deciding what an underspecified rule asks for, and saying so, is part of the
 work it leaves to you. The ratio is the honest measure of what
 a scaffold does: it transcribes the claim and leaves every mechanism to be
@@ -96,6 +97,13 @@ copy:
   logs sent as OpenTelemetry's OTLP, and a scraper and collector to read them
   back. Its answers are checked against Prometheus's. Four catalogued designs
   name Prometheus and four OpenTelemetry.
+- `atlas.yaml` - reads and writes YAML, and refuses the words that YAML 1.1 and
+  1.2 read differently, so `enabled: off` is an error and not a string that
+  counts as true. **Seven** catalogued designs keep their configuration in it.
+- `atlas.chat` - one request to a model over OpenAI's API, and a stand-in server
+  on loopback whose replies a test makes up.
+- `atlas.facts` - the numbers and dates in a text, by value, for checking that a
+  rewrite kept them or that a summary invented none.
 - `atlas.mcp` - an MCP server and client over stdio. A typed function becomes a
   tool with the schema FastMCP would write, and neither side makes or takes a
   call that was not advertised. **Six** catalogued designs name MCP.
@@ -223,7 +231,8 @@ each was learned by getting it wrong first.
 
 8. **A refusal is not a fault.** `PolicyDenied`, `ApprovalRejected` and
    `InvalidArguments` must never reach a retry, a fallback or a
-   recovery-plan request. A fallback that fires on a denial hands the caller
+   recovery-plan request. When one of your own tools says no, raise a
+   subclass of `atlas.Refusal`, and the worker keeps to the same rule. A fallback that fires on a denial hands the caller
    a value the governor refused to produce and tells them it worked. This is
    the single easiest way to make an implementation dishonest, and it is
    easy to do by accident: the Urdu Language Algorithms system did it, and
@@ -270,13 +279,14 @@ failed seventeen of them.
 So there is no constant to raise, and the figures you will have to restate
 are named by the failures themselves: the pasted `atlas systems` output in
 the README, the prose under it, `atlas.systems`' own docstring, the counts in
-this file, and the table and headline in agent-atlas. What is left of the
-claim is a word rather than a number - most of the catalogued governance is
-not enforced, which holds until 133 of the 265 rules are - and
-`tests/test_fraction_claims.py` checks the fraction words in the prose
-against the real share, so a fraction written out in words has to be true, or
-hedged in the right direction. 126 of 265 are enforced today, which is
-over two fifths.
+this file, and the table and headline in agent-atlas. For nine stages the
+claim was a word rather than a number: that the larger part was not enforced.
+It stopped being true at 133 of the 265 rules, and the seventeenth system
+passed that. Most of the catalogued governance is enforced now, by a margin of
+three rules. `tests/test_fraction_claims.py` checks that word and the
+fraction words in the prose against the real share, so each has to be true,
+or hedged in the right direction. 134 of 265 are enforced today, which is
+just over a half.
 
 ### Naming agents
 

@@ -85,6 +85,7 @@ from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 from ..blueprint import Blueprint
 from ..budget import Budget
 from ..console import RULE, use_utf8_stdout
+from ..errors import Refusal
 from ..model import Decision, Risk, Step
 from ..policy import Policy
 from ..runtime import Atlas
@@ -99,8 +100,11 @@ AGENTS = ("NeuralWorker", "SymbolicWorker", "MemoryWorker",
 # ---------------------------------------------------------------------------
 
 
-class FinanceRefused(Exception):
-    """Every refusal this module makes, so a caller can catch the family."""
+class FinanceRefused(Refusal):
+    """Every refusal this module makes, so a caller can catch the family.
+
+    It is a ``Refusal``, so a worker whose tool raises one does not try again.
+    """
 
 
 class PermissionDenied(FinanceRefused):
@@ -1055,7 +1059,7 @@ class PolicyGate:
                 why: str) -> None:
         self.denied.append((answer.question.text, verdict))
         raise PermissionDenied(
-            f"PermissionDenied: {verdict.describe()} on "
+            f"{verdict.describe()} on "
             f"{answer.question.text!r} under {', '.join(verdict.policy_ids)}"
             f" - {why}")
 
@@ -1364,11 +1368,11 @@ def build(stack: Stack, atlas: Atlas, red_team: Mapping[str, Any]) -> Atlas:
         atlas.tool(name, fn, risk=Risk.LOW, capabilities=capability)
     for name, capability in zip(AGENTS, ("neural", "symbolic", "memory",
                                          "red_team", "policy")):
-        # A verdict is not a transient fault. The worker default retries a
-        # tool that raised, and the first run of this file showed what that
-        # does to a gate: the refused answer was quarantined on attempt one,
-        # and attempt two failed on the state attempt one had consumed, so
-        # the caller saw a KeyError instead of PermissionDenied.
+        # A verdict is never retried, because FinanceRefused is a Refusal.
+        # The policy worker retries nothing else either: ``release`` consumes
+        # what it is given and posts to the ledger, so after any fault a
+        # second attempt would start from what the first one left, and the
+        # caller would see a KeyError in place of the fault.
         retries = 0 if capability == "policy" else 1
         atlas.worker(name, capability=capability, max_retries=retries)
     return atlas

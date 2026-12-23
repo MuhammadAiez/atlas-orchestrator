@@ -1,22 +1,22 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the sixteen with code behind
-them, and - more usefully - says for each of their governance rules whether a
-mechanism enforces it or whether it is merely written down:
+``atlas.catalog`` holds all 40 designs.
+This holds the seventeen with code behind them, and - more usefully - says for
+each of their governance rules whether a mechanism enforces it or whether it
+is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 16,
-    #  'rules_catalogued': 265, 'rules_enforced': 126, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 17,
+    #  'rules_catalogued': 265, 'rules_enforced': 134, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
-The point of that second figure is that it is small. 265 governance rules were
-designed and 126 are enforced in code - over two fifths. A platform that
-reported "40 systems, 265 rules" would be describing a catalogue and calling
-it a runtime.
+The second figure is the one to read. 265 governance rules were
+designed and 134 are enforced in code - just over a half. A platform that reported "40
+systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
 spent two adoptions saying four systems and 19 rules while the code reported
@@ -1956,10 +1956,108 @@ _C_FINANCE = RunnableSystem(
     ),
 )
 
+_NEXUS_PERSONAL = RunnableSystem(
+    slug="nexus-personal-automation-system",
+    module="atlas.systems.nexus_personal_automation_system",
+    summary="A mail butler for a real inbox over IMAP: it summarizes what "
+            "matters, files newsletters and hands the rest to its person, and "
+            "nothing takes effect until confirmed or stays if undone.",
+    substitutions=("IMAP, through a client that can send only a short list "
+                   "of commands, for the Gmail API",
+                   "atlas.yaml for PyYAML",
+                   "a scripted model that is wrong on purpose, and obeys "
+                   "instructions it finds in mail, for the summarizer",
+                   "flows run by the module itself for n8n workflows",
+                   "a loopback thread with an openapi.yaml for the Dockerized "
+                   "HTTP organs"),
+    not_implemented=("n8n and Docker",
+                     "a run against Gmail or a real model",
+                     "time zones: quiet hours and the digest use the "
+                     "machine's local time"),
+    rules=(
+        Mechanism(
+            "The email_curator hands off to a human when confidence drops "
+            "below 0.7 or a message contains both 'urgent' and 'financial'.",
+            'handoff compares the model\'s confidence with a limit that '
+            'House.engine lets a user raise from 0.7 and not lower. contains '
+            'reads the two words itself, in every part of the message, after '
+            'undoing markup, invisible characters and look-alike letters. An '
+            'answer without a usable confidence is asked for again, and then '
+            'goes to the person',
+            evidence=("handoff", "contains", "ValidateCell.run",
+                      "House.engine")),
+        Mechanism(
+            'The agent is hard-restricted from sending email, deleting email, '
+            'or accessing sensitive conversations.',
+            'Every byte to the mail server goes through _Wire.send, which '
+            'refuses any command that is not on a short list, and the '
+            'agent\'s list has none that changes anything. Reader.seal finds '
+            'each conversation with a sensitive contact and Reader.read '
+            'refuses to open it. No code here can send mail. The run\'s model '
+            'obeys a message that asks for all three, and gets none',
+            evidence=("_Wire.send", "Reader.seal", "Reader.read",
+                      "Policy.evaluate")),
+        Mechanism(
+            'All outputs are written first to a staging /outputs/ area and '
+            'executed only after human confirmation.',
+            'Engine.stage writes what would be done to outputs/ and does '
+            'nothing else. Engine.approve takes a code made from that file\'s '
+            'contents, and Engine.confirmed is asked by Atlas before anything '
+            'runs. An output that was changed after the yes is refused, and a '
+            'yes is for one attempt',
+            evidence=("Engine.stage", "Engine.approve", "Engine.confirmed")),
+        Mechanism(
+            "Every task is classified into explicit states (dispatch, prep, "
+            "yours, skip), including a 'Needs approval' state before "
+            "execution.",
+            'Tasks.classify gives each task one of the four, once. Tasks.move '
+            'changes a state through triggers in the database, which refuse '
+            'any move that skips needs approval, and any step towards '
+            'execution without a confirmation of that very output',
+            evidence=("Tasks.classify", "Tasks.move")),
+        Mechanism(
+            'Operations touching sensitive categories must be handed to a '
+            'human when confidence falls below a configured threshold.',
+            'handoff finds the categories in engine.yaml by their words in '
+            'the message, and the model can add one but not take one away. '
+            'Each has its own threshold, which House.engine refuses if it is '
+            'looser than the general one',
+            evidence=("handoff", "contains", "House.engine")),
+        Mechanism(
+            'Every step is designed to be traceable and rollback-able for '
+            'observability.',
+            'Journal.step writes down the value before and after each change '
+            'before making it, in a hash-chained log that the database lets '
+            'nobody edit. Journal.undo puts the first back, or refuses if '
+            'something else has changed since, and Journal.recover closes '
+            'what a crash left open. The run undoes everything and compares '
+            'the mailbox and the files with how they were',
+            evidence=("Journal.step", "Journal.undo", "Journal.recover",
+                      "Journal.check")),
+        Mechanism(
+            'Agents can be individually enabled or disabled via the enabled '
+            'switch in config/agents.yaml.',
+            'House.agent reads the file before every message and before '
+            'anything is executed, and refuses a disabled agent. The switch '
+            'has to be true or false: atlas.yaml refuses off and no, which '
+            'one version of YAML reads as text',
+            evidence=("House.agent", "_Reader.scalar")),
+        Mechanism(
+            'Per-user hard rules and forbidden actions are declared in '
+            'users/[name]/USER.md and injected into the system prompt.',
+            'Profile.load reads them and refuses a file without either, and '
+            'system_prompt puts every line in front of the model. The run '
+            'reads them back out of each request the model received. A '
+            'forbidden action is also refused by code: Engine.refresh makes '
+            'it a rule of the policy',
+            evidence=("Profile.load", "system_prompt", "Engine.refresh")),
+    ),
+)
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
-             _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE)
+             _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
+             _NEXUS_PERSONAL)
 
 
 @lru_cache(maxsize=1)

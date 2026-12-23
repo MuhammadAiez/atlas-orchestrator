@@ -545,6 +545,22 @@ class TestARetriedRefusalIsNotARefusal(unittest.TestCase):
         self.assertEqual(len(built.quarantine.held), 1,
                          "the refused answer was decided more than once")
 
+    def test_the_library_would_not_retry_it_either(self):
+        """Without the workaround: the refusal itself stops the worker."""
+        with temp_workspace() as ws:
+            atlas = fs.Atlas(workspace=ws, policy=fs.policy_for(ws))
+            built = stack()
+            fs.build(built, atlas, {})
+            atlas._workers["Rust policy engine"].max_retries = 3
+            try:
+                atlas.plan(fs.answer_plan("balance birch"))
+                result = atlas.run("balance birch")
+            finally:
+                atlas.close()
+        self.assertTrue(result.results[-1].error.startswith(
+            "PermissionDenied: Quarantine"), result.results[-1].error)
+        self.assertEqual(len(built.quarantine.held), 1)
+
 
 # ===========================================================================
 # Rule 6: provenance, conflicts, diffs

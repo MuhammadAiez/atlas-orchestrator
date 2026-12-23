@@ -201,6 +201,15 @@ class TestARefusalIsNotAFault(unittest.TestCase):
                 self.assertEqual(len(sup.plans), 0)
                 self.assertEqual(sup.mind.calls, 0)
 
+    def test_a_tools_own_refusal_is_kept_out_too(self):
+        """Its name is the adopter's, so the reply says what it is."""
+        sup = self._superintendent()
+        asyncio.run(sup.handle(AgentMessage(
+            kind="error", sender="worker_01", recipient="sup",
+            payload={"error": "OverTheLimit: no", "refused": True})))
+        self.assertEqual((len(sup.refusals), len(sup.plans), sup.mind.calls),
+                         (1, 0, 0))
+
     def test_a_refusal_is_still_recorded(self):
         sup = self._superintendent()
         asyncio.run(sup.handle(self._error("PolicyDenied: denied 'x'")))

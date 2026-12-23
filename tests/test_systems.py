@@ -19,9 +19,9 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_sixteen_systems_run(self):
+    def test_seventeen_systems_run(self):
         """A hard count and a hard list, so growth is a deliberate edit."""
-        self.assertEqual(len(systems.runnable()), 16)
+        self.assertEqual(len(systems.runnable()), 17)
         self.assertEqual(systems.slugs(), (
              "aegis",
              "aurgus-control-plane",
@@ -31,6 +31,7 @@ class TestTheRegistry(unittest.TestCase):
              "fde-reflex-arc-infrastructure",
              "financial-system-stack-agi",
              "hub-of-agents-data-integrity-layer",
+             "nexus-personal-automation-system",
              "nexus-play-entertainment-graph",
              "omni-agent-harness",
              "real-time-agent-source-allocation-pipeline",
@@ -137,58 +138,35 @@ class TestCoverageIsNotFlattering(unittest.TestCase):
             numbers["rules_enforced"],
             sum(len(s.enforced) for s in systems.runnable()))
 
-    def test_most_catalogued_governance_is_not_enforced(self):
-        """55 of 265. The claim, held against the figure that makes it.
+    def test_more_than_half_is_enforced_and_the_rest_is_accounted_for(self):
+        """The claim, held against the figures that make it.
 
-        There used to be a fraction here - a tripwire that failed when
-        enforcement passed a set share of the catalogue, so that the
-        headline figure could not creep up unexamined. It was raised twice
-        (a tenth to 15%, then to a fifth) and crossed a third time by the
-        seventh system, and the crossing is what showed that the
-        instrument was wrong rather than badly calibrated.
+        For nine stages this test held the opposite: that most of the
+        catalogued governance is *not* enforced. It replaced a tripwire, a
+        fraction defending a fraction, which was raised twice and crossed a
+        third time by the seventh system. It said what to do when it stopped
+        holding, which was to stop saying "most" and not to widen a bound.
+        The seventeenth system took the figure to 134 of 265, and that is
+        what was done.
 
-        Two reasons it is gone.
-
-        It defended a fraction with a fraction. The sentence it protected
-        was "four fifths of the catalogued governance is unenforced", which
-        is itself a figure that goes stale on every adoption: at 55 of 265
-        the real share is 79.2%, so the claim broke in the same commit as
-        the tripwire, and raising the constant would have left the prose
-        wrong either way. A guard whose own statement expires is a guard
-        that has to be rewritten rather than reset.
-
-        And the job it was doing is now done better elsewhere. Unexamined
-        creep is exactly what the figure-equality tests prevent: this
-        adoption failed seventeen of them, one for every place a coverage
-        number is written by hand, in two repositories and a module
-        docstring. A fraction ceiling says "someone look"; those say
-        "this sentence is now false, here it is". The second is strictly
-        more useful, and it cannot be satisfied by editing a number - only
-        by making the prose true.
-
-        What is left is the claim the project actually makes, which is a
-        word and not a fraction: most of the catalogued governance is not
-        enforced. That holds until 133 rules are enforced, which is more
-        than twice today's figure, and when it stops holding the honest
-        response is to stop saying "most" rather than to widen a bound.
-        ``TestEveryFractionClaimIsTrue`` keeps the prose honest in the
-        meantime.
+        The claim that took its place is stricter. Past half, a share says
+        little about what is missing, so every rule that is not enforced has
+        to be one of two kinds: declared unmet by a system that runs, or
+        stated by a system that does not run yet. Nothing is left over.
         """
         numbers = systems.coverage()
-        unenforced = (numbers["rules_catalogued"]
-                      - numbers["rules_enforced"]) / numbers["rules_catalogued"]
-        self.assertGreater(
-            unenforced, 0.5,
-            f"{numbers['rules_enforced']} of {numbers['rules_catalogued']} "
-            f"rules are enforced, so 'most of the catalogued governance is "
-            f"not enforced' is no longer true. Say something weaker, in the "
-            f"README and in atlas.systems' docstring, rather than relaxing "
-            f"this test")
+        self.assertGreater(numbers["rules_enforced"],
+                           numbers["rules_catalogued"] / 2)
+        waiting = sum(len(s.governance) for s in catalog.systems()
+                      if not s.is_implemented)
+        self.assertEqual(
+            numbers["rules_enforced"] + numbers["rules_declared_unmet"]
+            + waiting, numbers["rules_catalogued"])
 
     def test_the_share_is_stated_as_a_number_and_not_only_as_a_word(self):
         """"Most" is a word a project can hide behind; 55 of 265 is not.
 
-        The pair matters: the test above allows any share under a half,
+        The pair matters: the test above allows any share over a half,
         and this one requires the real one to be printed where a reader
         will see it. ``atlas systems`` reports both figures on every run,
         so the guard is that the reporting exists and agrees, not that

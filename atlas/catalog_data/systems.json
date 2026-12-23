@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "80151e6dd36fe83ba39708aed2052b1adc8fa2fa"
+  "commit": "788d293ed04044975414d67120e28c3418c75289"
  },
  "systems": [
   {
@@ -1619,7 +1619,7 @@
      "date": "2026-08-10"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/nexus_personal_automation_system.py"
   },
   {
    "slug": "nexus-play-entertainment-graph",

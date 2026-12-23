@@ -15,6 +15,8 @@ from atlas.agents import Worker
 from atlas.audit import AuditSink
 from atlas.budget import Budget, CircuitBreaker
 from atlas.bus import EventBus
+from atlas.errors import (ApprovalRejected, InvalidArguments, PolicyDenied,
+                          Refusal, ToolFailed)
 from atlas.governor import Governor
 from atlas.healing import (Checkpoint, GeneralIntelligenceMind, RecoveryPlan,
                            SelfHealingAgent)
@@ -250,6 +252,81 @@ class TestAFallbackCanNeverCoverARefusal(unittest.TestCase):
             reply = asyncio.run(scenario())
         self.assertEqual(reply.kind, "error")
         self.assertNotIn("fallback", reply.payload)
+
+
+class OverTheLimit(Refusal):
+    """What an adopter would write: a refusal in the tool's own terms."""
+
+
+class TestAToolsOwnRefusal(unittest.TestCase):
+    """A tool that decides something may say no, and no is not a fault.
+
+    Wrapped as ``ToolFailed`` it was retried like a timeout, and the second
+    attempt found what the first had consumed. The caller saw a ``KeyError``.
+    """
+
+    def deciding(self, error, **kwargs):
+        """The reply, and what a tool that uses up its input was left with."""
+        with temp_workspace() as workspace:
+            bus, worker, calls, governor = build(workspace, **kwargs)
+            pending = {"q": 9000}
+
+            def gate():
+                calls.append("gate")
+                pending.pop("q")
+                raise error
+            worker.tools.register("gate", gate, capabilities="c")
+            reply = asyncio.run(ask(bus, worker, "gate"))
+            rows = governor.audit.tail(10)
+        return reply, calls, worker, governor, rows
+
+    def test_it_is_attempted_once_and_reported_under_its_own_name(self):
+        reply, calls, *_ = self.deciding(OverTheLimit("9000 is over 5000"),
+                                         max_retries=3)
+        self.assertEqual(calls, ["gate"])
+        self.assertEqual(reply.kind, "error")
+        self.assertEqual(reply.payload, {
+            "error": "OverTheLimit: 9000 is over 5000", "attempts": 1,
+            "refused": True})
+
+    def test_it_never_reaches_a_fallback(self):
+        asked = []
+        reply, _, worker, *_ = self.deciding(
+            OverTheLimit("no"), max_retries=3,
+            fallback=lambda action, args, error: asked.append(error))
+        self.assertEqual((reply.kind, asked, worker.fallbacks_used),
+                         ("error", [], 0))
+
+    def test_any_other_exception_is_still_a_fault(self):
+        reply, calls, *_ = self.deciding(ValueError("no"), max_retries=1)
+        self.assertEqual(calls, ["gate", "gate"])
+        self.assertEqual(reply.payload["error"],
+                         "ToolFailed: gate failed: 'q'")
+        self.assertNotIn("refused", reply.payload)
+
+    def test_the_audit_says_refused_and_not_error(self):
+        for error, outcome in ((OverTheLimit("no"), "refused"),
+                               (ValueError("no"), "error")):
+            with self.subTest(outcome):
+                *_, rows = self.deciding(error, max_retries=0)
+                [row] = [r for r in rows if r["outcome"] in ("refused",
+                                                             "error")]
+                self.assertEqual(row["outcome"], outcome)
+                self.assertIn(f"{type(error).__name__}: no", row["detail"])
+
+    def test_it_counts_against_the_worker_as_a_denial_does(self):
+        _, _, worker, *_ = self.deciding(OverTheLimit("no"), max_retries=3)
+        self.assertEqual(worker.breaker.failures, 1)
+
+    def test_the_governors_refusals_are_the_same_kind(self):
+        for kind in (PolicyDenied, ApprovalRejected, InvalidArguments):
+            self.assertTrue(issubclass(kind, Refusal), kind)
+        self.assertFalse(issubclass(ToolFailed, Refusal))
+        with temp_workspace() as workspace:
+            bus, worker, *_ = build(
+                workspace, policy=Policy(deny_prefixes=("forbidden",)))
+            reply = asyncio.run(ask(bus, worker, "forbidden"))
+        self.assertIs(reply.payload["refused"], True)
 
 
 class TestTheCheckpoint(unittest.TestCase):

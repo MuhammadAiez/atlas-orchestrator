@@ -308,12 +308,13 @@ class Superintendent(SelfHealingAgent):
                   "correlation_id": message.correlation_id,
                   "message": message}
 
-        # A refusal is not a fault. PolicyDenied, ApprovalRejected and
-        # InvalidArguments are decisions the governor already made; there is
-        # nothing to recover from, and asking the mind for a recovery plan
+        # A refusal is not a fault. PolicyDenied, ApprovalRejected,
+        # InvalidArguments and a tool's own Refusal are answers already given;
+        # there is nothing to recover from, and asking the mind for a recovery plan
         # would invite it to propose working around a denial. This is the same
         # hole the fallback could have opened on the worker, one level up.
-        if any(name in error for name in REFUSALS):
+        if message.payload.get("refused") or any(
+                name in error for name in REFUSALS):
             record["refusal"] = True
             self.reports.append(record)
             self.refusals.append(record)
