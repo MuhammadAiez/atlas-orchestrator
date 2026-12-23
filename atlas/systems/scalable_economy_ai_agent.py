@@ -86,19 +86,17 @@ import subprocess
 import sys
 import tempfile
 import threading
-import urllib.error
-import urllib.parse
-import urllib.request
 from dataclasses import dataclass, field
-from decimal import Decimal
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, MutableMapping
 
 from .. import secrets as credentials
 from ..blueprint import Blueprint
 from ..budget import Budget
+from ..chat import Chat as ChatClient
+from ..chat import ChatError, ChatServer
 from ..console import RULE, use_utf8_stdout
+from ..facts import compare_facts, facts
 from ..mcp import BadArguments, McpClient, McpError, McpServer, NotAdvertised
 from ..model import Risk, Step
 from ..policy import Policy
@@ -195,39 +193,21 @@ def refuse_embedded_keys(paths: Iterable[Path]) -> None:
                           f"credential; read it from {KEY_NAME}")
 
 
-class Chat:
-    """POST /chat/completions to any server that speaks OpenAI's API."""
+class Chat(ChatClient):
+    """The library's client, given this module's settings and errors."""
 
     def __init__(self, settings: Settings, timeout: float = 60.0):
+        super().__init__(settings.base_url, settings.api_key, settings.model,
+                         timeout)
         self.settings = settings
-        self.timeout = timeout
-        host = urllib.parse.urlsplit(settings.base_url).hostname
-        # A loopback address must not be sent through a proxy.
-        self.opener = urllib.request.build_opener(*(
-            [urllib.request.ProxyHandler({})]
-            if host in ("127.0.0.1", "localhost", "::1") else []))
 
-    def complete(self, messages: list[dict[str, Any]],
-                 tools: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-        body: dict[str, Any] = {"model": self.settings.model,
-                                "messages": messages, "temperature": 0}
-        if tools:
-            body["tools"] = tools
-        request = urllib.request.Request(
-            self.settings.base_url.rstrip("/") + "/chat/completions",
-            data=json.dumps(body).encode(), headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.settings.api_key}"})
+    def complete(self, messages: Iterable[Mapping[str, Any]],
+                 tools: Iterable[Mapping[str, Any]] | None = None,
+                 ) -> dict[str, Any]:
         try:
-            with self.opener.open(request, timeout=self.timeout) as reply:
-                return json.loads(reply.read())["choices"][0]["message"]
-        except urllib.error.HTTPError as exc:
-            exc.close()
-            raise EconomyError(f"the model's server answered HTTP "
-                               f"{exc.code}") from None
-        except OSError as exc:
-            raise EconomyError(f"the model's server cannot be reached: "
-                               f"{exc}") from None
+            return super().complete(messages, tools)
+        except ChatError as exc:
+            raise EconomyError(str(exc)) from None
 
 
 # ---------------------------------------------------------------------------
@@ -464,163 +444,6 @@ COPYWRITER = (
     "You are a master copywriter. Rewrite the text for the audience and in "
     "the tone you are given. Preserve all factual numbers and dates exactly. "
     "Reply with the rewritten text alone.")
-
-_MONTHS = {name: n for n, names in enumerate((
-    "january jan", "february feb", "march mar", "april apr", "may",
-    "june jun", "july jul", "august aug", "september sept sep",
-    "october oct", "november nov", "december dec"), 1)
-    for name in names.split()}
-_MONTH = "(?P<month>" + "|".join(sorted(_MONTHS, key=len, reverse=True)) + ")"
-_DAY = r"(?P<day>\d{1,2})(?:st|nd|rd|th)?"
-_DATES = [re.compile(p, re.I) for p in (
-    r"(?<!\d)(?P<year>\d{4})-(?P<m>\d{2})-(?P<day>\d{2})(?!\d)",
-    rf"\b{_DAY}(?: of)? {_MONTH}\.?,? (?P<year>\d{{4}})\b",
-    rf"\b{_MONTH}\.? {_DAY},? (?P<year>\d{{4}})\b",
-    rf"\b{_MONTH}\.?,? (?P<year>\d{{4}})\b",
-    rf"\b{_DAY}(?: of)? {_MONTH}\b",
-    rf"\b{_MONTH}\.? {_DAY}\b(?!\s*%)")]
-_QUARTER = re.compile(r"\bQ(?P<q>[1-4])(?:\s+(?P<year>\d{4}))?\b")
-_CLOCK = re.compile(r"\b(?P<h>\d{1,2})(?::(?P<min>\d{2}))?\s*(?P<half>[ap])"
-                    r"\.?m\b\.?|\b(?P<h24>\d{1,2}):(?P<min24>\d{2})\b", re.I)
-_SCALE = {"k": 3, "thousand": 3, "m": 6, "mn": 6, "million": 6, "b": 9,
-          "bn": 9, "billion": 9, "trillion": 12, "lakh": 5, "crore": 7}
-_MONEY = {"$": "USD", "usd": "USD", "dollars": "USD", "dollar": "USD",
-          "€": "EUR", "eur": "EUR", "euros": "EUR", "euro": "EUR",
-          "£": "GBP", "gbp": "GBP", "pounds": "GBP", "rs": "PKR",
-          "pkr": "PKR", "rupees": "PKR"}
-_NUMBER = re.compile(
-    r"(?P<sign>[$€£]|\b(?:USD|EUR|GBP|PKR|Rs)\b\.?)?\s*"
-    r"(?<![\w.])(?P<digits>\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
-    r"(?:\s?(?P<scale>thousand|million|billion|trillion|lakh|crore|bn|mn)\b"
-    r"|(?P<short>[kmb])\b)?"
-    r"(?:\s?(?P<percent>%|percent\b|per cent\b)"
-    r"|(?P<times>x\b|\s?times\b|-?fold\b)"
-    r"|\s(?P<money>dollars?|euros?|pounds|rupees|USD|EUR|GBP|PKR)\b)?"
-    r"(?:st|nd|rd|th)?", re.I)
-_SMALL = {word: n for n, word in enumerate((
-    "zero one two three four five six seven eight nine ten eleven twelve "
-    "thirteen fourteen fifteen sixteen seventeen eighteen nineteen").split())}
-_TENS = {word: n * 10 for n, word in enumerate(
-    "twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
-_BIG = {"thousand": 3, "million": 6, "billion": 9, "trillion": 12, "lakh": 5,
-        "crore": 7}
-_VOCABULARY = "|".join([*_SMALL, *_TENS, "hundred", "dozen", *_BIG])
-#: A number in words, with whatever unit follows it.
-_WORDS = re.compile(
-    rf"\b(?P<phrase>(?:{_VOCABULARY})(?:(?:-|\s+|\s+and\s+)"
-    rf"(?:{_VOCABULARY}))*)(?:(?P<fold>-?fold\b)|\b"
-    r"(?:\s?(?P<percent>%|percent\b|per cent\b)|\s(?P<times>times)\b"
-    r"|\s(?P<money>dollars?|euros?|pounds|rupees|USD|EUR|GBP|PKR)\b)?)",
-    re.I)
-#: Words that state a figure without a number in them.
-_FACTORS = {"double": "2", "doubled": "2", "doubles": "2", "twice": "2",
-            "triple": "3", "tripled": "3", "triples": "3", "thrice": "3",
-            "quadrupled": "4", "half": "0.5", "halved": "0.5"}
-_FACTOR = re.compile(rf"\b(?:{'|'.join(_FACTORS)})\b", re.I)
-
-
-def number_in_words(phrase: str) -> list[int]:
-    """The numbers a run of number words says: "one hundred and five" is one
-    number, and "nine ten" is two."""
-    found = []
-    total = part = 0
-    started = False
-    for word in re.findall(r"[a-z]+", phrase.lower()):
-        if word == "and":
-            continue
-        value = _SMALL.get(word, _TENS.get(word))
-        if value is not None:
-            if started and part % (100 if value >= 10 else 10):
-                found.append(total + part)
-                total = part = 0
-            part += value
-        elif word in ("hundred", "dozen"):
-            part = (part or 1) * (100 if word == "hundred" else 12)
-        else:
-            total += (part or 1) * 10 ** _BIG[word]
-            part = 0
-        started = True
-    return [*found, total + part]
-
-
-Fact = tuple[str, ...]
-
-
-def _figure(value: Decimal) -> str:
-    return format(value.normalize(), "f")
-
-
-def facts(text: str) -> dict[Fact, str]:
-    """Every number and date in a text, by value, and as it was written.
-
-    ``one`` alone counts only in digits: "one of them" states no number.
-    Where a reading is in doubt this finds a fact too many, so that a doubtful
-    rewrite is refused and not passed.
-    """
-    found: dict[Fact, str] = {}
-
-    def take(match: re.Match[str], fact: Fact) -> str:
-        found.setdefault(fact, " ".join(match.group().split()))
-        return " \0 "
-
-    def date(match: re.Match[str]) -> str:
-        parts = match.groupdict()
-        month = parts.get("m") or _MONTHS[parts["month"].lower()]
-        day, year = parts.get("day"), parts.get("year")
-        return take(match, ("date", str(int(year)) if year else "",
-                            str(int(month)), str(int(day)) if day else ""))
-
-    def quarter(match: re.Match[str]) -> str:
-        return take(match, ("quarter", match["year"] or "", match["q"]))
-
-    def clock(match: re.Match[str]) -> str:
-        if match["half"] is None:
-            hour, minute = int(match["h24"]), match["min24"]
-        else:
-            hour = int(match["h"]) % 12 + 12 * (match["half"].lower() == "p")
-            minute = match["min"] or "00"
-        return take(match, ("time", str(hour), minute))
-
-    def number(match: re.Match[str]) -> str:
-        value = Decimal(match["digits"].replace(",", ""))
-        scale = match["scale"] or match["short"]
-        if scale:
-            value = value.scaleb(_SCALE[scale.lower()])
-        money = (match["sign"] or match["money"] or "").lower().rstrip(".")
-        unit = ("%" if match["percent"] else "x" if match["times"]
-                else _MONEY.get(money, ""))
-        return take(match, ("number", _figure(value), unit))
-
-    def words(match: re.Match[str]) -> str:
-        kind = ("x" if match["fold"] or match["times"]
-                else "%" if match["percent"]
-                else _MONEY.get((match["money"] or "").lower(), ""))
-        if match["phrase"].lower() == "one" and not kind:
-            return match.group()
-        *others, last = number_in_words(match["phrase"])
-        for value in others:
-            take(match, ("number", str(value), ""))
-        return take(match, ("number", str(last), kind))
-
-    def factor(match: re.Match[str]) -> str:
-        value = _FACTORS[match.group().lower()]
-        return take(match, ("number", value, "" if value == "0.5" else "x"))
-
-    for pattern in _DATES:
-        text = pattern.sub(date, text)
-    text = _QUARTER.sub(quarter, text)
-    text = _CLOCK.sub(clock, text)
-    text = _NUMBER.sub(number, text)
-    text = _WORDS.sub(words, text)
-    _FACTOR.sub(factor, text)
-    return found
-
-
-def compare_facts(source: str, rewrite: str) -> list[str]:
-    """The numbers and dates a rewrite lost, and the ones it added."""
-    before, after = facts(source), facts(rewrite)
-    return ([f"it lost {before[f]!r}" for f in before if f not in after]
-            + [f"it added {after[f]!r}" for f in after if f not in before])
 
 
 @dataclass
@@ -972,57 +795,12 @@ class ScriptedModel:
         return {"role": "assistant", "content": text}
 
 
-class _ModelHandler(BaseHTTPRequestHandler):
-    def do_POST(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler's name
-        owner: ModelServer = self.server.owner  # type: ignore[attr-defined]
-        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        given = self.headers.get("Authorization", "")
-        if not secrets.compare_digest(given.encode(),
-                                      f"Bearer {owner.key}".encode()):
-            owner.turned_away += 1
-            self._send(401, {"error": {"message": "Incorrect API key"}})
-        elif self.path != "/v1/chat/completions":
-            self._send(404, {"error": {"message": "not found"}})
-        else:
-            message = owner.model.respond(json.loads(body))
-            self._send(200, {"object": "chat.completion", "choices": [
-                {"index": 0, "message": message, "finish_reason": "stop"}]})
-
-    def _send(self, status: int, payload: Any) -> None:
-        raw = json.dumps(payload).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(raw)))
-        self.end_headers()
-        self.wfile.write(raw)
-
-    def log_message(self, *args: Any) -> None:
-        pass
-
-
-class _HttpServer(ThreadingHTTPServer):
-    daemon_threads = True
-
-
-class ModelServer:
+class ModelServer(ChatServer):
     """The stand-in model on loopback. It answers only its own key."""
 
     def __init__(self, key: str):
-        self.key = key
         self.model = ScriptedModel()
-        self.turned_away = 0
-        self.httpd = _HttpServer(("127.0.0.1", 0), _ModelHandler)
-        self.httpd.owner = self  # type: ignore[attr-defined]
-        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}/v1"
-        self.thread = threading.Thread(
-            target=self.httpd.serve_forever, kwargs={"poll_interval": 0.01},
-            daemon=True)
-        self.thread.start()
-
-    def stop(self) -> None:
-        self.httpd.shutdown()
-        self.httpd.server_close()
-        self.thread.join(timeout=2)
+        super().__init__(self.model.respond, key)
 
 
 # ---------------------------------------------------------------------------

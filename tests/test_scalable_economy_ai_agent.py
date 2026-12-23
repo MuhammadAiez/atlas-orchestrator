@@ -20,6 +20,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from atlas import facts
 from atlas.mcp import McpClient, McpServer
 from atlas.systems import scalable_economy_ai_agent as se
 from atlas.systems import scalable_economy_frames as frames
@@ -364,7 +365,7 @@ class TestRuleTwoTheFacts(unittest.TestCase):
                 self.assertEqual(se.compare_facts(source, rewrite), [])
 
     def test_a_number_in_words_reads_back_as_itself(self):
-        small, tens = list(se._SMALL), list(se._TENS)
+        small, tens = list(facts._SMALL), list(facts._TENS)
 
         def words(n: int) -> str:
             if n < 20:
@@ -381,12 +382,12 @@ class TestRuleTwoTheFacts(unittest.TestCase):
 
         for n in [*range(130), *range(130, 20000, 71), 999999]:
             with self.subTest(n):
-                self.assertEqual(se.number_in_words(words(n)), [n])
+                self.assertEqual(facts.number_in_words(words(n)), [n])
                 self.assertEqual(se.compare_facts(f"{n} sites and 2 more",
                                                   f"{words(n)} sites and "
                                                   f"two more"),
                                  ["it lost '1'"] if n == 1 else [])
-        self.assertEqual(se.number_in_words("nine ten eleven"), [9, 10, 11])
+        self.assertEqual(facts.number_in_words("nine ten eleven"), [9, 10, 11])
 
     def test_a_rewrite_is_asked_for_again_with_the_reason(self):
         chat = Script("Up about 4%.", "", "It is up 4.37% now.")

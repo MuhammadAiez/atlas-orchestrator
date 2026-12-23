@@ -51,6 +51,11 @@ def _init_keywords() -> frozenset[str]:
     return _INIT_KEYWORDS
 
 
+#: Attributes that each worker is given when it is made. Assigning one later
+#: would change what this object says and not what the workers use.
+_HANDED_OUT = ("budget", "workspace")
+
+
 class Atlas:
     """A complete, governed agent runtime in one object."""
 
@@ -84,8 +89,8 @@ class Atlas:
             sqlite_path=audit_root / "audit.sqlite",
             echo=echo,
         )
-        self.policy = self._bind_policy(policy)
-        self.governor = Governor(self.policy, self.audit, approver=approver, echo=echo)
+        self.governor = Governor(self._bind_policy(policy), self.audit,
+                                 approver=approver, echo=echo)
         self.memory = MemoryStore(memory_path)
         self.verifier = Verifier()
         self.planner: Planner = planner or StaticPlanner([])
@@ -110,7 +115,7 @@ class Atlas:
         ``atlas.spool`` - is doing something this does not second-guess.
         """
         if (self._ready and name in _init_keywords()
-                and name not in self.__dict__
+                and (name not in self.__dict__ or name in _HANDED_OUT)
                 and not hasattr(type(self), name)):
             raise AttributeError(
                 f"{name!r} is read while the runtime is being built and "
@@ -167,6 +172,20 @@ class Atlas:
             description=description, schema=schema, needs_approval=needs_approval,
             capabilities=capabilities, returns=returns,
         )
+
+    @property
+    def policy(self) -> Policy:
+        """The rules in force, which live on the governor.
+
+        A property for the reason ``approver`` is one, and it mattered more.
+        ``atlas.policy = stricter`` replaced an attribute that the governor
+        had already read, so an action the new policy denied still ran.
+        """
+        return self.governor.policy
+
+    @policy.setter
+    def policy(self, policy: Policy | None) -> None:
+        self.governor.policy = self._bind_policy(policy)
 
     @property
     def approver(self) -> Approver | None:

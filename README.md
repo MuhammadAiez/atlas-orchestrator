@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 126 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 387 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 134 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 412 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -132,19 +132,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-16 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+17 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the seventeenth system, the tool will tell you which one is
+If you want to add the eighteenth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 24 that do not run by how much governance they carry,
+It ranks the 23 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -204,7 +204,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Sixteen of the forty have had that work done. The AURGUS control plane is the
+Seventeen of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -252,9 +252,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.15.0 prints the
-same sixteen; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
-ran.
+The listing below is this source tree's. An installed 0.15.0 prints sixteen
+of these: nexus-personal-automation-system is the seventeenth and ships in
+0.16.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -281,6 +281,9 @@ ran.
   hub-of-agents-data-integrity-layer
     Swarm and Particular Hubs pull, validate, fix and push repository data behind one Charter interface.
     governance: 5/5 rules enforced
+  nexus-personal-automation-system
+    A mail butler for a real inbox over IMAP: it summarizes what matters, files newsletters and hands the rest to its person, and nothing takes effect until confirmed or stays if undone.
+    governance: 8/8 rules enforced
   nexus-play-entertainment-graph
     Puzzles, mini-games and rooms chained through one activity graph: players report signed results over a loopback edge, developers' agents run as scoped, fuel-metered WebAssembly, and the graph is reweighted nightly from a hash-chained event log.
     governance: 8/8 rules enforced
@@ -306,14 +309,14 @@ ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-16 of 40 catalogued systems run.
-126 of 265 catalogued governance rules are enforced in code
+17 of 40 catalogued systems run.
+134 of 265 catalogued governance rules are enforced in code
 (10 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 126, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 134, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1117,7 +1120,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1547 tests covering policy ordering**, the approval gate, and the rest of
+**1619 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1146,7 +1149,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All sixteen systems, end to end.** The Hub-blackout and mind-blackout
+**All seventeen systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1202,7 +1205,12 @@ same programs, and random functions give the same bits. libFuzzer finds the
 two faults the system's own fuzzer finds, and V8 accepts every module. A fault
 is planted against each gate a change must pass, and against each law of option
 prices. The answers and alerts of `atlas.telemetry` are the ones Prometheus
-gave for the same samples.
+gave for the same samples. The Nexus agent is given nine kinds of tool call a
+mail could talk its model into, and its mail connection seventeen commands it
+may not send. A confirmed task is stopped at every point where a crash could
+fall, and the next start puts the desk back each time. The mail server it
+meets answers as Dovecot does, and Dovecot itself is used where installed.
+`atlas.yaml` agrees with PyYAML or refuses.
 
 **Claims checked against something other than this repository.** Every
 other check here compares this tree with itself, so the changelog's record

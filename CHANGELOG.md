@@ -34,8 +34,35 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.16.0
 
-- systems running: 16 of 40
-- governance rules enforced: 126 of 265
+- systems running: 17 of 40
+- governance rules enforced: 134 of 265
+
+Stage 28 (this change) — the Nexus Personal Automation System runs, the
+seventeenth, with all eight of its rules enforced. That is more than half of
+the catalogue's rules for the first time. Its agent reads an inbox over IMAP,
+summarizes what matters, files newsletters and hands the rest to its person.
+What it would do is written to `outputs/`, and a person confirms that exact
+text. Every step can be undone, and undoing them all leaves the mailbox and
+the files as they were. The agent's connection can send only commands that
+change nothing, and a conversation with a sensitive contact is never fetched.
+The run's model obeys a message that tells it to leak a mail and delete the
+evidence, and gets neither. The same module works on a real inbox, with
+`init`, `curate`, `show`, `confirm` and `undo`. It was run against Dovecot,
+and not against Gmail or a real model.
+Three modules joined the library. `atlas.yaml` reads what YAML 1.1 and 1.2
+agree on and refuses the rest, because `enabled: off` is text to one of them
+and text counts as true. It accepted 13,700 of 60,000 random documents, and
+gave no value that PyYAML or ruamel.yaml read differently. `atlas.chat` and `atlas.facts`
+are the Scalable Economy agent's model client and fact check, moved because a
+second system needed them.
+**Fixed: a policy assigned to a runtime was never read.** `atlas.policy =
+stricter` changed what the object said while the governor kept the old policy,
+so an action the new one denied still ran. It takes effect now. Assigning
+`budget` or `workspace` had the same silent fault and is refused.
+Dovecot answers OK to a change on a mailbox opened read-only, which is why the
+agent's limits are kept on its own side of the connection.
+1619 tests. C3 reopened as designed: 0.15.0 runs sixteen systems, and the
+tree runs seventeen until 0.16.0 ships it.
 
 After 0.15.0 (`a599ea1`) — 0.15.0 is published, uploaded on 2026-12-23,
 and installing it from PyPI reports 16 systems and 126 rules, the figures
@@ -43,7 +70,7 @@ Stage 27 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to
 0.16.0, and C3 holds until the next adoption reopens it.
 
-A tool can say no (this change) — `atlas.Refusal` is a base class for a tool's
+A tool can say no (`eb7e78f`) — `atlas.Refusal` is a base class for a tool's
 own refusals. A worker retried any exception a tool raised, so a gate that
 refused was asked again, and in Stage 20 the second attempt failed on what the
 first had consumed and hid the refusal. A `Refusal` is attempted once, never

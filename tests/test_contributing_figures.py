@@ -171,14 +171,19 @@ class TestTheFiguresItQuotes(unittest.TestCase):
             "the paragraph explaining the retirement is gone; if the "
             "tripwire came back, say so there and restore the old test")
 
-    def test_the_point_at_which_most_stops_holding_is_right(self):
-        """"Most" holds until 133 of 265. That is arithmetic, so check it."""
+    def test_the_point_at_which_most_changed_sides_is_right(self):
+        """It took 133 of 265 for "most" to be enforced. That is arithmetic,
+        and so is the margin by which it is."""
         catalogued = self.numbers["rules_catalogued"]
-        for threshold in self.claim(r"holds until (\d+) of the \d+ rules are"):
+        enforced = self.numbers["rules_enforced"]
+        for threshold, total in self.claim(
+                r"stopped being true at (\d+) of the (\d+) rules"):
+            self.assertEqual(int(total), catalogued)
             self.assertEqual(int(threshold), catalogued // 2 + 1)
-            self.assertGreater(
-                (catalogued - int(threshold)) / catalogued, 0.49,
-                "past this figure the unenforced share is no longer most")
+            self.assertGreaterEqual(enforced, int(threshold))
+        for margin in self.claim(r"enforced now, by a margin of (\w+) rules"):
+            self.assertEqual(word_number(margin),
+                             enforced - (catalogued - enforced))
 
     def test_the_share_it_quotes_today_is_the_real_one(self):
         for enforced, catalogued in self.claim(

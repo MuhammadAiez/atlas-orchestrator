@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import unittest
 
-from atlas import Atlas, Risk
+from atlas import Atlas, Policy, Risk, Step
 from atlas.blueprint import Blueprint
 from atlas.healing import Checkpoint
 from atlas.model import AgentMessage
@@ -207,7 +207,8 @@ class TestDeadConfigurationKnobs(unittest.TestCase):
         with temp_workspace() as workspace:
             atlas = Atlas(workspace=workspace)
             try:
-                for knob in ("memory_path", "audit_dir"):
+                for knob in ("memory_path", "audit_dir", "budget",
+                             "workspace"):
                     with self.subTest(knob=knob):
                         with self.assertRaises(AttributeError) as caught:
                             setattr(atlas, knob, "anything")
@@ -259,6 +260,26 @@ class TestDeadConfigurationKnobs(unittest.TestCase):
                 self.assertTrue(atlas.audit.echo, "the sink prints")
                 self.assertTrue(atlas.governor.echo, "and so does the gate")
                 self.assertTrue(atlas.echo, "and reading it back agrees")
+            finally:
+                atlas.close()
+
+    def test_a_policy_assigned_later_is_the_one_that_decides(self):
+        """It was not. An action the new policy denied still ran."""
+        with temp_workspace() as workspace:
+            atlas = Atlas(workspace=workspace)
+            ran = []
+            atlas.tool("wipe", lambda: ran.append(1))
+            atlas.worker("w", capability="c")
+            try:
+                atlas.plan([Step("c", "wipe", {})])
+                self.assertTrue(atlas.run("before").ok)
+                atlas.policy = Policy(deny_prefixes=("wipe",))
+                after = atlas.run("after")
+                self.assertFalse(after.ok)
+                self.assertIn("deny list", str(after.results[-1].error))
+                self.assertEqual(ran, [1])
+                self.assertEqual(atlas.policy.workspace, atlas.workspace,
+                                 "and it is contained as the first one was")
             finally:
                 atlas.close()
 
