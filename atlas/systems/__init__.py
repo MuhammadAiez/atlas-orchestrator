@@ -1,20 +1,20 @@
 """The catalogued systems that actually run.
 
-``atlas.catalog`` holds all 40 designs. This holds the fifteen with code behind
+``atlas.catalog`` holds all 40 designs. This holds the sixteen with code behind
 them, and - more usefully - says for each of their governance rules whether a
 mechanism enforces it or whether it is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 15,
-    #  'rules_catalogued': 265, 'rules_enforced': 118, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 16,
+    #  'rules_catalogued': 265, 'rules_enforced': 126, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The point of that second figure is that it is small. 265 governance rules were
-designed and 118 are enforced in code - over two fifths. A platform that
+designed and 126 are enforced in code - over two fifths. A platform that
 reported "40 systems, 265 rules" would be describing a catalogue and calling
 it a runtime.
 
@@ -1842,10 +1842,124 @@ _SCALABLE_ECONOMY = RunnableSystem(
     ),
 )
 
+_C_FINANCE = RunnableSystem(
+    slug="c-finance-ai-skills",
+    module="atlas.systems.c_finance_ai_skills",
+    summary="Agents that modernize and extend a C++ pricing library, whose "
+            "every change must compile, pass its tests, obey the laws of "
+            "option prices, keep the ABI and be measured before approval.",
+    substitutions=("c_finance_compiler, which compiles a subset of C++20 to "
+                   "the WebAssembly sandbox, for the C++ toolchain",
+                   "TEST and EXPECT_ read by that compiler, for Google Test "
+                   "and Catch2",
+                   "PropertyChecker for QuickCheck-style libraries, and a "
+                   "coverage-guided Fuzzer for libFuzzer",
+                   "instructions executed for wall-clock benchmarks",
+                   "atlas.telemetry for Prometheus, Grafana and "
+                   "OpenTelemetry, in their formats",
+                   "scripted drafts for ByteAsk and Copilot, and made-up "
+                   "markets for the trading agents"),
+    not_implemented=("the other 142 of the 150 skills, which the page counts "
+                     "and does not list",
+                     "concurrency skills such as hazard pointers, thread "
+                     "sanitizing and CPU pinning",
+                     "trading on a real market"),
+    rules=(
+        Mechanism(
+            'Refactoring and modernization work must pass a compiler/rebuild '
+            'gate until the build compiles before changes are accepted.',
+            'ChangePipeline.submit is the only way to change the library, and '
+            'its first gate is a build by compile_cpp, as strict as -Wall '
+            '-Wextra -Wconversion -Werror. A change that does not build '
+            'returns the diagnostic to PairProgrammer.work, and the library '
+            'stays as it was. The run refuses an undeclared name and a '
+            'narrowing conversion',
+            evidence=("ChangePipeline.submit", "ChangePipeline.build",
+                      "compile_cpp", "ModernizationAgent.modernize",
+                      "PairProgrammer.work")),
+        Mechanism(
+            'Generated pricing and numerical code is gated by unit tests '
+            '(Google Test/Catch2) with golden-value regression against a '
+            'baseline.',
+            'ChangePipeline.unit_tests runs every TEST, which hold prices to '
+            'published ones, and ChangePipeline.golden_values compares the '
+            'change with what the last accepted version returned: to nine '
+            'digits, or bit for bit when it only modernizes. The run refuses '
+            'a faster tree that lost early exercise',
+            evidence=("ChangePipeline.unit_tests", "Running.run_test",
+                      "ChangePipeline.golden_values", "Library.record")),
+        Mechanism(
+            'Property-based tests enforce numerical invariants such as '
+            'put-call parity and monotonicity, and market-data parsers are '
+            'fuzzed with libFuzzer harnesses.',
+            'ChangePipeline.properties tries six laws on random inputs and '
+            'shrinks a failure, which refuses an implied volatility that '
+            'passes every test. ChangePipeline.fuzzing runs a '
+            'LLVMFuzzerTestOneInput harness on mutated inputs, guided by '
+            'coverage, in a build that checks bounds and overflow. It finds a '
+            'read past the end and then an overflow',
+            evidence=("ChangePipeline.properties", "PropertyChecker.check",
+                      "ChangePipeline.fuzzing", "Fuzzer.fuzz",
+                      "Fuzzer.minimize")),
+        Mechanism(
+            'Changes are benchmarked against a baseline and reported with a '
+            'performance delta before approval.',
+            'ChangePipeline.benchmark counts the instructions of each '
+            'recorded call in the baseline and the change, and '
+            'ChangePipeline.approval hands the approver that report and '
+            'refuses to ask without it. The run approves a tree that is 48% '
+            'faster and refuses a correct change that is 94% slower',
+            evidence=("ChangePipeline.benchmark", "Running.cost",
+                      "ChangePipeline.approval", "careful_approver")),
+        Mechanism(
+            'ABI stability must be preserved when the library is externally '
+            'consumed.',
+            'ChangePipeline.abi compares the exported symbols, mangled as the '
+            'Itanium C++ ABI does, and their return types. For a library '
+            'registered as externally consumed, one that goes or changes '
+            'refuses the change. The run refuses making a function inline and '
+            'widening a parameter, and allows an addition',
+            evidence=("ChangePipeline.abi", "mangle")),
+        Mechanism(
+            'RL training loops enforce explicit risk constraints (reward = '
+            'Sharpe - lambda*drawdown) rather than optimizing return alone.',
+            'RiskConstraint refuses a lambda of zero, and a trainer does not '
+            'start without one. PortfolioTrainer.objective is Sharpe less '
+            'lambda times the drawdown, and PortfolioTrainer.admit refuses a '
+            'policy whose drawdown on unseen years is over the limit. The run '
+            'refuses the policy trained on return alone',
+            evidence=("RiskConstraint.validate",
+                      "PortfolioTrainer.objective", "PortfolioTrainer.train",
+                      "PortfolioTrainer.admit")),
+        Mechanism(
+            'Execution agents are validated against an acceptance threshold '
+            'of implementation shortfall below VWAP on backtest.',
+            'validate_execution sells the same order beside a VWAP schedule '
+            'on 400 unseen days, and accepts an agent only if its shortfall '
+            'is lower at 95% confidence with every share sold. The run '
+            'accepts the trained agent, and refuses one that does not finish, '
+            'one that sells at the open and a backtest of 20 days',
+            evidence=("validate_execution", "execute",
+                      "ExecutionTrainer.train")),
+        Mechanism(
+            'Production skills add Prometheus/Grafana latency, throughput and '
+            'PnL alerting plus OpenTelemetry tracing and correlated log '
+            'aggregation for runtime oversight.',
+            'Production.deploy sends one request and refuses the service '
+            'unless it shows in the scraped metrics, in a trace and in a log '
+            'that names the trace, with an alert loaded for latency, '
+            'throughput and PnL. The run raises each alert, and follows the '
+            'slow one to its trace and to the log that explains it',
+            evidence=("Production.deploy", "Production.watch",
+                      "Monitor.scrape", "Monitor.evaluate", "Tracer.flush",
+                      "Collector.receive", "Collector.logs")),
+    ),
+)
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
-             _DIGITAL_HOUSING, _SCALABLE_ECONOMY)
+             _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE)
 
 
 @lru_cache(maxsize=1)

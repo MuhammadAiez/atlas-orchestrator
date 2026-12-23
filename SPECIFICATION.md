@@ -11,8 +11,8 @@ is the defect this project keeps catching.
 
 **What exists.** A catalogue of 240 named agents across 40 agent systems and
 265 governance rules, transcribed from about two years of weekly design
-conversations. An orchestrator that runs 15 of those 40 systems and enforces
-118 of the 265 rules. 1433 tests on the orchestrator, and a separate
+conversations. An orchestrator that runs 16 of those 40 systems and enforces
+126 of the 265 rules. 1539 tests on the orchestrator, and a separate
 consistency checker on the catalogue repository.
 
 **What is unusual about it.** Not the orchestration. Agent frameworks are
@@ -22,7 +22,7 @@ that Atlas cannot overstate its own governance coverage.
 A rule counts as enforced only when four things hold at once. The rule is
 quoted verbatim from the catalogue. A named mechanism implements it. That
 mechanism cites the callables it rests on. A profiler confirms those
-callables were entered while that system ran. There are 353 such citations,
+callables were entered while that system ran. There are 387 such citations,
 and a test re-measures all of them on every run.
 
 That last condition is the one that is hard to fake. Code can exist and
@@ -30,19 +30,19 @@ never run; a citation can name a dataclass field, a bare class, or the very
 function a rule blocks. Each of those reads as enforcement and proves
 nothing. All three are rejected by name.
 
-**What it is not.** It is not a product anyone depends on yet. 25 of the 40
-catalogued systems do not run. 137 of the 265 rules are not enforced,
+**What it is not.** It is not a product anyone depends on yet. 24 of the 40
+catalogued systems do not run. 129 of the 265 rules are not enforced,
 because the systems holding them have no implementation. Ten more are
 declared unmet by the systems that do run, each with a stated reason. No
 external user has been observed using it.
 
 **What it is worth.** The honest claim is narrow and defensible: this is a
-governance layer whose coverage figure cannot be inflated, with 118 rules
+governance layer whose coverage figure cannot be inflated, with 126 rules
 under that standard and a documented path for adding more. It is not a
-governed orchestrator for 40 systems. It is about a third of that, built to a
-standard the other two thirds will have to meet.
+governed orchestrator for 40 systems. It is two fifths of that, built to a
+standard the other three fifths will have to meet.
 
-The broader claim worth making is methodological. Twenty-six development
+The broader claim worth making is methodological. Twenty-seven development
 stages, each of which found the previous stage's self-deception. A headline
 that counted whatever ran. Two constants compared against each other.
 Outcomes decided before the run. A README checked against itself. Rules
@@ -54,8 +54,9 @@ only while the right pages were left. Counts spelled from tables that ended
 at the last number seen. A package import that
 put every system's code inside each system's audit. A sandbox that ran a
 module no real engine would accept. An evidence check that could not see into
-another process. A fact check that read "two hundred" as two. Every one
-was found by measurement rather than by review, and that record is the
+another process. A fact check that read "two hundred" as two. A
+compiler that zeroed the wrong number of elements while every outcome held.
+Every one was found by measurement rather than by review, and that record is the
 asset.
 
 ---
@@ -67,42 +68,42 @@ systems run in one place, and which the community can use. These are the
 five conditions that satisfy it. Each is phrased so a script can decide it.
 
 **C1 — Every catalogued system runs.** The set of runnable systems equals
-the set of catalogued systems. *Now: 15 of 40.*
+the set of catalogued systems. *Now: 16 of 40.*
 
 **C2 — Every rule is adjudicated.** Each rule in each catalogued system is
 either enforced to the standard in section 1, or explicitly declared unmet
-with a stated reason. No rule is silent. *Now: 128 of 265 adjudicated, being
-118 enforced and 10 declared unmet.*
+with a stated reason. No rule is silent. *Now: 136 of 265 adjudicated, being
+126 enforced and 10 declared unmet.*
 
 **C3 — One install reaches all of it.** The newest published release runs
 every system the repository runs and enforces every rule it enforces. The
 version numbers cannot match, because the repository has to move one ahead
 the moment a version is published; what must match is what they run. *Now:
-open. The newest published version is 0.13.0, which runs 14 systems and
-enforces 114 rules. It does not run as the repository at 0.14.0 does, which
-runs 15 and enforces 118, so C3 closes when 0.14.0 is published.*
+open. The newest published version is 0.14.0, which runs 15 systems and
+enforces 118 rules. It does not run as the repository at 0.15.0 does, which
+runs 16 and enforces 126, so C3 closes when 0.15.0 is published.*
 
 **C4 — A stranger can add a system without help.** The documented path is
 generated by the tool, held to the definition it generates for, and says
-which system to pick. *Now: holds. `atlas catalog --next` ranks the 25.*
+which system to pick. *Now: holds. `atlas catalog --next` ranks the 24.*
 
 **C5 — No claim about the project goes unchecked.** Every figure stated in
 any document is derived from the code and verified, including the figures in
 this file. *Now: holds, and must keep holding as C1 and C2 land.*
 
 Three conditions have a measurable gap, and two hold. C3 reopened when the
-fifteenth system was adopted, as it does on every adoption, and closes again
+sixteenth system was adopted, as it does on every adoption, and closes again
 only when a release ships it.
 
 ---
 
 ## 3. What remains, measured
 
-**25 systems, 137 rules.** Three of the 25 state no governance rules at all:
+**24 systems, 129 rules.** Three of the 24 state no governance rules at all:
 `aurora-x1-command-os`, `cli-hub-for-agents` and `number-of-running-agents`.
 These need rules written, or need marking as rule-free by design. Adopting
 them as they stand would raise the system count while adjudicating nothing.
-Of the 22 that do carry rules, 14 name no tools, covering 86 rules.
+Of the 21 that do carry rules, 14 name no tools, covering 86 rules.
 
 **Selection.** `atlas catalog --next` ranks the candidates by rules carried,
 discounted for tooling that has to be invented and for maturity the
@@ -110,8 +111,8 @@ catalogue is unsure of. The naive alternative, ranking by mean rules per
 page, has three times crowned a near-empty page. One honest note on the
 metric: a term meant to favour systems reusing tools already built
 contributes almost nothing, because tool names across these 40 systems
-barely overlap. The current first pick is `c-finance-ai-skills`,
-carrying 8 rules.
+barely overlap. The current
+first pick is `nexus-personal-automation-system`, carrying 8 rules.
 
 A second note, learned by adopting the previous first pick. The metric counts
 rules, and `financial-system-stack-agi` led with 13. Four of those needed a
@@ -130,10 +131,10 @@ more rules than the median, which the formula never promised. It now
 asserts what the formula does promise: more rules never rank lower when
 everything else is equal.
 
-**Pace.** 15 systems arrived over 14 adoption stages, which is 1.07 systems
-per adoption stage. Those 14 adoptions fell within 26 stages, which is 0.54
-adoptions per stage. On those two rates the remaining 25 systems need about
-23 more adoption stages, and therefore about 43 more stages in total. The
+**Pace.** 16 systems arrived over 15 adoption stages, which is 1.07 systems
+per adoption stage. Those 15 adoptions fell within 27 stages, which is 0.56
+adoptions per stage. On those two rates the remaining 24 systems need about
+22 more adoption stages, and therefore about 39 more stages in total. The
 projection rose by ten stages after it was first written, because stages 16
 to 19 adopted nothing: they repaired the instruments. Each adoption since
 has brought it back down. This
@@ -150,8 +151,8 @@ place while disabling the instrument behind it.
 
 - **Done — C4.** The selection metric is in the tool, so "which system
   should I add?" has an answer there rather than in my reasoning.
-- **Open — C3.** 0.13.0 is published and runs fourteen systems. The
-  fifteenth reopened C3, and publishing 0.14.0 closes it. That needs the
+- **Open — C3.** 0.14.0 is published and runs fifteen systems. The
+  sixteenth reopened C3, and publishing 0.15.0 closes it. That needs the
   maintainer, because cloud sessions cannot publish releases.
 - **Next — C1 and C2, repeatedly.** Adopt systems in ranked order. Write
   rules for the three that have none, or mark them rule-free.

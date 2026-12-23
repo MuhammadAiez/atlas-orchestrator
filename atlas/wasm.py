@@ -34,6 +34,7 @@ body was found.
 from __future__ import annotations
 
 import math
+import operator
 import struct
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
@@ -185,15 +186,22 @@ INSTRUCTIONS = {
     0x02: "block", 0x03: "loop", 0x0B: "end", 0x0C: "br", 0x0D: "br_if",
     0x0F: "return", 0x10: "call", 0x1A: "drop",
     0x20: "local.get", 0x21: "local.set", 0x22: "local.tee",
-    0x28: "i32.load", 0x2B: "f64.load", 0x36: "i32.store", 0x39: "f64.store",
+    0x28: "i32.load", 0x2B: "f64.load", 0x2C: "i32.load8_s",
+    0x2D: "i32.load8_u", 0x36: "i32.store", 0x39: "f64.store",
+    0x3A: "i32.store8",
     0x41: "i32.const", 0x44: "f64.const",
     0x45: "i32.eqz", 0x46: "i32.eq", 0x47: "i32.ne", 0x48: "i32.lt_s",
-    0x4A: "i32.gt_s", 0x4E: "i32.ge_s",
-    0x6A: "i32.add", 0x6B: "i32.sub", 0x6C: "i32.mul", 0x74: "i32.shl",
-    0xA0: "f64.add", 0xA2: "f64.mul", 0xA5: "f64.max",
+    0x4A: "i32.gt_s", 0x4C: "i32.le_s", 0x4E: "i32.ge_s",
+    0x61: "f64.eq", 0x62: "f64.ne", 0x63: "f64.lt", 0x64: "f64.gt",
+    0x65: "f64.le", 0x66: "f64.ge",
+    0x6A: "i32.add", 0x6B: "i32.sub", 0x6C: "i32.mul", 0x6D: "i32.div_s",
+    0x6F: "i32.rem_s", 0x74: "i32.shl",
+    0x99: "f64.abs", 0x9A: "f64.neg", 0x9C: "f64.floor", 0x9F: "f64.sqrt",
+    0xA0: "f64.add", 0xA1: "f64.sub", 0xA2: "f64.mul", 0xA3: "f64.div",
+    0xA5: "f64.max", 0xAA: "i32.trunc_f64_s", 0xB7: "f64.convert_i32_s",
 }
 
-_WIDTH = {0x28: 4, 0x36: 4, 0x2B: 8, 0x39: 8}
+_WIDTH = {0x28: 4, 0x36: 4, 0x2B: 8, 0x39: 8, 0x2C: 1, 0x2D: 1, 0x3A: 1}
 
 
 class _Reader:
@@ -377,6 +385,8 @@ class WasmModule:
             elif op == 0x0B:
                 if open_blocks:
                     ends[open_blocks.pop()] = len(code)
+                elif code_reader.pos < code_reader.end:
+                    raise Refused("there is code after a function's end")
             elif op in (0x0C, 0x0D, 0x10, 0x20, 0x21, 0x22):
                 a = code_reader.uleb()
             elif op in _WIDTH:
@@ -410,11 +420,52 @@ def _i32(value: int) -> int:
     return value - (1 << 32) if value & 0x80000000 else value
 
 
-_COMPARE: dict[int, Callable[[int, int], bool]] = {
-    0x46: lambda x, y: x == y, 0x47: lambda x, y: x != y,
-    0x48: lambda x, y: x < y, 0x4A: lambda x, y: x > y,
-    0x4E: lambda x, y: x >= y,
-}
+def _divide(a: float, b: float) -> float:
+    """f64.div: no error for zero, as IEEE 754 has it."""
+    if b != 0.0:
+        return a / b
+    if a == 0.0 or a != a:
+        return math.nan
+    return math.copysign(math.inf, a) * math.copysign(1.0, b)
+
+
+def _quotient(a: int, b: int) -> int:
+    """i32.div_s: towards zero, trapping where there is no answer."""
+    if b == 0:
+        raise Trap("integer divide by zero")
+    if a == -(1 << 31) and b == -1:
+        raise Trap("integer overflow")
+    return abs(a) // abs(b) * (1 if (a < 0) == (b < 0) else -1)
+
+
+def _remainder(a: int, b: int) -> int:
+    if b == 0:
+        raise Trap("integer divide by zero")
+    return abs(a) % abs(b) * (-1 if a < 0 else 1)
+
+
+def _truncate(a: float) -> int:
+    if a != a:
+        raise Trap("invalid conversion to integer")
+    if not -2147483649.0 < a < 2147483648.0:
+        raise Trap("integer overflow")
+    return int(a)
+
+
+_COMPARE: dict[int, Callable[[Any, Any], bool]] = {
+    0x46: operator.eq, 0x47: operator.ne, 0x48: operator.lt,
+    0x4A: operator.gt, 0x4C: operator.le, 0x4E: operator.ge,
+    0x61: operator.eq, 0x62: operator.ne, 0x63: operator.lt,
+    0x64: operator.gt, 0x65: operator.le, 0x66: operator.ge}
+_BINARY: dict[int, Callable[[Any, Any], Any]] = {
+    0x6D: _quotient, 0x6F: _remainder, 0xA1: operator.sub, 0xA3: _divide}
+_UNARY: dict[int, Callable[[Any], Any]] = {
+    0x99: abs, 0x9A: operator.neg,
+    0x9C: lambda x: (x if x == 0.0 or not math.isfinite(x) else math.copysign(
+        float(math.floor(x)), x)),
+    0x9F: lambda x: (x if x == 0.0 else math.sqrt(x) if x > 0.0
+                     else math.nan),
+    0xAA: _truncate, 0xB7: float}
 
 
 class WasmInstance:
@@ -534,6 +585,20 @@ class WasmInstance:
             elif op in _COMPARE:
                 y = stack.pop()
                 stack.append(1 if _COMPARE[op](stack.pop(), y) else 0)
+            elif op in _BINARY:
+                y = stack.pop()
+                stack.append(_BINARY[op](stack.pop(), y))
+            elif op in _UNARY:
+                stack.append(_UNARY[op](stack.pop()))
+            elif op == 0x2C or op == 0x2D:
+                at = self._address(stack.pop(), a, 1)
+                byte = self.memory[at]
+                stack.append(byte - 256 if op == 0x2C and byte > 127
+                             else byte)
+            elif op == 0x3A:
+                value = stack.pop()
+                at = self._address(stack.pop(), a, 1)
+                self.memory[at] = value & 0xFF
             elif op == 0x45:
                 stack.append(1 if stack.pop() == 0 else 0)
             elif op == 0x02:

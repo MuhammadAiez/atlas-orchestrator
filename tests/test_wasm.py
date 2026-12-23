@@ -7,8 +7,12 @@ signatures offered, and everything it runs is bounded.
 
 from __future__ import annotations
 
+import base64
+import itertools
 import json
+import math
 import shutil
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -183,6 +187,12 @@ class TestTheInstructions(unittest.TestCase):
             self.run_code(past)
         self.assertEqual(str(caught.exception), "out of bounds memory access")
 
+    def test_code_after_the_end_is_refused(self):
+        """V8 refuses it. This ran it, until a test asked both."""
+        with self.assertRaisesRegex(Refused, "after a function's end"):
+            WasmModule.decode(module(bytes(Asm().op(0x0B).i32(1).op(0x1A)
+                                           .out)))
+
     def test_an_instruction_outside_the_set_is_refused_at_load(self):
         with self.assertRaises(Refused) as caught:
             WasmModule.decode(module(bytes(Asm().i32(1).op(0x04, 0x40, 0x0B)
@@ -218,6 +228,75 @@ class TestNodeAgrees(unittest.TestCase):
                              [notes, instance.read_i32(0)])
         finally:
             shutil.rmtree(folder, ignore_errors=True)
+
+    def test_v8_computes_every_number_the_same(self):
+        """Each instruction on the values where implementations differ."""
+        nan, inf = math.nan, math.inf
+        floats = [0.0, -0.0, 1.5, -1.5, 2.0, -7.25, 0.1, 1e308, -1e308, 5e-324,
+                  inf, -inf, nan, 2147483647.9, -2147483648.9, 2147483648.0]
+        ints = [0, 1, -1, 7, -7, 2, 255, 256, 2147483647, -2147483648]
+        cases = [(op, I32, I32, pair) for op in (
+            0x46, 0x47, 0x48, 0x4A, 0x4C, 0x4E, 0x6A, 0x6B, 0x6C, 0x6D, 0x6F)
+            for pair in itertools.product(ints, ints)]
+        cases += [(op, F64, I32, pair) for op in range(0x61, 0x67)
+                  for pair in itertools.product(floats, floats)]
+        cases += [(op, F64, F64, pair) for op in (0xA0, 0xA1, 0xA2, 0xA3, 0xA5)
+                  for pair in itertools.product(floats, floats)]
+        cases += [(op, F64, F64, (x,)) for op in (0x99, 0x9A, 0x9C, 0x9F)
+                  for x in floats]
+        cases += [(0xAA, F64, I32, (x,)) for x in floats]
+        cases += [(0xB7, I32, F64, (x,)) for x in ints]
+        ours, asked = [], {}
+        for op, takes, gives, args in cases:
+            key = f"{op},{len(args)}"
+            if key not in asked:
+                code = Asm()
+                for n in range(len(args)):
+                    code.get(n)
+                asked[key] = module(bytes(code.op(op).out),
+                                    params=(takes,) * len(args),
+                                    results=(gives,))
+            instance = WasmInstance(WasmModule.decode(asked[key]))
+            try:
+                [value] = instance.call("run", *args)
+                ours.append("nan" if value != value else value.hex()
+                            if isinstance(value, float) else value)
+            except Trap:
+                ours.append("trap")
+        bits = "[" + ",".join(json.dumps([
+            f"{op},{len(args)}", [a.hex() if isinstance(a, float) else a
+                                  for a in args]])
+            for op, _, _, args in cases) + "]"
+        script = (
+            "const [m,cases]=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+            "const hex=s=>{if(typeof s==='number')return s;"
+            "if(s==='nan')return NaN;if(s==='inf')return Infinity;"
+            "if(s==='-inf')return -Infinity;"
+            "const [,g,a,b,e]=/^(-?)0x(\\d)\\.([0-9a-f]+)p([+-]\\d+)$/.exec(s);"
+            "const v=parseInt(a+b,16)*2**(-52);"
+            "const p=Number(e);const r=p<-1000?v*2**-1000*2**(p+1000):v*2**p;"
+            "return g?-r:r;};"
+            "const run={};for(const k in m)run[k]=new WebAssembly.Instance("
+            "new WebAssembly.Module(Buffer.from(m[k],'base64'))).exports.run;"
+            "const f=new Float64Array(1),u=new BigUint64Array(f.buffer);"
+            "console.log(JSON.stringify(cases.map(([k,a])=>{try{"
+            "const r=run[k](...a.map(hex));f[0]=r;"
+            "return r!==r?'nan':u[0].toString();}"
+            "catch(e){return 'trap';}})));")
+        done = subprocess.run(
+            [NODE, "-e", script], capture_output=True, text=True, timeout=60,
+            input=json.dumps([{k: base64.b64encode(v).decode()
+                               for k, v in asked.items()},
+                              json.loads(bits)]))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        theirs = json.loads(done.stdout)
+        self.assertGreater(len(cases), 3500)
+        for case, mine, real in zip(cases, ours, theirs):
+            if mine not in ("nan", "trap"):
+                number = float.fromhex(mine) if isinstance(mine, str) \
+                    else float(mine)
+                mine = str(struct.unpack("<Q", struct.pack("<d", number))[0])
+            self.assertEqual(mine, real, f"0x{case[0]:02x} {case[3]}")
 
 
 if __name__ == "__main__":
