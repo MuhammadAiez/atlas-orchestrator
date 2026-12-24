@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the seventeen with code behind them, and - more usefully - says for
+This holds the eighteen with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 17,
-    #  'rules_catalogued': 265, 'rules_enforced': 134, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 18,
+    #  'rules_catalogued': 265, 'rules_enforced': 144, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 134 are enforced in code - just over a half. A platform that reported "40
+designed and 144 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2053,11 +2053,123 @@ _NEXUS_PERSONAL = RunnableSystem(
             evidence=("Profile.load", "system_prompt", "Engine.refresh")),
     ),
 )
+_AGENTGATE = RunnableSystem(
+    slug="agentgate",
+    module="atlas.systems.agentgate",
+    summary="A firewall between an AI app and its MCP servers: it scans what "
+            "the app would start, passes on only the calls a YAML policy "
+            "allows, and logs each decision so that a change to it shows.",
+    substitutions=("Python for TypeScript and Node",
+                   "atlas.yaml for yaml, and written checks for zod",
+                   "argparse for commander, unittest for vitest and "
+                   "setuptools for tsup"),
+    not_implemented=("a proxy for HTTP servers, which the scanner reports",
+                     "the npm package and its audit",
+                     "a run inside Claude Desktop, Cursor or VS Code "
+                     "themselves"),
+    rules=(
+        Mechanism(
+            'Default-deny policy with an explicit fail-closed option so '
+            'unmatched tool calls are blocked rather than allowed.',
+            'Policy.decide denies a call that no rule matches, a condition '
+            'that cannot be decided and anything that goes wrong. A policy '
+            'that allows by default is refused unless it also says '
+            'fail_closed: false. Proxy.note writes the log first, and if it '
+            'cannot be written nothing is passed on. The run empties the log '
+            'during a session, and the next call is denied',
+            evidence=("Policy.decide", "Proxy.judge", "Proxy.note")),
+        Mechanism(
+            'Deterministic YAML rules by server/tool/resource with '
+            'prioritized actions (allow, deny, redact, log) and stated '
+            'reasons.',
+            'Rule.matches goes by server, tool or resource and by argument. '
+            'The highest priority decides, then the strictest action, then '
+            'the name, so the order of the file never matters. A rule '
+            'without a reason is refused, and a denial gives the reason to '
+            'whoever called',
+            evidence=("Policy.decide", "Rule.matches", "Rule.names", "glob")),
+        Mechanism(
+            'Deterministic policy fixture tests via `agentgate test '
+            'policy.yaml` so decisions are reproducible golden cases.',
+            'run_cases decides each case written in the policy, twice, with '
+            'the rules in both orders, and names the rules that no case '
+            'reaches. The run loosens one rule, and its case fails',
+            evidence=("run_cases", "cases")),
+        Mechanism(
+            'Secret redaction before any disk write, so raw tokens are never '
+            'logged.',
+            'AuditLog.add puts every entry through a Redactor, the whole of '
+            'it, before it is cut or written. It takes out text in the forms '
+            'that providers issue, fields whose names say what they hold, '
+            'and the values the server was given in its environment, also '
+            'when encoded. The run searches the log and the report for two '
+            'keys that passed through',
+            evidence=("AuditLog.add", "Redactor.value", "Redactor.text")),
+        Mechanism(
+            'Tamper-evident audit log using JSONL entries with '
+            'prev_hash/hash chaining and a verify path.',
+            'AuditLog.add seals each entry over the hash of the last, and '
+            'read finds the line where the chain breaks. The run changes, '
+            'moves and takes out a line, and each is found. Lines cut off '
+            'the end are found by a head that was kept elsewhere, and the '
+            'log says that it cannot show them by itself',
+            evidence=("AuditLog.add", "read", "_seal")),
+        Mechanism(
+            'Strict JSON-RPC validation with maximum message size and '
+            'timeouts at the proxy framer.',
+            'parse refuses what two readers could read differently, such as '
+            'a key given twice, and encode passes on the message as it was '
+            'understood and never the bytes that came. Framer.feed holds no '
+            'more than the limit, Framer.stale ends a session over a message '
+            'left unfinished, and Proxy.expire answers for a server that '
+            'does not',
+            evidence=("parse", "decode", "encode", "Framer.feed",
+                      "Framer.stale", "Proxy.expire")),
+        Mechanism(
+            'No shell interpolation, safe path resolution, and symlink/path '
+            'traversal checks.',
+            'command_line starts the server from a list of arguments and '
+            'never through a shell. inside resolves a path with its links, '
+            'and calls it unclear if it climbs, is encoded, or is relative '
+            'to a folder the policy does not name. What is unclear is '
+            'denied. The run sends five arguments that a shell would act on, '
+            'and tries six ways out of the folder',
+            evidence=("command_line", "inside")),
+        Mechanism(
+            'Supply-chain hardening: dependency pinning, SBOM, npm '
+            'audit/Dependabot, and signed release checksums.',
+            'This project has no dependency, and its publish workflow runs '
+            'release before each upload. release refuses a project if audit '
+            'finds a build tool or an action without an exact version, '
+            'nothing that watches them for updates, or an upload that is not '
+            'signed, and writes an SBOM and the checksums. GitHub and PyPI '
+            'sign those for the workflow. The run refuses a project for each '
+            'of seven faults',
+            evidence=("audit", "release", "sbom", "verify")),
+        Mechanism(
+            'Fuzz tests for the parser and policy engine plus cross-platform '
+            'tests on macOS, Linux, and Windows.',
+            'fuzz_frames sends mangled messages through the framer and '
+            'parser, and each is refused or read as a plain JSON reader '
+            'reads it. fuzz_policy compares random policies with a decision '
+            'worked out by hand. The test workflow runs on all three '
+            'systems, and platforms reads that back',
+            evidence=("fuzz_frames", "fuzz_policy", "by_hand", "platforms")),
+        Mechanism(
+            'Local-first with no telemetry and no cloud dependency.',
+            'Once the server is started, Sealed.seal makes the gate\'s '
+            'process unable to open a connection, look up a name or start a '
+            'program. tries_to_get_out seals a process the same way and '
+            'tries five ways, and each is refused. The server behind the '
+            'gate is another program and is not held by this',
+            evidence=("Sealed.seal", "tries_to_get_out")),
+    ),
+)
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
-             _NEXUS_PERSONAL)
+             _NEXUS_PERSONAL, _AGENTGATE)
 
 
 @lru_cache(maxsize=1)

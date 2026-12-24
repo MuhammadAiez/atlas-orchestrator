@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 134 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 412 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 144 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 445 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -50,8 +50,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.15.0**, which runs 16 of the forty
-catalogued systems and enforces 126 of their 265 governance rules. Every
+The latest published release is **0.16.0**, which runs 17 of the forty
+catalogued systems and enforces 134 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -59,7 +59,7 @@ contained, measured by installing it from PyPI rather than written from
 memory, and `scripts/check_published.py` checks that record against PyPI.
 
 Python 3.10+. No runtime dependencies - the standard library only. Tested on
-3.10 through 3.13, Linux and Windows. The import is `atlas` either way:
+3.10 through 3.13, on Linux, macOS and Windows. The import is `atlas` either way:
 
 ```python
 from atlas import Atlas
@@ -132,19 +132,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-17 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+18 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the eighteenth system, the tool will tell you which one is
+If you want to add the nineteenth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 23 that do not run by how much governance they carry,
+It ranks the 22 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -204,7 +204,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Seventeen of the forty have had that work done. The AURGUS control plane is the
+Eighteen of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -252,14 +252,17 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.15.0 prints sixteen
-of these: nexus-personal-automation-system is the seventeenth and ships in
-0.16.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.16.0 prints
+seventeen of these: agentgate is the eighteenth and ships in 0.17.0.
+[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
     Six detectors behind one orchestrator, documented twice a week apart and run as both: a persistent agent with a deny-wins hook bus, a governed five-stage skill-evolution pipeline and a fenced broker, and an anti-abuse service that validates every client signal server-side, refuses raw biometrics, and withholds its own weights.
     governance: 16/16 rules enforced
+  agentgate
+    A firewall between an AI app and its MCP servers: it scans what the app would start, passes on only the calls a YAML policy allows, and logs each decision so that a change to it shows.
+    governance: 10/10 rules enforced
   aurgus-control-plane
     A curator agent's skill proposals are swept for credentials, scored on a held-out set, gated by policy and a human, then promoted with evidence and rolled back on canary regression.
     governance: 10/12 rules enforced
@@ -309,14 +312,14 @@ of these: nexus-personal-automation-system is the seventeenth and ships in
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-17 of 40 catalogued systems run.
-134 of 265 catalogued governance rules are enforced in code
+18 of 40 catalogued systems run.
+144 of 265 catalogued governance rules are enforced in code
 (10 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 134, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 144, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1120,7 +1123,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1619 tests covering policy ordering**, the approval gate, and the rest of
+**1700 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1149,7 +1152,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All seventeen systems, end to end.** The Hub-blackout and mind-blackout
+**All eighteen systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1210,7 +1213,12 @@ mail could talk its model into, and its mail connection seventeen commands it
 may not send. A confirmed task is stopped at every point where a crash could
 fall, and the next start puts the desk back each time. The mail server it
 meets answers as Dovecot does, and Dovecot itself is used where installed.
-`atlas.yaml` agrees with PyYAML or refuses.
+`atlas.yaml` agrees with PyYAML or refuses. AgentGate's proxy is put between a
+client and a server that the test plays itself, and between the official MCP
+SDK's client and a server where the SDK is installed. Its fuzzers are shown to
+notice a parser and a policy engine that are broken on purpose. Text made to
+slow a pattern down is redacted in the time its length takes. This project's
+own workflows are held to the supply-chain check that a release goes through.
 
 **Claims checked against something other than this repository.** Every
 other check here compares this tree with itself, so the changelog's record
@@ -1259,6 +1267,7 @@ Windows-only encoding failure is caught on Linux rather than by CI.
 ```
 atlas/
   model.py         # Risk, Decision, AgentMessage, Step, RunResult
+  errors.py        # what is raised, and what counts as a refusal
   policy.py        # ordered rules, deny-by-default
   governor.py      # review, approvals, audit
   audit.py         # JSONL + SQLite
@@ -1277,19 +1286,22 @@ atlas/
   console.py       # UTF-8 stdout, so non-ASCII output survives Windows
   healing.py       # checkpoints, recovery plans, a mind over HTTP
   secrets.py       # AST scan for embedded credentials
-  systems/         # the 5 that run, and their governance coverage
-    aurgus_control_plane.py
-    hub_of_agents.py
-    fde_reflex_arc.py
-    urdu_language_algorithms.py
-    urdu_learning.py
+  redact.py        # credentials taken out of text and JSON
+  yaml.py          # YAML, refusing what its two versions read differently
+  chat.py          # one request to a model, and a stand-in server
+  facts.py         # the numbers and dates in a text, by value
+  mcp.py           # a Model Context Protocol server and client
+  telemetry.py     # metrics, alerts, traces and logs
+  confine.py       # a Python process held to a folder and some addresses
+  wasm.py          # a WebAssembly sandbox
   demo.py          # the demonstration system
   cli.py           # atlas demo / catalog / systems / secrets / tools / info / audit
+  systems/         # the 18 that run, and their governance coverage
 examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 543 tests
+tests/             # 1700 tests
 ```
 
 ## License

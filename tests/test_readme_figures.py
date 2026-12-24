@@ -134,5 +134,31 @@ class TestTheHeadlineFigures(unittest.TestCase):
             self.assertEqual(int(enforced), self.numbers["rules_enforced"])
 
 
+class TestTheListOfFiles(unittest.TestCase):
+    """The tree near the end said "the 5 that run" and "543 tests" for twenty
+    stages, and left out every module added in them. Nothing read it."""
+
+    def setUp(self):
+        self.tree = re.search(r"(?ms)^```\n(atlas/.*?)^```",
+                              README.read_text(encoding="utf-8")).group(1)
+
+    def test_it_names_every_module(self):
+        root = Path(__file__).resolve().parent.parent / "atlas"
+        listed = re.findall(r"(?m)^  (\w+\.py)  ", self.tree.split(
+            "examples/")[0])
+        real = {p.name for p in root.glob("*.py")} - {
+            "__init__.py", "__main__.py", "_version.py"}
+        self.assertEqual(set(listed), real)
+        self.assertEqual(len(listed), len(set(listed)))
+
+    def test_its_counts_are_current(self):
+        [running] = re.findall(r"the (\d+) that run", self.tree)
+        self.assertEqual(int(running), systems.coverage()["systems_runnable"])
+        [tests] = re.findall(r"# (\d+) tests", self.tree)
+        [claimed] = re.findall(r"\*\*(\d+) tests", README.read_text(
+            encoding="utf-8"))
+        self.assertEqual(tests, claimed)
+
+
 if __name__ == "__main__":
     unittest.main()

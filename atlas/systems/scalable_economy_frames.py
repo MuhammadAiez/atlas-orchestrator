@@ -1015,7 +1015,11 @@ def run_code(code: str, table: Mapping[str, list[Any]]) -> dict[str, Any]:
 
 
 def limit(megabytes: int, seconds: int) -> None:
-    """Cap memory and processor time, where the system has such limits."""
+    """Cap memory and processor time, where the system has such limits.
+
+    macOS refuses the first and Windows has neither, so the process that
+    starts this one watches its memory as well.
+    """
     try:
         import resource
     except ImportError:                    # Windows has none

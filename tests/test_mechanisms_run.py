@@ -415,7 +415,7 @@ class TestChildProcesses(unittest.TestCase):
 
     def test_systems_with_no_processes_of_their_own_have_none(self):
         self.assertEqual({slug for slug, seen in IN_CHILDREN.items() if seen},
-                         {self.SLUG, "scalable-economy-ai-agent"})
+                         {self.SLUG, "scalable-economy-ai-agent", "agentgate"})
 
     def test_a_module_and_a_file_are_both_seen(self):
         """The MCP server is started with ``-m``, the sandbox by its file."""

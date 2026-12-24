@@ -40,8 +40,9 @@ Four definitions are this module's, not the page's:
 * **Constrained** means refused if broken. ``check_code`` reads generated
   code before it runs: it may import only pandas and numpy, use only names it
   was given, reach no private or file-reading attribute, print nothing, and
-  set ``answer``. ``Sandbox`` then runs it in a confined process with a time
-  limit. The model is told what was wrong and tries again, four times.
+  set ``answer``. ``Sandbox`` then runs it in a confined process with a limit
+  on its time and its memory. The model is told what was wrong and tries
+  again, four times.
 * **Preserve** means that the set of numbers and dates in the rewrite equals
   the set in the source. They are compared by value, so ``1,250,000`` may
   become ``1.25 million`` and ``3 March 2026`` may become ``2026-03-03``. A
@@ -75,6 +76,7 @@ from __future__ import annotations
 import argparse
 import ast
 import csv
+import ctypes
 import datetime
 import json
 import os
@@ -286,8 +288,74 @@ def check_code(code: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+#: In a virtual environment on Windows, ``sys.executable`` starts the real
+#: Python as a second process, which is the one to watch.
+PYTHON = (getattr(sys, "_base_executable", None) or sys.executable
+          if sys.platform == "win32" else sys.executable)
+
+
+def memory_used(pid: int) -> int:
+    """The bytes a process holds now, or 0 where that cannot be read.
+
+    macOS counts what it has compressed, and Windows what it has promised.
+    """
+    if sys.platform == "darwin":
+        usage = (ctypes.c_uint64 * 12)()    # rusage_info_v0
+        failed = ctypes.CDLL(None).proc_pid_rusage(pid, 0, usage)
+        return 0 if failed else int(usage[9])               # ri_phys_footprint
+    if sys.platform == "win32":
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel.OpenProcess(0x1010, False, pid)     # query and read
+        if not handle:
+            return 0
+        counters = (ctypes.c_size_t * 9)()  # PROCESS_MEMORY_COUNTERS
+        size = ctypes.sizeof(counters)
+        ctypes.c_uint32.from_buffer(counters).value = size
+        try:
+            held = kernel.K32GetProcessMemoryInfo(
+                ctypes.c_void_p(handle), counters, size)
+            return int(counters[-2]) if held else 0         # PagefileUsage
+        finally:
+            kernel.CloseHandle(ctypes.c_void_p(handle))
+    try:
+        with open(f"/proc/{pid}/statm", encoding="ascii") as pages:
+            return int(pages.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, IndexError):
+        return 0
+
+
+class MemoryWatch:
+    """Kills a process that comes to hold more than ``most`` bytes.
+
+    Only Linux keeps to the limit the process sets on itself. This looks a
+    hundred times a second, so a process can pass the limit for that long.
+    """
+
+    def __init__(self, process: subprocess.Popen[bytes], most: int):
+        self.process, self.most = process, most
+        self.tripped = False
+        self._done = threading.Event()
+        self._thread = threading.Thread(target=self._look, daemon=True)
+
+    def _look(self) -> None:
+        while not self._done.wait(0.01):
+            if memory_used(self.process.pid) > self.most:
+                self.tripped = True
+                self.process.kill()
+                return
+
+    def __enter__(self) -> MemoryWatch:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        self._done.set()
+        self._thread.join()
+
+
 class Sandbox:
-    """Runs generated code in a confined process, for a limited time."""
+    """Runs generated code in a confined process, within two limits."""
 
     def __init__(self, seconds: float = 5.0, megabytes: int = 512):
         self.seconds = seconds
@@ -306,17 +374,20 @@ class Sandbox:
                        if k in os.environ}
         with tempfile.TemporaryDirectory() as folder:
             process = subprocess.Popen(
-                [sys.executable, "-I", "-S", "-B", str(frames.__file__)],
+                [PYTHON, "-I", "-S", "-B", str(frames.__file__)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL, cwd=folder, env=environment)
-            try:
-                out, _ = process.communicate(request.encode() + b"\n",
-                                             timeout=self.seconds)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.communicate()
-                return {"error": f"it was still running after "
-                                 f"{self.seconds:g} s"}
+            with MemoryWatch(process, self.megabytes * 1024 ** 2) as watch:
+                try:
+                    out, _ = process.communicate(request.encode() + b"\n",
+                                                 timeout=self.seconds)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate()
+                    return {"error": f"it was still running after "
+                                     f"{self.seconds:g} s"}
+        if watch.tripped:
+            return {"error": f"it used more than {self.megabytes} MB"}
         try:
             return json.loads(out)
         except ValueError:

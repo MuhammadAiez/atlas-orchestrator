@@ -14,8 +14,10 @@ import json
 import math
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -192,11 +194,41 @@ class TestRuleOneTheSandbox(_Folder):
             se.Sandbox(seconds=1.0).run("while True:\n    pass", SMALL),
             {"error": "it was still running after 1 s"})
 
-    @unittest.skipUnless(importlib.util.find_spec("resource"),
-                         "this system has no memory limit")
     def test_code_that_eats_memory_is_stopped(self):
+        """On every system: macOS once let it have the ten gigabytes."""
         self.assertRegex(self.error("answer = len('x' * 10 ** 10)"),
-                         "MemoryError|ended with code")
+                         "MemoryError|ended with code|more than 512 MB")
+
+    def test_memory_is_watched_from_outside(self):
+        """Without the limit that Linux keeps, which hides this one."""
+        code = "import sys; print(flush=True); sys.stdin.read()"
+        hungry = f"held = b'x' * (300 * 1024 ** 2); {code}"
+        for program, low, high, tripped in ((code, 1, 100, False),
+                                            (hungry, 300, 400, True)):
+            with self.subTest(tripped):
+                process = subprocess.Popen(
+                    [se.PYTHON, "-I", "-S", "-c", program],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+                try:
+                    process.stdout.readline()       # it has its memory now
+                    held = se.memory_used(process.pid) / 1024 ** 2
+                    self.assertTrue(low < held < high, f"{held} MB")
+                    with se.MemoryWatch(process, 200 * 1024 ** 2) as watch:
+                        if tripped:
+                            process.wait(timeout=20)
+                        else:
+                            time.sleep(0.3)
+                            self.assertIsNone(process.poll())
+                    self.assertEqual(watch.tripped, tripped)
+                finally:
+                    process.kill()
+                    process.communicate()
+        self.assertLess(se.memory_used(process.pid), 1024 ** 2, "it is gone")
+
+    def test_the_sandbox_says_which_limit_it_was(self):
+        with mock.patch.object(se, "memory_used", return_value=2 ** 40):
+            self.assertEqual(self.error("while True:\n    pass"),
+                             "it used more than 512 MB")
 
     def test_neither_key_nor_host_variable_is_inside(self):
         with mock.patch.dict(os.environ, {se.KEY_NAME: "sesame",
