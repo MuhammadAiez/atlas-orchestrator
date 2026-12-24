@@ -20,7 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # An Intel Mac, because GitHub is short of the others. It cancels a job
+        # that has waited 15 minutes, so with `macos-latest` most runs were
+        # red and no test had failed.
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
         python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
@@ -38,52 +41,6 @@ jobs:
 
       - name: Run the quickstart example
         run: python examples/quickstart.py
-
-  macos:
-    # One Mac tests every version, one after the other, and it is an Intel one.
-    # GitHub is short of the others (`macos-latest`), and cancels a job that
-    # has waited 15 minutes: most runs were red, and no test had failed.
-    runs-on: macos-26-intel
-    timeout-minutes: 120
-
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
-        with:
-          python-version: |
-            3.10
-            3.11
-            3.12
-            3.13
-
-      - name: Test on Python 3.10
-        if: ${{ !cancelled() }}
-        run: |
-          python3.10 -m unittest discover -s tests -t . -v
-          python3.10 -m atlas demo --workspace ci-demo-3.10
-          python3.10 examples/quickstart.py
-
-      - name: Test on Python 3.11
-        if: ${{ !cancelled() }}
-        run: |
-          python3.11 -m unittest discover -s tests -t . -v
-          python3.11 -m atlas demo --workspace ci-demo-3.11
-          python3.11 examples/quickstart.py
-
-      - name: Test on Python 3.12
-        if: ${{ !cancelled() }}
-        run: |
-          python3.12 -m unittest discover -s tests -t . -v
-          python3.12 -m atlas demo --workspace ci-demo-3.12
-          python3.12 examples/quickstart.py
-
-      - name: Test on Python 3.13
-        if: ${{ !cancelled() }}
-        run: |
-          python3.13 -m unittest discover -s tests -t . -v
-          python3.13 -m atlas demo --workspace ci-demo-3.13
-          python3.13 examples/quickstart.py
 
   published:
     # One job, not a matrix: this checks what is on PyPI, which does not

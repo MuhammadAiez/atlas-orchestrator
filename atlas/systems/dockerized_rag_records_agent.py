@@ -1123,9 +1123,10 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _body(self) -> Any:
-        length = int(self.headers.get("Content-Length") or 0)
-        return json.loads(self.rfile.read(length) or b"{}")
+    def _read(self) -> bytes:
+        """The whole request, which is read before anything is answered. To
+        hang up on a client that is still sending can lose it the answer."""
+        return self.rfile.read(int(self.headers.get("Content-Length") or 0))
 
     def log_message(self, *args: Any) -> None:
         pass
@@ -1133,10 +1134,11 @@ class _Handler(BaseHTTPRequestHandler):
 
 class _ModelHandler(_Handler):
     def do_POST(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler's name
+        body = self._read()
         if self.path != "/v1/chat/completions":
             self._send(404, {"error": "not found"})
             return
-        message = self.server.owner.respond(self._body())
+        message = self.server.owner.respond(json.loads(body or b"{}"))
         self._send(200, {"choices": [{"index": 0, "message": message}]})
 
 
@@ -1148,11 +1150,12 @@ class _APIHandler(_Handler):
             self._send(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
+        body = self._read()
         if self.path != "/query":
             self._send(404, {"error": "not found"})
             return
         try:
-            question = self._body().get("question")
+            question = json.loads(body or b"{}").get("question")
         except (ValueError, AttributeError):
             question = None
         if not isinstance(question, str) or not question.strip():

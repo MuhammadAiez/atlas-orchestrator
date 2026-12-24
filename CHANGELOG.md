@@ -54,10 +54,11 @@ in 0.17.0. The scanner did not look where Claude Code puts a server unless told
 otherwise, which is under each project, nor where Claude Desktop from the
 Windows store keeps its file. And a rule that denies a path could be passed on
 macOS by writing the path in capitals.
-One Mac, an Intel one, now tests every version of Python in turn. With a job for
-each, GitHub often had too few and cancelled some before they started, so runs
-were red though no test had failed.
-1751 tests.
+The tests run on Intel Macs. GitHub is short of the others and cancelled many
+jobs before they started, so runs were red though no test had failed.
+Two older systems answered a request to an unknown address before they had read
+it, and Windows then sometimes lost the answer. All servers here read first.
+1752 tests.
 
 After 0.17.0 (`5f9786b`) — 0.17.0 is published, uploaded on 2026-12-24,
 and installing it from PyPI reports 18 systems and 144 rules, the figures
