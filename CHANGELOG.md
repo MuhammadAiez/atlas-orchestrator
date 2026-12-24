@@ -52,13 +52,16 @@ refused unless the policy says what it is relative to.
 This project's own releases have to pass its supply-chain check. Every action
 and build tool is pinned, Dependabot watches the pins, and a release carries an
 SBOM and signed checksums. The tests run on macOS as well.
+The first run there found that macOS refuses the memory limit the Scalable
+Economy agent's sandbox sets, and Windows never had one. The process that
+starts the sandbox now watches its memory on every system.
 `atlas.redact` joined the library, because five designs ask for it. A run of
 letters once took it time in proportion to the square of its length, so that a
 server could have stopped the gate with one message. A test noticed by being
 slow. All of its patterns take time in proportion to the text now.
 The list of files in the README said five systems and 543 tests for twenty
 stages, and is now read back like the rest.
-1698 tests. C3 reopened as designed: 0.16.0 runs seventeen systems, and
+1700 tests. C3 reopened as designed: 0.16.0 runs seventeen systems, and
 the tree runs eighteen until 0.17.0 ships it.
 
 After 0.16.0 (`e9ce03b`) — 0.16.0 is published, uploaded on 2026-12-23,
