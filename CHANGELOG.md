@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.16.0
+## Unreleased — will be 0.17.0
 
 - systems running: 17 of 40
 - governance rules enforced: 134 of 265
 
-Stage 28 (this change) — the Nexus Personal Automation System runs, the
+After 0.16.0 (this change) — 0.16.0 is published, uploaded on 2026-12-23,
+and installing it from PyPI reports 17 systems and 134 rules, the figures
+Stage 28 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.17.0, and C3 holds until the next adoption reopens it.
+
+## 0.16.0 — 2026-12-23
+
+- systems running: 17 of 40
+- governance rules enforced: 134 of 265
+
+Stage 28 (`af1c1f7`, merged in `55e1f64`) — the Nexus Personal Automation System runs, the
 seventeenth, with all eight of its rules enforced. That is more than half of
 the catalogue's rules for the first time. Its agent reads an inbox over IMAP,
 summarizes what matters, files newsletters and hands the rest to its person.
