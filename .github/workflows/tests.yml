@@ -40,10 +40,10 @@ jobs:
         run: python examples/quickstart.py
 
   macos:
-    # One Mac tests every version, one after the other. GitHub often has only
-    # one or two to spare, and cancels a job that has waited 15 minutes: with
-    # a job for each version, most runs were red and no test had failed.
-    runs-on: macos-latest
+    # One Mac tests every version, one after the other, and it is an Intel one.
+    # GitHub is short of the others (`macos-latest`), and cancels a job that
+    # has waited 15 minutes: most runs were red, and no test had failed.
+    runs-on: macos-26-intel
     timeout-minutes: 120
 
     steps:

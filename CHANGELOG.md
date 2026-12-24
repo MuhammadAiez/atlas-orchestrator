@@ -54,7 +54,7 @@ in 0.17.0. The scanner did not look where Claude Code puts a server unless told
 otherwise, which is under each project, nor where Claude Desktop from the
 Windows store keeps its file. And a rule that denies a path could be passed on
 macOS by writing the path in capitals.
-One Mac now tests every version of Python, one after the other. With a job for
+One Mac, an Intel one, now tests every version of Python in turn. With a job for
 each, GitHub often had too few and cancelled some before they started, so runs
 were red though no test had failed.
 1751 tests.
