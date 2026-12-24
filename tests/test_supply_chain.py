@@ -25,6 +25,26 @@ class TestThisProject(unittest.TestCase):
     def test_the_tests_run_on_three_systems(self):
         self.assertEqual(supply.platforms(ROOT), set(supply.SYSTEMS))
 
+    def test_the_one_mac_runs_all_that_the_others_do(self):
+        """It has a job of its own, so nothing else keeps the two alike."""
+        jobs = yaml.load((WORKFLOWS / "tests.yml").read_text(
+            encoding="utf-8"))["jobs"]
+        versions = jobs["test"]["strategy"]["matrix"]["python-version"]
+        given = [s["with"]["python-version"].split() for s in jobs["macos"][
+            "steps"] if "setup-python" in str(s.get("uses"))]
+        self.assertEqual(given, [versions])
+        others = [s["run"].replace("python ", "") for s in jobs["test"][
+            "steps"] if "run" in s]
+        self.assertEqual(len(others), 3)
+        runs = [s for s in jobs["macos"]["steps"] if "run" in s]
+        self.assertEqual(len(runs), len(versions))
+        for version, step in zip(versions, runs):
+            said = step["run"].replace(f"ci-demo-{version}", "ci-demo")
+            self.assertEqual(said.replace(f"python{version} ", "").strip(
+                ).split("\n"), others)
+            self.assertEqual(step["if"], "${{ !cancelled() }}",
+                             "one version that fails hides no other")
+
     def test_a_release_goes_through_the_check(self):
         """The rule is kept by the workflow that publishes, so read it."""
         jobs = yaml.load((WORKFLOWS / "publish.yml").read_text(
