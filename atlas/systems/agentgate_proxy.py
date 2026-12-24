@@ -42,6 +42,10 @@ from .agentgate_wire import BadFrame, Framer, Message, encode, parse
 DENIED = -32001
 TIMED_OUT = -32002
 INVALID = -32600
+UNKNOWN = -32601
+#: How a client asks whether a server speaks the MCP of July 2026, which has no
+#: greeting. The gate does not, and a client then greets it as before.
+PROBE = "server/discover"
 #: How long a server may take to finish once its client has left.
 GRACE = 2.0
 
@@ -148,6 +152,10 @@ class Proxy:
         self.counts: collections.Counter[str] = collections.Counter()
         self.child: subprocess.Popen[bytes] | None = None
         self.out: IO[bytes] | None = None
+        self.source: Path | None = None     # the policy's file, if watched
+        self.stamp: tuple[int, ...] = ()
+        self.broken = ""                    # why its last change was refused
+        self.greeted = False
 
     # -- writing ----------------------------------------------------------
 
@@ -184,6 +192,44 @@ class Proxy:
     def _error(self, ident: Any, code: int, text: str) -> dict[str, Any]:
         return {"jsonrpc": "2.0", "id": ident,
                 "error": {"code": code, "message": f"AgentGate: {text}"}}
+
+    # -- the policy, while it runs ----------------------------------------
+
+    def watch(self, source: Path) -> None:
+        """Take in changes to the policy's file from now on."""
+        self.source, self.stamp = source, _stamp(source)
+
+    def refresh(self) -> None:
+        """Read the policy again if its file has changed. While the file
+        cannot be used, everything is denied."""
+        if self.source is None:
+            return
+        with self.lock:
+            stamp = _stamp(self.source)
+            if stamp == self.stamp:
+                return
+            self.stamp = stamp
+            try:
+                data = self.source.read_bytes()
+                self.policy = Policy(data.decode("utf-8"), self.policy.cwd)
+                self.broken = ""
+            except (OSError, ValueError, AtlasError) as exc:
+                self.broken = f"the policy file cannot be used: {exc}"
+            if self.broken:
+                self.note("policy refused", reason=self.broken)
+            else:
+                self.note("policy changed", reason=f"{len(self.policy.rules)}"
+                          f" rules, sha256 "
+                          f"{hashlib.sha256(data).hexdigest()}")
+        if self.greeted:
+            self._to_client({"jsonrpc": "2.0",
+                             "method": "notifications/tools/list_changed"})
+
+    def decide(self, call: Call) -> Decision:
+        self.refresh()
+        if self.broken:
+            return Decision("deny", "-", self.broken)
+        return self.policy.decide(call)
 
     # -- from the client --------------------------------------------------
 
@@ -224,6 +270,10 @@ class Proxy:
             self._to_client(self._error(message.id, INVALID,
                                         "this id is in use"))
             return
+        if message.method == PROBE:
+            self._to_client(self._error(message.id, UNKNOWN,
+                                        "it speaks MCP up to 2025-11-25"))
+            return
         action = "allow"
         if message.method not in OPEN:
             decision, call = self.judge(message)
@@ -257,7 +307,7 @@ class Proxy:
         method, params = message.method, message.params
         if method not in JUDGED:
             call = Call(self.server, "request", method, params)
-            return self.policy.decide(call), call
+            return self.decide(call), call
         subject, field, allowed = JUDGED[method]
         name, arguments = params.get(field), params.get("arguments")
         call = Call(self.server, subject, name if isinstance(name, str)
@@ -274,7 +324,7 @@ class Proxy:
         if name in self.changed and subject == "tool":
             return Decision("deny", "-", "the server changed this tool after "
                                          "it was first shown"), call
-        return self.policy.decide(call), call
+        return self.decide(call), call
 
     def _denied(self, message: Message, decision: Decision) -> dict[str, Any]:
         """A denial the model can read, in the shape its client expects."""
@@ -316,12 +366,16 @@ class Proxy:
                 return
             method, _, action = known
             body = message.body
+            if message.kind == "result" and method == "initialize":
+                body = {**body, "result": _announced(body["result"])}
             if message.kind == "result" and method in LISTED:
                 body = {**body, "result": self._listed(method,
                                                        body["result"])}
             if action == "redact":
                 body = self._clean(body)
             self._to_client(body)
+            if method == "initialize":
+                self.greeted = True
 
     def _clean(self, body: dict[str, Any]) -> dict[str, Any]:
         """A message to the client with credentials taken out of it, also
@@ -355,7 +409,7 @@ class Proxy:
                              "result": {}})
             return
         call = Call(self.server, "request", message.method, message.params)
-        decision = self.policy.decide(call)
+        decision = self.decide(call)
         logged = self.note("call", side="server", method=message.method,
                            name=message.method, action=decision.action,
                            rule=decision.rule, reason=decision.reason,
@@ -373,6 +427,7 @@ class Proxy:
     def _listed(self, method: str, result: dict[str, Any]) -> dict[str, Any]:
         """A list without what the policy would never allow, and without a
         tool that is not what it was when it was first shown."""
+        self.refresh()
         field, subject, key = LISTED[method]
         items = result.get(field)
         if not isinstance(items, list):
@@ -504,6 +559,7 @@ class Proxy:
             thread.start()
         while not self.done.wait(timeout=0.1):
             self.expire()
+            self.refresh()
             if self.closing is not None and self.clock() - self.closing > GRACE:
                 break
         self.done.set()
@@ -531,12 +587,33 @@ def _key(ident: Any) -> tuple[str, Any]:
     return type(ident).__name__, ident
 
 
+def _announced(result: dict[str, Any]) -> dict[str, Any]:
+    """A server's greeting, which now says that its tools may change: they do
+    when the policy does."""
+    can = result.get("capabilities")
+    if not isinstance(can, dict) or not isinstance(can.get("tools"), dict):
+        return result
+    return {**result, "capabilities": {
+        **can, "tools": {**can["tools"], "listChanged": True}}}
+
+
+def _stamp(path: Path) -> tuple[int, ...]:
+    try:
+        found = path.stat()
+    except OSError:
+        return (0,)
+    return found.st_mtime_ns, found.st_size, found.st_ino
+
+
 def gate(server: str, command: Sequence[str], policy_path: Path,
          log_path: Path, environ: Mapping[str, str]) -> int:
     """What ``agentgate proxy`` does, on this process's input and output."""
+    stamp = _stamp(policy_path)
     policy = Policy(policy_path.read_text(encoding="utf-8"))
     log = AuditLog(log_path, Redactor(known_secrets(environ)))
     sink = sys.stdout.buffer
     sys.stdout = sys.stderr                 # nothing else may write there
-    return Proxy(server, command, policy, log, environ).run(
-        sys.stdin.fileno(), sink)
+    proxy = Proxy(server, command, policy, log, environ)
+    proxy.watch(policy_path)
+    proxy.stamp = stamp                     # it may have changed since
+    return proxy.run(sys.stdin.fileno(), sink)

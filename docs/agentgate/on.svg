@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 575" width="696" height="575" role="img" aria-label="What agentgate on prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="696" height="575" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ agentgate on</text>
+<text class="t" x="20" y="96">This starts 2 servers once, as your apps do, to ask what tools there are:</text>
+<text class="t" x="20" y="134">  Claude Desktop  (~/.config/Claude/claude_desktop_config.json)</text>
+<text class="t" x="20" y="153">    files              npx -y @modelcontextprotocol/server-filesystem ~/Documents</text>
+<text class="t" x="20" y="172">    notes              notes-server</text>
+<text class="t" x="20" y="210">Then it puts the gate in front of each, in the files named above. A copy of</text>
+<text class="t" x="20" y="229">each file is kept, and `agentgate off` puts everything back.</text>
+<text class="t" x="20" y="267">Go on? [Y/n] y</text>
+<text class="g" x="20" y="305">The gate is on, with the balanced profile.</text>
+<text class="t" x="20" y="343">  Claude Desktop  (~/.config/Claude/claude_desktop_config.json)</text>
+<text class="g" x="20" y="362">    files              protected, 5 tools</text>
+<text class="g" x="20" y="381">    notes              protected, 5 tools, 3 blocked</text>
+<text class="b" x="20" y="419">  Blocked, and hidden from the model:</text>
+<text class="t" x="20" y="438">    notes/delete_notes  By its name and description, it deletes things.</text>
+<text class="t" x="20" y="457">    notes/run_script    By its name and description, it runs commands.</text>
+<text class="t" x="20" y="476">    notes/share_note    By its name and description, it sends something to others.</text>
+<text class="t" x="20" y="514">  If you need one: agentgate allow SERVER TOOL</text>
+<text class="t" x="20" y="552">Now quit Claude Desktop and open it again. After that, changes hold at once.</text>
+</svg>

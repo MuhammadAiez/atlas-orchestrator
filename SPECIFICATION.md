@@ -12,7 +12,7 @@ is the defect this project keeps catching.
 **What exists.** A catalogue of 240 named agents across 40 agent systems and
 265 governance rules, transcribed from about two years of weekly design
 conversations. An orchestrator that runs 18 of those 40 systems and enforces
-144 of the 265 rules. 1700 tests on the orchestrator, and a separate
+144 of the 265 rules. 1750 tests on the orchestrator, and a separate
 consistency checker on the catalogue repository.
 
 **What is unusual about it.** Not the orchestration. Agent frameworks are
@@ -42,7 +42,7 @@ under that standard and a documented path for adding more. It is not a
 governed orchestrator for 40 systems. It is two fifths of that by systems
 and half by rules, built to a standard the rest will have to meet.
 
-The broader claim worth making is methodological. Twenty-nine development
+The broader claim worth making is methodological. Thirty development
 stages, each of which found the previous stage's self-deception. A headline
 that counted whatever ran. Two constants compared against each other.
 Outcomes decided before the run. A README checked against itself. Rules
@@ -133,9 +133,9 @@ asserts what the formula does promise: more rules never rank lower when
 everything else is equal.
 
 **Pace.** 18 systems arrived over 17 adoption stages, which is 1.06 systems
-per adoption stage. Those 17 adoptions fell within 29 stages, which is 0.59
+per adoption stage. Those 17 adoptions fell within 30 stages, which is 0.57
 adoptions per stage. On those two rates the remaining 22 systems need about
-21 more adoption stages, and therefore about 36 more stages in total. The
+21 more adoption stages, and therefore about 37 more stages in total. The
 projection rose by ten stages after it was first written, because stages 16
 to 19 adopted nothing: they repaired the instruments. Each adoption since
 has brought it back down. This

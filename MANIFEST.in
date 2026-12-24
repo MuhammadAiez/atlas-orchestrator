@@ -8,6 +8,7 @@ include LICENSE
 include atlas/py.typed
 recursive-include atlas/catalog_data *.json
 graft scripts
+graft docs
 # The supply-chain test reads the workflows that build the release.
 graft .github
 

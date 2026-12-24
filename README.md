@@ -70,6 +70,25 @@ from atlas import Atlas
 > gets you someone else's package. Release steps are in
 > [RELEASING.md](RELEASING.md).
 
+## Protect the AI apps you already use
+
+Claude Desktop, Cursor, VS Code and Claude Code start MCP servers with your
+rights. AgentGate stands in between: it blocks what a policy does not allow,
+keeps tools away from files of credentials, and writes every call down. This
+needs no code and no key.
+
+```bash
+pipx install atlas-governed
+agentgate        # what your apps start, and what is risky about it
+agentgate on     # put the gate in front, and `agentgate off` undoes it
+```
+
+![What `agentgate on` prints](https://raw.githubusercontent.com/MuhammadAiez/atlas-orchestrator/main/docs/agentgate/on.svg)
+
+[The guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/agentgate.md)
+goes through it with pictures, and says what it cannot do. The command
+`agentgate` ships in 0.18.0.
+
 ## Try it against a real model
 
 One API key, no dependencies, and the model writes the plan:
@@ -1123,7 +1142,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1700 tests covering policy ordering**, the approval gate, and the rest of
+**1750 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1216,7 +1235,9 @@ meets answers as Dovecot does, and Dovecot itself is used where installed.
 `atlas.yaml` agrees with PyYAML or refuses. AgentGate's proxy is put between a
 client and a server that the test plays itself, and between the official MCP
 SDK's client and a server where the SDK is installed. Its fuzzers are shown to
-notice a parser and a policy engine that are broken on purpose. Text made to
+notice a parser and a policy engine that are broken on purpose. It is turned on
+and off for a made-up person with three apps, and each file has to come back to
+the character. The guide's pictures are drawn again and compared. Text made to
 slow a pattern down is redacted in the time its length takes. This project's
 own workflows are held to the supply-chain check that a release goes through.
 
@@ -1301,7 +1322,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 1700 tests
+tests/             # 1750 tests
 ```
 
 ## License

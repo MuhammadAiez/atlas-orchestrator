@@ -38,10 +38,11 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from .. import yaml
 from ..errors import AtlasError
@@ -119,6 +120,9 @@ class Rule:
             return False
         items = found if isinstance(found, list) else [found]
         met = []
+        #: macOS and Windows open /Keys for /keys. A rule that denies takes
+        #: them as one everywhere, and one that allows never does.
+        same = _folded if self.action == "deny" else str
         for item in items:
             if isinstance(item, bool) or not isinstance(item, (str, int)):
                 raise Unclear(f"{where} is not text")
@@ -128,18 +132,25 @@ class Rule:
             if kind == "one_of":
                 met.append(text in wanted)
             elif kind == "under":
-                met.append(inside(text, wanted, base))
+                met.append(inside(text, wanted, base, same))
             elif kind == "hosts":
                 met.append(_host(text) in wanted)
             else:
                 if any("/" in w for w in wanted):
                     _no_climbing(text, where)
-                met.append(any(glob(w, text) for w in wanted))
+                met.append(any(glob(same(w), same(text)) for w in wanted))
         if self.action == "deny":
             return any(met)
         if any(met) and not all(met) and self.action != "allow":
             raise Unclear(f"only some of {where} is under {self.name}")
         return bool(met) and all(met)
+
+
+def _folded(text: str) -> str:
+    """The text without the difference between cases, or between the two ways
+    in which an accented letter can be written."""
+    return unicodedata.normalize("NFC", unicodedata.normalize(
+        "NFC", text).casefold())
 
 
 def _no_climbing(text: str, where: str) -> None:
@@ -217,7 +228,8 @@ _WINDOWS = re.compile(r"^(?![A-Za-z]:[\\/])[^:]*:|^.+:.*:|^[\\/]{2}|~\d"
                       r"|[. ](?:[\\/]|$)|[<>|\"*?]")
 
 
-def inside(path: str, roots: Iterable[str], base: str | None) -> bool:
+def inside(path: str, roots: Iterable[str], base: str | None,
+           same: Callable[[str], str] = str) -> bool:
     """Whether a path is within one of the folders. One that a server might
     read differently is unclear."""
     if not path or re.search(r"[\x00-\x1f\x7f]", path):
@@ -240,9 +252,10 @@ def inside(path: str, roots: Iterable[str], base: str | None) -> bool:
         raise Unclear("a path is relative, and relative_to does not say to "
                       "what")
     try:
-        real = Path(os.path.realpath(os.path.join(base or "", path)))
+        real = Path(same(os.path.realpath(os.path.join(base or "", path))))
         for folder in folders:
-            root = Path(os.path.realpath(os.path.join(base or "", folder)))
+            root = Path(same(os.path.realpath(os.path.join(
+                base or "", folder))))
             if real == root or root in real.parents:
                 return True
     except (OSError, ValueError):

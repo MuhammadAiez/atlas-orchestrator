@@ -7,9 +7,11 @@ about each, passes on only the calls that a policy allows, and writes every
 decision to a log that shows if it was changed. The page names no agents: this
 is a tool, for whoever runs agents.
 
-Its commands, which work on real servers:
+Its commands, which work on real servers. The first line of these is all that
+most people need, and ``agentgate_setup`` says what it does:
 
-    alias agentgate="python -m atlas.systems.agentgate"
+    agentgate; agentgate on; agentgate off
+    agentgate tools; agentgate blocked; agentgate allow files write_file
     agentgate scan                            # your apps' servers, at rest
     agentgate scan --start --policy gate.yaml # ask for tools, draft a policy
     agentgate policy gate.yaml                # check it, and show its order
@@ -22,11 +24,13 @@ Its commands, which work on real servers:
     agentgate report gate.jsonl --out report.html
 
 It was run between the official MCP SDK's client and the official filesystem
-and everything servers, and not inside the apps themselves.
+and everything servers. It was also run inside Claude Code, which called tools
+through it at the word of a scripted stand-in for the model, and not inside
+Claude Desktop, Cursor or VS Code.
 
 What the page names and this module substitutes:
 
-* Python for TypeScript and Node, so ``python -m`` for ``npx``.
+* Python for TypeScript and Node, so ``pipx`` for ``npx``.
 * ``atlas.yaml`` for yaml, and checks written out in ``agentgate_policy`` and
   ``agentgate_wire`` for zod.
 * ``argparse`` for commander, ``unittest`` for vitest, setuptools for tsup.
@@ -51,6 +55,8 @@ Definitions that are this module's, not the page's:
 Not built:
 
 * **HTTP servers**, which the scanner reports and the proxy does not front.
+* **The MCP of July 2026**, which has no greeting. The gate says that it does
+  not speak it, and a client that speaks both then uses the one before.
 * **The npm package** and its audit. There is no npm here to audit.
 * **The launch**: a repository of the day is not something a program can do.
 
@@ -88,11 +94,14 @@ from ..policy import Policy as AtlasPolicy
 from ..redact import MARK, Redactor
 from ..runtime import Atlas
 from . import agentgate_audit as audit
+from . import agentgate_cli as friendly
+from . import agentgate_config as config
 from . import agentgate_scan as scanner
 from . import agentgate_supply as supply
 from .agentgate_policy import (ACTIONS, Call, Policy, PolicyError,
                                run_cases)
 from .agentgate_proxy import Sealed, gate
+from .agentgate_setup import Setup, gated, launcher, ungated
 from .agentgate_wire import BadFrame, Framer, encode, parse
 
 SEED = 1108
@@ -249,6 +258,8 @@ def command(args: argparse.Namespace, environ: Mapping[str, str]) -> int:
         rest = args.rest[1:] if args.rest[:1] == ["--"] else args.rest
         return gate(args.server, rest, args.policy, args.log, environ)
     use_utf8_stdout()
+    if verb in friendly.VERBS:
+        return friendly.run(args, environ)
     if verb == "scan":
         paths = scanner.places(args.home, args.project, platform.system(),
                                environ)
@@ -290,11 +301,12 @@ def command(args: argparse.Namespace, environ: Mapping[str, str]) -> int:
         print(f"{len(outcomes)} cases, {failed} failed")
         return 1 if failed or not outcomes else 0
     if verb == "wrap":
-        config = json.loads(scanner.plain_json(
-            args.file.read_text(encoding="utf-8")))
-        print(json.dumps(scanner.wrapped(
-            config, [sys.executable, "-m", MODULE], args.policy.resolve(),
-            args.log.resolve()), indent=2))
+        text = config.read(args.file).removeprefix("\ufeff")
+        print(config.replaced(text, {e.place: config.written(gated(
+            e.value, e.name, launcher(), args.policy.resolve(),
+            args.log.resolve()), text, e) for e in config.entries(text)
+            if isinstance(e.value.get("command"), str)
+            and ungated(e.value) is None}))
         return 0
     if verb == "verify":
         entries = audit.read(args.file, args.head)
@@ -302,10 +314,10 @@ def command(args: argparse.Namespace, environ: Mapping[str, str]) -> int:
               f"somewhere else:\n{entries[-1]['hash'] if entries else '-'}")
         return 0
     if verb == "report":
-        args.out.write_text(audit.report(audit.read(args.file)),
-                            encoding="utf-8")
-        print(f"wrote {args.out}")
-        return 0
+        setup = Setup(Path.home(), Path.cwd(), platform.system(), environ)
+        setup.log = args.file or setup.log
+        return friendly.report(setup, args.out, print,
+                               args.out is None and sys.stdout.isatty())
     if verb == "offline":
         for name, refused in tries_to_get_out().items():
             print(f"  {name}: {'refused' if refused else 'IT WORKED'}")
@@ -371,6 +383,7 @@ def _parser() -> argparse.ArgumentParser:
 
     def verb(name: str, words: str) -> argparse.ArgumentParser:
         return verbs.add_parser(name, help=words, description=words)
+    friendly.add(verbs)
     one = verb("scan", "find MCP servers and say what is risky about them")
     one.add_argument("--home", type=Path, default=Path.home())
     one.add_argument("--project", type=Path, default=Path.cwd())
@@ -395,9 +408,9 @@ def _parser() -> argparse.ArgumentParser:
     one = verb("verify", "check that a log is what was written to it")
     one.add_argument("file", type=Path)
     one.add_argument("--head", help="a hash that has to be in it")
-    one = verb("report", "write a log as a web page")
-    one.add_argument("file", type=Path)
-    one.add_argument("--out", type=Path, required=True)
+    one = verb("report", "write a log as a web page, and open it")
+    one.add_argument("file", type=Path, nargs="?")
+    one.add_argument("--out", type=Path)
     verb("offline", "seal a process as the proxy does, and try to get out")
     one = verb("release", "check a project's supply chain, or its release")
     one.add_argument("root", type=Path)
@@ -406,6 +419,17 @@ def _parser() -> argparse.ArgumentParser:
     one.add_argument("--dist", type=Path)
     one.add_argument("--out", type=Path)
     return parser
+
+
+def app(argv: list[str] | None = None) -> int:
+    """The program ``agentgate``. ``main`` with nothing to do runs the
+    system's demonstration, and this shows how things stand."""
+    argv = sys.argv[1:] if argv is None else argv
+    if argv in (["-h"], ["--help"], ["help"]):
+        use_utf8_stdout()
+        print(friendly.HELP, end="")
+        return 0
+    return main(argv or ["status"])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -475,6 +499,12 @@ def blueprint() -> Blueprint:
         "a tool that changes after it was shown is hidden and blocked",
         "the report runs no script, and shows a server's markup as text",
         "an Atlas worker reaches the server only through the gate",
+        # turning it on and off
+        "one command puts the gate in front of each server that starts",
+        "the usual profile keeps every tool from a file of credentials",
+        "a choice holds at once, for a server that is running",
+        "a policy with a mistake in it blocks everything",
+        "turning it off gives each app its file back, to the character",
     )
     return bp
 
@@ -739,6 +769,7 @@ def _run(bp: Blueprint, root: Path, seed: int) -> int:
         _logged(bp, world)
         _supply(bp, world)
         _fuzzing(bp, world, seed)
+        _turned_on(bp, world)
         print()
         return bp.report()
     finally:
@@ -1172,6 +1203,82 @@ def _fuzzing(bp: Blueprint, world: _World, seed: int) -> None:
     bp.hold("the gate cannot open a connection or start another program",
             done.returncode == 0 and done.stdout.count(": refused") == 5
             and "IT WORKED" not in done.stdout, "5 ways tried")
+
+
+def _turned_on(bp: Blueprint, world: _World) -> None:
+    _section("agentgate on, allow, and off")
+    home, path = world.root / "person", {"PYTHONPATH": world.python}
+    home.mkdir()
+
+    def entry(*rest: str) -> dict[str, Any]:
+        return {"command": sys.executable, "args": ["-m", SERVERS, *rest],
+                "env": path}
+    apps = config.places(home, home / "none", "Linux", {})
+    kept = {}
+    for place, text in (
+            (apps[0], json.dumps({"theme": "dark", "mcpServers": {
+                "files": entry("files", str(world.project)),
+                "gone": {"command": "no-such-program"}}}, indent=4)),
+            (apps[1], "{\n  // mine\n  \"mcpServers\": {\n    \"notes\": "
+                      + json.dumps(entry("hostile")) + ",\n  },\n}\n")):
+        place.path.parent.mkdir(parents=True, exist_ok=True)
+        place.path.write_text(text, encoding="utf-8")
+        kept[place.path] = place.path.read_bytes()
+    setup = Setup(home, home / "none", "Linux", {},
+                  gate=[sys.executable, "-m", MODULE])
+    take, _, _ = setup.plan()
+    left = setup.on(take)
+    guarded = {f.name: f for f in setup.find()[0] if f.guarded}
+    for one, why in left:
+        print(f"  {one.name}: {why}")
+    bp.hold("one command puts the gate in front of each server that starts",
+            set(guarded) == {"files", "notes"}
+            and [one.name for one, _ in left] == ["gone"]
+            and "// mine" in apps[1].path.read_text(encoding="utf-8"),
+            f"{', '.join(sorted(guarded))}; gone is as it was")
+
+    value = guarded["files"].entry.value
+    files = McpClient([value["command"], *value["args"]], env=path)
+    world.sessions.append(files)
+    said = [files.call("read_file", {"path": str(world.project / name)})
+            for name in ("notes.txt", ".env")]
+    print(f"  .env: {said[1].text}")
+    bp.hold("the usual profile keeps every tool from a file of credentials",
+            not said[0].is_error and said[1].is_error
+            and "credentials" in said[1].text and world.key not in
+            said[1].text, "notes.txt is read, and .env is not")
+
+    def tries(tool: str, **arguments: Any) -> bool:
+        return not files.call(tool, arguments).is_error
+    before = tries("read_file", path=str(world.project / "notes.txt"))
+    setup.choose("files", ["read_file"], "deny")
+    shut = tries("read_file", path=str(world.project / "notes.txt"))
+    files.refresh()
+    hidden = "read_file" not in files.tools
+    setup.choose("files", ["read_file"], "log", [str(world.project)])
+    files.refresh()
+    again = tries("read_file", path=str(world.project / "notes.txt"))
+    out = tries("read_file", path=str(world.root / "private" / "diary.txt"))
+    bp.hold("a choice holds at once, for a server that is running",
+            (before, shut, hidden, again, out) == (
+                True, False, True, True, False),
+            "blocked, then allowed in one folder")
+    good = setup.policy.read_text(encoding="utf-8")
+    config.write(setup.policy, good.replace("version: 1", "version: one"))
+    mistake = files.call("read_file", {
+        "path": str(world.project / "notes.txt")})
+    config.write(setup.policy, good)
+    mended = tries("read_file", path=str(world.project / "notes.txt"))
+    print(f"  {mistake.text}")
+    bp.hold("a policy with a mistake in it blocks everything",
+            mistake.is_error and "cannot be used" in mistake.text and mended,
+            "until it is mended")
+    files.close()
+    setup.off()
+    bp.hold("turning it off gives each app its file back, to the character",
+            all(p.read_bytes() == data for p, data in kept.items())
+            and not list((setup.folder / "copies").iterdir()),
+            f"{len(kept)} files")
 
 
 if __name__ == "__main__":

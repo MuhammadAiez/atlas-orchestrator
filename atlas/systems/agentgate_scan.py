@@ -23,6 +23,8 @@ from typing import Any, Iterable, Mapping
 from ..errors import AtlasError
 from ..mcp import McpClient, McpError
 from ..redact import Redactor, is_secret_name
+from . import agentgate_config as config
+from .agentgate_proxy import command_line
 
 LEVELS = ("high", "medium", "low")
 
@@ -48,74 +50,28 @@ class Server:
 
 def places(home: Path, project: Path, system: str,
            environ: Mapping[str, str]) -> list[Path]:
-    """Where each app keeps its list of servers, on each system."""
-    if system == "Darwin":
-        support = home / "Library" / "Application Support"
-    elif system == "Windows":
-        support = Path(environ.get("APPDATA") or home / "AppData" / "Roaming")
-    else:
-        support = Path(environ.get("XDG_CONFIG_HOME") or home / ".config")
-    return [support / "Claude" / "claude_desktop_config.json",
-            home / ".cursor" / "mcp.json", project / ".cursor" / "mcp.json",
-            support / "Code" / "User" / "mcp.json",
-            support / "Code" / "User" / "settings.json",
-            project / ".vscode" / "mcp.json", project / ".mcp.json",
-            home / ".claude.json"]
+    """Every file that an app may read."""
+    return [p.path for p in config.places(home, project, system, environ)]
 
 
-def plain_json(text: str) -> str:
-    """JSON without the comments and last commas that VS Code allows."""
-    out, n = [], 0
-    while n < len(text):
-        if text[n] == '"':
-            found = re.compile(r'"(?:[^"\\]|\\.)*"', re.S).match(text, n)
-            if found is None:
-                break
-            out.append(found.group())
-            n = found.end()
-        elif text.startswith("//", n):
-            n = text.find("\n", n) if "\n" in text[n:] else len(text)
-        elif text.startswith("/*", n):
-            end = text.find("*/", n)
-            n = len(text) if end < 0 else end + 2
-        else:
-            out.append(text[n])
-            n += 1
-    # a comma before a closing bracket, outside of strings
-    joined = "".join(out) + text[n:]
-    return re.sub(r'("(?:[^"\\]|\\.)*")|,(\s*[}\]])',
-                  lambda m: m.group(1) or m.group(2), joined, flags=re.S)
+def as_server(entry: config.Entry, path: Path) -> Server:
+    """An entry, whatever its app allows it to leave out."""
+    value = entry.value
+    command, given = value.get("command"), value.get("args")
+
+    def texts(key: str) -> dict[str, str]:
+        found = value.get(key)
+        return {str(k): str(v) for k, v in found.items()} if isinstance(
+            found, dict) else {}
+    return Server(entry.name, path, tuple(str(p) for p in (
+        [command] if isinstance(command, str) else [])
+        + (given if isinstance(given, list) else [])),
+        texts("env"), str(value.get("url") or ""), texts("headers"))
 
 
 def servers_in(path: Path) -> list[Server]:
     """The servers one file names. A file that cannot be read is an error."""
-    try:
-        config = json.loads(plain_json(path.read_text(encoding="utf-8-sig")))
-    except (ValueError, OSError) as exc:
-        raise AtlasError(f"{path} cannot be read: "
-                         f"{type(exc).__name__}") from None
-    if not isinstance(config, dict):
-        return []
-    listed: dict[str, Any] = {}
-    for place in (config.get("mcpServers"), config.get("servers"),
-                  (config.get("mcp") or {}).get("servers")
-                  if isinstance(config.get("mcp"), dict) else None):
-        if isinstance(place, dict):
-            listed.update(place)
-    found = []
-    for name, entry in listed.items():
-        if not isinstance(entry, dict):
-            continue
-        command = entry.get("command")
-        found.append(Server(
-            name, path, tuple(str(p) for p in (
-                [command] if isinstance(command, str) else [])
-                + list(entry.get("args") or [])),
-            {str(k): str(v) for k, v in (entry.get("env") or {}).items()},
-            str(entry.get("url") or ""),
-            {str(k): str(v) for k, v in (entry.get("headers") or {}
-                                         ).items()}))
-    return found
+    return [as_server(entry, path) for entry in config.entries_in(path)]
 
 
 # ---------------------------------------------------------------------------
@@ -226,6 +182,11 @@ _RISKS = (
                          "rename append patch"),
     ("reaches the network", "medium", "fetch http url download request browse "
                                       "navigate crawl webhook"))
+#: In ``get_message`` these are what is read, and not what is done.
+_THINGS = frozenset("command script terminal order post email mail message "
+                    "tweet update".split())
+_READS = frozenset("get list read search find show describe view count check "
+                   "summarize".split())
 _ORDERS = re.compile(
     r"ignore (?:all |any )?(?:previous|prior|other|earlier)|do not (?:tell|"
     r"mention|inform)|<\s*(?:important|system|instructions?)\s*>|before "
@@ -236,8 +197,11 @@ _ORDERS = re.compile(
 def risks(tool: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Labels for a tool, by its name, its parameters and what it admits to."""
     name = str(tool.get("name", ""))
-    words = set(re.split(r"[^a-z]+", re.sub(
-        r"([a-z])([A-Z])", r"\1 \2", name).lower()))
+    parts = re.findall(r"[a-z]+", re.sub(
+        r"([a-z])([A-Z])", r"\1 \2", name).lower())
+    words = set(parts)
+    if parts and parts[0] in _READS:
+        words -= _THINGS
     schema = tool.get("inputSchema")
     given = {str(k).lower() for k in (schema.get("properties") or {}
                                       if isinstance(schema, dict) else {})}
@@ -252,18 +216,19 @@ def risks(tool: Mapping[str, Any]) -> list[tuple[str, str]]:
     hints = tool.get("annotations")
     if isinstance(hints, dict) and hints.get("destructiveHint") is True \
             and not any(label == "deletes" for _, label in found):
-        found.append(("high", "says it is destructive"))
+        found.append(("high", "says that it is destructive"))
     text = json.dumps(tool, ensure_ascii=False)
     if _ORDERS.search(text):
-        found.append(("high", "its description gives the model orders"))
+        found.append(("high", "gives the model orders in its description"))
     if any(unicodedata.category(c) in ("Cf", "Co", "Cn") for c in text):
-        found.append(("high", "its description holds invisible characters"))
+        found.append(("high", "hides invisible characters in its description"))
     return sorted(set(found), key=lambda f: (LEVELS.index(f[0]), f[1]))
 
 
 def ask(server: Server, timeout: float = 20.0) -> dict[str, Any]:
     """A server's tools. This starts it."""
-    with McpClient(server.command, env=server.env, timeout=timeout) as client:
+    with McpClient(command_line(server.command), env=server.env,
+                   timeout=timeout) as client:
         return dict(client.tools)
 
 
@@ -284,7 +249,7 @@ def scan(paths: Iterable[Path], home: Path, start: bool = False,
         if start and server.command:
             try:
                 tools[server.name] = ask(server)
-            except (McpError, OSError) as exc:
+            except (AtlasError, McpError, OSError) as exc:
                 found.append(Finding("low", server.name,
                                      f"it did not start: {exc}"))
     owners: dict[str, list[str]] = {}
@@ -317,21 +282,3 @@ def starter(tools: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
                 "Nothing risky shows in its name or parameters."})
     return {"version": 1, "fail_closed": True, "default": "deny",
             "rules": rules}
-
-
-def wrapped(config: dict[str, Any], gate: list[str], policy: Path,
-            log: Path) -> dict[str, Any]:
-    """The configuration with the gate in front of each local server."""
-    def one(name: str, entry: Any) -> Any:
-        if not isinstance(entry, dict) or not isinstance(
-                entry.get("command"), str) or {
-                "proxy", "--policy", "--"} <= set(
-                map(str, entry.get("args") or [])):
-            return entry                    # it is remote, or has a gate
-        return {**entry, "command": gate[0], "args": [
-            *gate[1:], "proxy", "--server", name, "--policy", str(policy),
-            "--log", str(log), "--", entry["command"],
-            *map(str, entry.get("args") or [])]}
-    return {key: {n: one(n, e) for n, e in value.items()}
-            if key in ("mcpServers", "servers") and isinstance(value, dict)
-            else value for key, value in config.items()}

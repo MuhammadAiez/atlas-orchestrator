@@ -2065,8 +2065,8 @@ _AGENTGATE = RunnableSystem(
                    "setuptools for tsup"),
     not_implemented=("a proxy for HTTP servers, which the scanner reports",
                      "the npm package and its audit",
-                     "a run inside Claude Desktop, Cursor or VS Code "
-                     "themselves"),
+                     "the MCP of July 2026, which has no greeting",
+                     "a run inside Claude Desktop, Cursor or VS Code"),
     rules=(
         Mechanism(
             'Default-deny policy with an explicit fail-closed option so '
