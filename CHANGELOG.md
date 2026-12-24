@@ -32,12 +32,24 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.17.0
+## Unreleased — will be 0.18.0
 
 - systems running: 18 of 40
 - governance rules enforced: 144 of 265
 
-Stage 29 (this change) — AgentGate runs, the eighteenth system, with all ten
+After 0.17.0 (this change) — 0.17.0 is published, uploaded on 2026-12-24,
+and installing it from PyPI reports 18 systems and 144 rules, the figures
+Stage 29 merged. It is the first release with an SBOM and signed checksums,
+and the files on PyPI match them. `scripts/check_published.py --install --all`
+asked every published artefact itself before this entry was written. The tree
+moves to 0.18.0, and C3 holds until the next adoption reopens it.
+
+## 0.17.0 — 2026-12-24
+
+- systems running: 18 of 40
+- governance rules enforced: 144 of 265
+
+Stage 29 (`e6671fa` and `a5f751a`, merged in `59d8b57`) — AgentGate runs, the eighteenth system, with all ten
 of its rules enforced. It is a firewall between an AI app and its MCP servers.
 `scan` finds the servers that Claude Desktop, Cursor and VS Code would start
 and says what is risky about them. `proxy` stands in front of one, passes on

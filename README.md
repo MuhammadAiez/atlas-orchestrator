@@ -50,8 +50,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.16.0**, which runs 17 of the forty
-catalogued systems and enforces 134 of their 265 governance rules. Every
+The latest published release is **0.17.0**, which runs 18 of the forty
+catalogued systems and enforces 144 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -252,9 +252,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.16.0 prints
-seventeen of these: agentgate is the eighteenth and ships in 0.17.0.
-[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.17.0 prints the
+same eighteen; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
+ran.
 
 ```
   aegis
