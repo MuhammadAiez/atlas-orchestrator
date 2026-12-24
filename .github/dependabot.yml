@@ -1,0 +1,18 @@
+# Everything the release is built with is pinned, so something has to say when
+# a pin is out of date. The package itself has no dependencies to watch.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directories: [/, /.github]
+    schedule:
+      interval: weekly
+    groups:
+      release-tools:
+        patterns: ["*"]

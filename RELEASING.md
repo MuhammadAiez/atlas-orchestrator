@@ -47,6 +47,13 @@ The workflow refuses to upload unless all of the following pass:
 - the release tag matching the version in `pyproject.toml`,
 - the unpacked sdist running its own test suite.
 
+After the upload, the workflow signs the checksums and attaches `SHA256SUMS`
+and an SBOM to the GitHub release. Anyone can check a file against them:
+
+```bash
+gh attestation verify atlas_governed-X.Y.Z-py3-none-any.whl --repo MuhammadAiez/atlas-orchestrator
+```
+
 A version already on PyPI cannot be replaced, so a bad release needs a new
 version number rather than a re-upload.
 
@@ -59,11 +66,16 @@ uploading, and attaches the artefacts to the run so you can inspect them.
 ## Checking it locally first
 
 ```bash
-python -m pip install --upgrade build twine
+python -m pip install --require-hashes -r .github/release-tools.txt
+python -m atlas.systems.agentgate release --check .
 rm -rf dist build *.egg-info
 python -m build
 python -m twine check dist/*
 ```
+
+The second line is the supply-chain check, and the workflow stops if it finds
+anything. To move a pinned build tool, edit `.github/release-tools.in` and run
+the command at the top of `release-tools.txt`. Dependabot proposes the rest.
 
 To confirm the sdist is self-contained, which is what the workflow does:
 

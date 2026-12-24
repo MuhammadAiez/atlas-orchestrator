@@ -34,10 +34,34 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.17.0
 
-- systems running: 17 of 40
-- governance rules enforced: 134 of 265
+- systems running: 18 of 40
+- governance rules enforced: 144 of 265
 
-After 0.16.0 (this change) — 0.16.0 is published, uploaded on 2026-12-23,
+Stage 29 (this change) — AgentGate runs, the eighteenth system, with all ten
+of its rules enforced. It is a firewall between an AI app and its MCP servers.
+`scan` finds the servers that Claude Desktop, Cursor and VS Code would start
+and says what is risky about them. `proxy` stands in front of one, passes on
+only the calls that a YAML policy allows, and writes each decision to a
+hash-chained log first. `test` runs a policy's golden cases, and `report` and
+`verify` read the log. The page names no agents, so none is counted.
+It was run between the official MCP SDK's client and the official filesystem
+and everything servers. That found a rule nobody had written down: the
+filesystem server reads a relative path from its own first folder, so the gate
+had judged one file while the server opened another. A relative path is now
+refused unless the policy says what it is relative to.
+This project's own releases have to pass its supply-chain check. Every action
+and build tool is pinned, Dependabot watches the pins, and a release carries an
+SBOM and signed checksums. The tests run on macOS as well.
+`atlas.redact` joined the library, because five designs ask for it. A run of
+letters once took it time in proportion to the square of its length, so that a
+server could have stopped the gate with one message. A test noticed by being
+slow. All of its patterns take time in proportion to the text now.
+The list of files in the README said five systems and 543 tests for twenty
+stages, and is now read back like the rest.
+1698 tests. C3 reopened as designed: 0.16.0 runs seventeen systems, and
+the tree runs eighteen until 0.17.0 ships it.
+
+After 0.16.0 (`e9ce03b`) — 0.16.0 is published, uploaded on 2026-12-23,
 and installing it from PyPI reports 17 systems and 134 rules, the figures
 Stage 28 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to

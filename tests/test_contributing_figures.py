@@ -181,7 +181,7 @@ class TestTheFiguresItQuotes(unittest.TestCase):
             self.assertEqual(int(total), catalogued)
             self.assertEqual(int(threshold), catalogued // 2 + 1)
             self.assertGreaterEqual(enforced, int(threshold))
-        for margin in self.claim(r"enforced now, by a margin of (\w+) rules"):
+        for margin in self.claim(r"enforced now, by a margin of ([\w-]+) rules"):
             self.assertEqual(word_number(margin),
                              enforced - (catalogued - enforced))
 
