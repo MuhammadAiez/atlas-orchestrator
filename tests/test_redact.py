@@ -84,16 +84,28 @@ class TestText(unittest.TestCase):
 class TestHostileText(unittest.TestCase):
     def test_no_text_takes_more_than_its_length(self):
         """Text like this once took minutes, and a server could send it."""
-        redactor, size = Redactor(["hunter2hunter2"]), 400_000
-        started = time.perf_counter()
+        redactor, size = Redactor(["hunter2hunter2"]), 25_000
+
+        def seconds(text: str) -> float:
+            started = time.perf_counter()
+            redactor.text(text)
+            redactor.text("token:\"" + text)
+            return time.perf_counter() - started
         for part in ("x", "token", "token-", "eyJ-", "eyJ", "-----BEGIN ",
                      "\\", "token:\"\\", "token: ", "token=\\\\", "'", "a:b@",
                      "://", "bearer ", "cookie", "sk-", "sk-.", "password='",
                      "password\\\"", "=", "_", "authorization: "):
             text = part * (size // len(part))
-            redactor.text(text)
-            redactor.text("token:\"" + text)
-        self.assertLess(time.perf_counter() - started, 60)
+            # eight times the text takes eight times as long, and where it is
+            # gone over again for each character, sixty-four times. How fast
+            # the machine is does not matter; one that was busy gets another
+            # try.
+            with self.subTest(part):
+                for _ in range(3):
+                    times = seconds(text * 8) / seconds(text)
+                    if times < 20:
+                        break
+                self.assertLess(times, 20)
 
     def test_a_long_name_before_a_secret(self):
         word = made(20)

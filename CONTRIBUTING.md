@@ -51,7 +51,7 @@ to 2,321 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
 Agent Engineering Concepts, the scaffold was 97 lines: it placed
 ten governance rules verbatim, no tool stubs and no capability mappings.
-The module came to 1,420 lines, with 404 more in its tests. Its SQL guard is
+The module came to 1,424 lines, with 404 more in its tests. Its SQL guard is
 1,000 more, what it makes of a query's words 282, and its PostgreSQL
 client 458, each in a file of its own. All ten rules are
 enforced, and the scaffold could not have known what they take. "EXPLAIN row
