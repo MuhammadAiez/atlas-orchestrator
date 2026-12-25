@@ -50,7 +50,7 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.17.0**, which runs 18 of the forty
+The latest published release is **0.18.0**, which runs 18 of the forty
 catalogued systems and enforces 144 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
@@ -86,8 +86,7 @@ agentgate on     # put the gate in front, and `agentgate off` undoes it
 ![What `agentgate on` prints](https://raw.githubusercontent.com/MuhammadAiez/atlas-orchestrator/main/docs/agentgate/on.svg)
 
 [The guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/agentgate.md)
-goes through it with pictures, and says what it cannot do. The command
-`agentgate` ships in 0.18.0.
+goes through it with pictures, and says what it cannot do.
 
 ## Try it against a real model
 
@@ -271,7 +270,7 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.17.0 prints the
+The listing below is this source tree's. An installed 0.18.0 prints the
 same eighteen; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
 ran.
 
