@@ -96,7 +96,7 @@ TODAY = date(2026, 8, 2)
 TIMEOUT_MS, TRIES = 15_000, 3
 #: Few enough that a sandbox runs out of steps before it runs out of time, on
 #: a slow machine as well: a thread that is given up goes on until then.
-STEPS_A_MS = 10
+STEPS = 20_000
 
 
 # ---------------------------------------------------------------------------
@@ -484,8 +484,7 @@ class Vault:
             raise SkillRefused(f"{skill.entry} is not the file that was "
                                f"locked")
         try:
-            box = wasm.WasmInstance(wasm.WasmModule.decode(code),
-                                    skill.timeout_ms * STEPS_A_MS)
+            box = wasm.WasmInstance(wasm.WasmModule.decode(code), STEPS)
             return {"value": box.call("run", *(
                 float(args[name]) for name in skill.input_schema[
                     "required"]))[0]}
@@ -936,7 +935,7 @@ def write_vault(folder: Path) -> Path:
               "grew.", {"old": "number", "new": "number"},
               {"required": ["value"], "properties": {
                   "value": {"type": "number"}}}, 0.0001, "wasm",
-              "growth.wasm", 2000),
+              "growth.wasm"),
         entry("PLAT-LOCK-100", "supply-chain", "Checks that no file of the "
               "vault has changed.", {}, {"required": ["files"], "properties": {
                   "files": {"type": "integer"}}}, 0.0, "host", "verify",

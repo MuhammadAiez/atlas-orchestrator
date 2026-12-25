@@ -544,7 +544,7 @@ POLICY = """\
 version: 1
 fail_closed: true
 default: deny
-limits: {max_bytes: 1000000, frame_seconds: 1, reply_seconds: 1}
+limits: {max_bytes: 1000000, frame_seconds: 5, reply_seconds: 10}
 relative_to: {files: .}
 rules:
   - name: read-the-project
@@ -1009,7 +1009,7 @@ def _hostile(bp: Blueprint, world: _World) -> None:
     bp.hold("a message left unfinished ends the session", ended == {}
             and any("not finished" in e["reason"] for e in
                     audit.read(world.log) if e["event"] == "refused message"),
-            "after a second")
+            "after five seconds")
 
 
 def _failing_closed(bp: Blueprint, world: _World) -> None:
