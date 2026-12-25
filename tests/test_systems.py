@@ -19,11 +19,12 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_eighteen_systems_run(self):
+    def test_nineteen_systems_run(self):
         """A hard count and a hard list, so growth is a deliberate edit."""
-        self.assertEqual(len(systems.runnable()), 18)
+        self.assertEqual(len(systems.runnable()), 19)
         self.assertEqual(systems.slugs(), (
              "aegis",
+             "agent-engineering-concepts",
              "agentgate",
              "aurgus-control-plane",
              "c-finance-ai-skills",

@@ -34,11 +34,28 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.19.0
 
-- systems running: 18 of 40
-- governance rules enforced: 144 of 265
+- systems running: 19 of 40
+- governance rules enforced: 154 of 265
 
-After 0.18.0 (this change) — 0.18.0 is published, uploaded on 2026-12-25,
-and installing it from PyPI reports 18 systems and 144 rules, as 0.17.0 did:
+Stage 31 (this change) — Agent Engineering Concepts runs, the nineteenth
+system, with all ten of its rules enforced. It was not the first pick of
+`atlas catalog --next`, which counts rules and not use. Its SQL skill is a
+program of its own: `sqlguard` answers an AI app's questions to a SQLite or
+PostgreSQL database, and runs nothing that changes data or goes through more
+than 100,000 rows. It needed a PostgreSQL client, which is written here because
+this package has no dependencies, and which logs in with SCRAM and over TLS.
+[docs/sqlguard.md](docs/sqlguard.md) is its guide.
+`atlas.pii` joined the library. A model is given `[EMAIL_1]` in place of an
+address, can ask about it, and never learns whose it is.
+It was used inside Claude Code, behind AgentGate, with PostgreSQL 16. Building
+it found that one `SET` switches off PostgreSQL's read-only setting, that SQLite
+plans `max(n)` as a search when it reads the whole table, and that a "no" to a
+request for approval was not written down, so that a "yes" could follow it.
+1849 tests. C3 reopened as designed: 0.18.0 runs eighteen systems, and
+the tree runs nineteen until 0.19.0 ships it.
+
+After 0.18.0 (`d42fef5` and `1ebbdbc`, merged in `021a4f3`) — 0.18.0 is
+published, uploaded on 2026-12-25, and installing it from PyPI reports 18 systems and 144 rules, as 0.17.0 did:
 Stage 30 adopted no system. `scripts/check_published.py --install --all` asked
 every published artefact itself before this entry was written. The five GitHub
 Actions that the workflows use move to their newest versions, as Dependabot

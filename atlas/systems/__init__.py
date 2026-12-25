@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the eighteen with code behind them, and - more usefully - says for
+This holds the nineteen with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 18,
-    #  'rules_catalogued': 265, 'rules_enforced': 144, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 19,
+    #  'rules_catalogued': 265, 'rules_enforced': 154, 'rules_declared_unmet': 10}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 144 are enforced in code - over a half. A platform that reported "40
+designed and 154 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2165,11 +2165,136 @@ _AGENTGATE = RunnableSystem(
             evidence=("Sealed.seal", "tries_to_get_out")),
     ),
 )
+_AGENT_ENGINEERING = RunnableSystem(
+    slug="agent-engineering-concepts",
+    module="atlas.systems.agent_engineering_concepts",
+    summary="An agent that answers questions from a database: hooks keep "
+            "personal data from the model, a critic and a turn limit end its "
+            "loop, a person approves what is sent, and sqlguard lets nothing "
+            "but small, reading queries through.",
+    substitutions=("ScriptedModel, two loopback servers with OpenAI's shapes "
+                   "that are wrong on purpose, for the large and the smaller "
+                   "model",
+                   "a SQLite file for the production warehouse in the run; "
+                   "sqlguard takes PostgreSQL too, through a client of its "
+                   "own for psycopg",
+                   "a server that answers GET and SET as Redis does, for "
+                   "Redis",
+                   "Graph for LangGraph, and atlas.mcp's checks for Pydantic "
+                   "and JSON Schema",
+                   "the EXPLAIN row estimate read as the most rows that one "
+                   "step goes through; for SQLite it is worked out",
+                   "safety, sentiment, policy and ambiguity read as lists "
+                   "that can be read; other words get past them",
+                   "supply-chain policy read as a lock over the vault's "
+                   "files"),
+    not_implemented=("hypervisor execution",
+                     "HyDE, multi-query retrieval, reranking and Tree-sitter "
+                     "parsing",
+                     "the hundreds of skills of the page's vaults"),
+    rules=(
+        Mechanism(
+            'Pre-execution hook on the SQL skill rejects any query containing '
+            'DROP or ALTER and refuses queries whose EXPLAIN row estimate '
+            'exceeds 100k.',
+            'Guard.check runs before every query. checked reads its words and '
+            'refuses DROP and ALTER as commands. The database then plans it, '
+            'and a step that would go through over 100,000 rows is refused '
+            'with what would narrow it',
+            evidence=("Guard.check", "checked", "SQLite.plan", "_steps",
+                      "Guard._too_large")),
+        Mechanism(
+            'The SQL skill is restricted to SELECT-only reads of the '
+            'production warehouse, with mutations explicitly forbidden in its '
+            'description.',
+            'One statement that begins with SELECT, WITH or VALUES. The file '
+            'is opened for reading, and SQLite asks about each table and '
+            'function that SQLite.run touches; PostgreSQL gets a transaction '
+            'that can only read. The run deletes past the check and is '
+            'refused. '
+            'server puts the prohibition into the tool descriptions',
+            evidence=("checked", "SQLite.run", "SQLite._open", "server")),
+        Mechanism(
+            'Every skill call carries an execution timeout (15000 ms) and a '
+            'bounded ExponentialBackoff retry policy of at most 3 tries.',
+            'Vault._skill loads no skill without a timeout of at most 15000 '
+            'ms and one to three tries. Vault.call waits twice as long before '
+            'each further try and shares the time between them, and '
+            'Vault._timed gives up on one that is still running',
+            evidence=("Vault._skill", "Vault.call", "Vault._timed")),
+        Mechanism(
+            'Per-call cost is tracked in the skill metadata '
+            '(cost_per_call_usd) to meter spend.',
+            'Vault.call charges each try by the cost in the registry before '
+            'it is made, and refuses one that the budget no longer covers. A '
+            'skill without a cost is not loaded',
+            evidence=("Vault.call", "Vault._skill")),
+        Mechanism(
+            'Query hashes are logged for audit after each execution, and '
+            'results are cached in Redis with a 300s TTL.',
+            'Guard._write adds the SHA-256 of the text that ran, and its '
+            'shape without the values, to a hash-chained log, for queries '
+            'that ran, were kept or were refused. RedisCache.put sets each '
+            'answer with PX 300000',
+            evidence=("Guard._write", "RedisCache.put", "RedisCache.get")),
+        Mechanism(
+            'Pre-LLM hooks censor input, redact PII, and rewrite ambiguous '
+            'user queries before they reach the API.',
+            'PreHooks.run is the only way into the loop: censor takes out '
+            'credentials and insults, redact puts a mark for each piece of '
+            'personal data, and rewrite puts dates and numbers for vague '
+            'words. Guard._shown does the same for results. The run searches '
+            'all that both models were sent',
+            evidence=("PreHooks.run", "PreHooks.censor", "PreHooks.redact",
+                      "PreHooks.rewrite", "Personal.mask", "Guard._shown")),
+        Mechanism(
+            'Post-LLM hooks parse and validate output for safety, sentiment, '
+            'and policy compliance before release.',
+            'PostHooks.parse takes one JSON object in one of two shapes. '
+            'safety looks for credentials and personal data, sentiment for a '
+            'hostile tone, policy for promises, advice and orders, and '
+            'grounded for numbers that no query gave. Any of them sends the '
+            'answer back',
+            evidence=("PostHooks.parse", "PostHooks.safety",
+                      "PostHooks.sentiment", "PostHooks.policy",
+                      "PostHooks.grounded")),
+        Mechanism(
+            'Harnesses use circuit breakers and fallback routing to a smaller '
+            'model when a primary model fails or times out.',
+            'Harness.complete asks the models in order, each behind a '
+            'CircuitBreaker. A failure or a timeout goes on to the smaller '
+            'one, and after two the large one is not asked until its '
+            'cooldown is over',
+            evidence=("Harness.complete", "CircuitBreaker.guard",
+                      "CircuitBreaker.record_failure")),
+        Mechanism(
+            'Termination conditions such as max_iterations and confidence '
+            'thresholds bound agent loops.',
+            'Analyst.ask ends after max_iterations turns whatever the model '
+            'says, and then answers that it does not know. Analyst._turn '
+            'takes no answer below the confidence threshold, or without the '
+            'critic\'s approval',
+            evidence=("Analyst.ask", "Analyst._turn", "CriticAgent.review")),
+        Mechanism(
+            'Graph nodes can be human-in-the-loop approval screens, and the '
+            'vault includes sandboxed/hypervisor execution and supply-chain '
+            'policy enforcement domains.',
+            'Graph.start stops at an Approval step and writes the run down, '
+            'and Graph.decide goes on only if what was shown has not changed. '
+            'Vault._sandboxed runs a WebAssembly skill with limited memory '
+            'and steps and nothing of the host. Vault.verify refuses a vault '
+            'in which a file is changed, new or missing',
+            evidence=("Graph.start", "Graph.decide", "Vault._sandboxed",
+                      "WasmInstance.call", "Vault.verify")),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
-             _NEXUS_PERSONAL, _AGENTGATE)
+             _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING)
 
 
 @lru_cache(maxsize=1)

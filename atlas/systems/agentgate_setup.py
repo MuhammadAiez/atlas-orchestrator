@@ -200,15 +200,16 @@ def ungated(value: Mapping[str, Any]) -> dict[str, Any] | None:
     return {**value, "command": parts[at + 1], "args": parts[at + 2:]}
 
 
-def launcher() -> list[str]:
-    """How an app can start this gate. The installed program is better than
-    ``python -m``, which would also look in the folder it is started in."""
+def launcher(program: str = "agentgate", module: str = MODULE) -> list[str]:
+    """How an app can start this gate, or another program of this package. The
+    installed one is better than ``python -m``, which would also look in the
+    folder it is started in."""
     folders = [sysconfig.get_path("scripts"), os.path.dirname(sys.executable)]
     for folder in folders:
-        found = shutil.which("agentgate", path=folder) if folder else None
+        found = shutil.which(program, path=folder) if folder else None
         if found:
             return [os.path.abspath(found)]
-    return [sys.executable, "-m", MODULE]
+    return [sys.executable, "-m", module]
 
 
 def fleeting(prefix: str) -> bool:
