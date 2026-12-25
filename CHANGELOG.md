@@ -32,12 +32,24 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.18.0
+## Unreleased — will be 0.19.0
 
 - systems running: 18 of 40
 - governance rules enforced: 144 of 265
 
-Stage 30 (this change) — AgentGate for somebody who has just heard of it. No
+After 0.18.0 (this change) — 0.18.0 is published, uploaded on 2026-12-25,
+and installing it from PyPI reports 18 systems and 144 rules, as 0.17.0 did:
+Stage 30 adopted no system. `scripts/check_published.py --install --all` asked
+every published artefact itself before this entry was written. The five GitHub
+Actions that the workflows use move to their newest versions, as Dependabot
+proposed. The tree moves to 0.19.0, and C3 holds.
+
+## 0.18.0 — 2026-12-25
+
+- systems running: 18 of 40
+- governance rules enforced: 144 of 265
+
+Stage 30 (`42289a2` to `f4ca3bb`, merged in `157a32e`) — AgentGate for somebody who has just heard of it. No
 system was adopted. `agentgate` is a command now. With nothing after it, it
 says what your apps start and what is risky about that. `agentgate on` asks
 each server for its tools, writes a policy from one of three profiles, and puts
