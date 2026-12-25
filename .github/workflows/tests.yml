@@ -17,6 +17,9 @@ concurrency:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    # Over twice what the slowest takes. One Mac stopped answering, and would
+    # have held the run for the six hours that are usual.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
