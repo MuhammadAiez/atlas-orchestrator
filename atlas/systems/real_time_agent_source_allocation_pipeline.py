@@ -672,6 +672,8 @@ class _GatewayHandler(_ControllerHandler):
                           "served_to": who, "item": len(backend.served)})
 
     def do_POST(self) -> None:
+        # read first: to hang up on a client that sends can lose the answer
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
         self._reply(405, {"error": "sources are read here"})
 
 

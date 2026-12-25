@@ -32,12 +32,47 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.17.0
+## Unreleased — will be 0.18.0
 
 - systems running: 18 of 40
 - governance rules enforced: 144 of 265
 
-Stage 29 (this change) — AgentGate runs, the eighteenth system, with all ten
+Stage 30 (this change) — AgentGate for somebody who has just heard of it. No
+system was adopted. `agentgate` is a command now. With nothing after it, it
+says what your apps start and what is risky about that. `agentgate on` asks
+each server for its tools, writes a policy from one of three profiles, and puts
+the gate in front of those that work through it. `agentgate off` gives each app
+its file back, to the character. `tools`, `blocked`, `allow`, `block`, `log`
+and `reset` are the rest of what most people need, and
+[docs/agentgate.md](docs/agentgate.md) goes through it with pictures that a
+test draws again.
+A running gate takes in a change to its policy at once, and tells the app that
+the tools may have changed. A policy with a mistake in it blocks everything.
+It was run inside Claude Code for the first time, which called tools through it
+at the word of a scripted stand-in for the model. That found two things wrong
+in 0.17.0. The scanner did not look where Claude Code puts a server unless told
+otherwise, which is under each project, nor where Claude Desktop from the
+Windows store keeps its file. And a rule that denies a path could be passed on
+macOS by writing the path in capitals.
+The tests run on Intel Macs. GitHub is short of the others and cancelled many
+jobs before they started, so runs were red though no test had failed.
+Two older systems answered a request to an unknown address before they had read
+it, and Windows then sometimes lost the answer. All servers here read first.
+1752 tests.
+
+After 0.17.0 (`5f9786b`) — 0.17.0 is published, uploaded on 2026-12-24,
+and installing it from PyPI reports 18 systems and 144 rules, the figures
+Stage 29 merged. It is the first release with an SBOM and signed checksums,
+and the files on PyPI match them. `scripts/check_published.py --install --all`
+asked every published artefact itself before this entry was written. The tree
+moves to 0.18.0, and C3 holds until the next adoption reopens it.
+
+## 0.17.0 — 2026-12-24
+
+- systems running: 18 of 40
+- governance rules enforced: 144 of 265
+
+Stage 29 (`e6671fa` and `a5f751a`, merged in `59d8b57`) — AgentGate runs, the eighteenth system, with all ten
 of its rules enforced. It is a firewall between an AI app and its MCP servers.
 `scan` finds the servers that Claude Desktop, Cursor and VS Code would start
 and says what is risky about them. `proxy` stands in front of one, passes on

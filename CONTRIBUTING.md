@@ -51,9 +51,11 @@ to 2,321 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
 AgentGate, the scaffold was 96 lines: it placed
 ten governance rules verbatim, no tool stubs and no capability mappings.
-The module came to 1,178 lines, with 1,041 more in its tests. Its proxy is
-542 more, its policy 463, its scanner 337, its log 284, its supply-chain
-check 265 and its parser 195, each in a file of its own. All ten rules are
+The module came to 1,285 lines, with 1,118 more in its tests. Its proxy is
+619 more, its policy 476, its scanner 284, its log 284, its supply-chain
+check 265 and its parser 195, each in a file of its own. A stage later,
+making it easy to turn on took 684 lines, 415 for what it says and 225 for
+the apps' files. All ten rules are
 enforced, and the scaffold could not have known what they take. "Safe path
 resolution" needs an answer for what a relative path is relative to, and the
 official server's answer was not the obvious one. "Signed release checksums"

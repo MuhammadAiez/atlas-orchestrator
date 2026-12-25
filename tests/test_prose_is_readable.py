@@ -50,7 +50,7 @@ THE_WALL = (
 )
 
 DOCUMENTS = ("CHANGELOG.md", "CONTRIBUTING.md", "README.md",
-             "RELEASING.md", "SPECIFICATION.md")
+             "RELEASING.md", "SPECIFICATION.md", "docs/agentgate.md")
 
 
 def _strip_code(markdown: str) -> str:
@@ -140,7 +140,9 @@ class TestTheRuleCoversEveryDocument(unittest.TestCase):
     """
 
     def test_every_markdown_file_at_the_root_is_bounded(self):
-        present = sorted(path.name for path in ROOT.glob("*.md"))
+        present = sorted(
+            path.relative_to(ROOT).as_posix() for folder in (ROOT, ROOT / "docs")
+            for path in folder.glob("*.md"))
         self.assertEqual(sorted(DOCUMENTS), present,
                          "a markdown document at the repository root is not "
                          "in DOCUMENTS, so nothing bounds its sentences. "
