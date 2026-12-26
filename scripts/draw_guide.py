@@ -21,7 +21,7 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterator
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +33,7 @@ from atlas.systems import agentgate_audit as audit  # noqa: E402
 from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
 from atlas.systems import critpath, critpath_show  # noqa: E402
+from atlas.systems.agentgate_policy import Policy  # noqa: E402
 from atlas.systems import sqlguard  # noqa: E402
 
 FOLDER = ROOT / "docs"
@@ -53,9 +54,9 @@ ANSWERS = {
                     share_note="address", run_script="script")}
 
 
-def said(report: Path | None = None) -> dict[str, tuple[str, str]]:
-    """Each picture's name, with the command and what it prints. The same log
-    as a web page is written to ``report``, for ``report.png``."""
+@contextlib.contextmanager
+def person() -> Iterator[tuple[Path, Callable[..., tuple[str, str]]]]:
+    """The home of somebody with two servers, and what runs AgentGate there."""
     with tempfile.TemporaryDirectory() as folder:
         home = Path(folder).resolve()
         (home / "Documents").mkdir()
@@ -90,32 +91,63 @@ def said(report: Path | None = None) -> dict[str, tuple[str, str]]:
                                       server.name]), \
                 mock.patch.object(cli, "local_time", lambda when: when[
                     11:16]):
-            found = {"status": run("status"), "on": run("on")}
-            day = 1_798_070_400.0           # 24 December 2026
-            times = iter(day + n for n in (33_120, 33_185, 33_190, 33_420))
-            log = audit.AuditLog(home / ".agentgate" / "log.jsonl",
-                                 Redactor(), clock=lambda: next(times))
-            policy = setup.Setup(home, home, "Linux", {}).loaded()
-            assert policy is not None
-            for server, tool, given in (
-                    ("files", "read_text_file", {
-                        "path": f"{home}/Documents/plan.txt"}),
-                    ("files", "read_text_file", {
-                        "path": f"{home}/Documents/.env"}),
-                    ("files", "read_text_file", {
-                        "path": f"{home}/Documents/.env"}),
-                    ("notes", "share_note", {"address": "x@mail.example"})):
-                decision = policy.decide(setup.Call(server, "tool", tool,
-                                                    given))
-                log.add(event="call", server=server, method="tools/call",
-                        name=tool, arguments=given, action=decision.action,
-                        rule=decision.rule, reason=decision.reason)
-            found["blocked"] = run("blocked")
-            if report is not None:
-                text = audit.report(audit.read(log.path))
-                report.write_text(text.replace(str(home), "~"),
-                                  encoding="utf-8")
-        return found
+            yield home, run
+
+
+def chosen(home: Path) -> Policy:
+    """The policy that AgentGate has made there."""
+    policy = setup.Setup(home, home, "Linux", {}).loaded()
+    assert policy is not None
+    return policy
+
+
+def said(report: Path | None = None) -> dict[str, tuple[str, str]]:
+    """Each picture's name, with the command and what it prints. The same log
+    as a web page is written to ``report``, for ``report.png``."""
+    with person() as (home, run):
+        found = {"status": run("status"), "on": run("on")}
+        day = 1_798_070_400.0           # 24 December 2026
+        times = iter(day + n for n in (33_120, 33_185, 33_190, 33_420))
+        log = audit.AuditLog(home / ".agentgate" / "log.jsonl",
+                             Redactor(), clock=lambda: next(times))
+        policy = chosen(home)
+        for server, tool, given in (
+                ("files", "read_text_file", {
+                    "path": f"{home}/Documents/plan.txt"}),
+                ("files", "read_text_file", {
+                    "path": f"{home}/Documents/.env"}),
+                ("files", "read_text_file", {
+                    "path": f"{home}/Documents/.env"}),
+                ("notes", "share_note", {"address": "x@mail.example"})):
+            decision = policy.decide(setup.Call(server, "tool", tool,
+                                                given))
+            log.add(event="call", server=server, method="tools/call",
+                    name=tool, arguments=given, action=decision.action,
+                    rule=decision.rule, reason=decision.reason)
+        found["blocked"] = run("blocked")
+        if report is not None:
+            text = audit.report(audit.read(log.path))
+            report.write_text(text.replace(str(home), "~"),
+                              encoding="utf-8")
+    return found
+
+
+def write_shop(shop: Path) -> None:
+    """Two customers, and 250,000 orders."""
+    with contextlib.closing(sqlite3.connect(shop)) as line:
+        line.executescript(
+            "CREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT, "
+            "email TEXT, city TEXT);"
+            "CREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id "
+            "INTEGER, placed TEXT, total REAL);"
+            "CREATE INDEX by_customer ON orders(customer_id);"
+            "INSERT INTO customers VALUES (1, 'Ada Park', "
+            "'ada@mail.example', 'Oslo'), (2, 'Bo Lind', "
+            "'bo@mail.example', 'Lahore');"
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 "
+            "FROM n WHERE i < 250000) INSERT INTO orders SELECT i, "
+            "i % 2 + 1, '2026-07-01', 10 FROM n;")
+        line.commit()
 
 
 def asked() -> dict[str, tuple[str, str]]:
@@ -123,20 +155,7 @@ def asked() -> dict[str, tuple[str, str]]:
     texts."""
     with tempfile.TemporaryDirectory() as folder:
         shop = Path(folder).resolve() / "shop.db"
-        with contextlib.closing(sqlite3.connect(shop)) as line:
-            line.executescript(
-                "CREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT, "
-                "email TEXT, city TEXT);"
-                "CREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id "
-                "INTEGER, placed TEXT, total REAL);"
-                "CREATE INDEX by_customer ON orders(customer_id);"
-                "INSERT INTO customers VALUES (1, 'Ada Park', "
-                "'ada@mail.example', 'Oslo'), (2, 'Bo Lind', "
-                "'bo@mail.example', 'Lahore');"
-                "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 "
-                "FROM n WHERE i < 250000) INSERT INTO orders SELECT i, "
-                "i % 2 + 1, '2026-07-01', 10 FROM n;")
-            line.commit()
+        write_shop(shop)
 
         def run(*words: str) -> tuple[str, str]:
             out = io.StringIO()

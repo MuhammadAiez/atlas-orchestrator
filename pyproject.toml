@@ -35,7 +35,7 @@ sqlguard = "atlas.systems.sqlguard:main"
 critpath = "atlas.systems.critpath:main"
 
 [project.urls]
-Homepage = "https://github.com/MuhammadAiez/atlas-orchestrator"
+Homepage = "https://muhammadaiez.github.io/atlas-orchestrator/"
 Source = "https://github.com/MuhammadAiez/atlas-orchestrator"
 Issues = "https://github.com/MuhammadAiez/atlas-orchestrator/issues"
 

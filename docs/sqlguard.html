@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>sqlguard: let an AI read your database, and nothing more</title>
+<meta name="description" content="An AI that can ask your database questions is useful. An AI that can also delete a table, read the salaries or bring the server down with one careless query is not. sqlguard stands in between. It works with SQLite and PostgreSQL, and with any app that takes MCP servers, such as Claude Desktop, Curso">
+<link rel="canonical" href="https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html">
+<meta property="og:title" content="sqlguard: let an AI read your database, and nothing more">
+<meta property="og:image" content="https://muhammadaiez.github.io/atlas-orchestrator/site/share.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body class="reading canary">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="https://muhammadaiez.github.io/atlas-orchestrator/">Atlas</a>
+<nav aria-label="Guides">
+<a href="agentgate.html">AgentGate</a>
+<a href="sqlguard.html" aria-current=page>sqlguard</a>
+<a href="critpath.html">critpath</a>
+<a href="https://github.com/MuhammadAiez/atlas-orchestrator">GitHub</a>
+</nav>
+</header>
+<main id="main" class="guide">
+<h1 id="sqlguard-let-an-ai-read-your-database-and-nothing-more">sqlguard: let an AI read your database, and nothing more</h1>
+<p>An AI that can ask your database questions is useful. An AI that can also delete a table, read the salaries or bring the server down with one careless query is not. <code>sqlguard</code> stands in between. It works with <strong>SQLite</strong> and <strong>PostgreSQL</strong>, and with any app that takes MCP servers, such as Claude Desktop, Cursor, VS Code and Claude Code.</p>
+<p class="picture"><img src="sqlguard/how.svg" width="760" height="190" loading="lazy" alt="An app asks sqlguard, which checks each query before the database sees it"></p>
+<p>It runs on your computer, needs nothing but Python 3.10 or newer, and sends nothing anywhere.</p>
+<h2 id="1-install-it">1. Install it</h2>
+<pre tabindex="0"><code>pipx install atlas-governed</code></pre>
+<h2 id="2-try-it-yourself">2. Try it yourself</h2>
+<pre tabindex="0"><code>sqlguard query shop.db "SELECT id, name, email, city FROM customers"</code></pre>
+<p class="picture"><img src="sqlguard/query.svg" width="648" height="157" loading="lazy" alt="An answer with marks in place of names and e-mail addresses"></p>
+<p>This is what an AI would see. Names, addresses, telephone numbers and the like are replaced by marks. The AI can use a mark in its next question, such as how many orders <code>[EMAIL_1]</code> has, and never learns who that is.</p>
+<p>A query that would go through too much is refused before it starts:</p>
+<p class="picture"><img src="sqlguard/large.svg" width="672" height="157" loading="lazy" alt="A sum over 250,000 rows is refused, with what would help"></p>
+<p>So is one that does anything but read:</p>
+<p class="picture"><img src="sqlguard/drop.svg" width="648" height="119" loading="lazy" alt="DROP TABLE is refused"></p>
+<h2 id="3-add-it-to-your-ai-app">3. Add it to your AI app</h2>
+<pre tabindex="0"><code>sqlguard setup shop.db --name shop</code></pre>
+<p>It prints what to paste, for Claude Code, Claude Desktop and Cursor. It changes nothing itself. To keep a table out of sight, name it:</p>
+<pre tabindex="0"><code>sqlguard setup shop.db --name shop --hide salaries</code></pre>
+<p>For PostgreSQL, give the address without the password:</p>
+<pre tabindex="0"><code>sqlguard setup postgres://reader@db.example/shop --name shop</code></pre>
+<p>The password goes in the variable <code>PGPASSWORD</code>. A password in the command itself is refused, because every program on your computer could read it there.</p>
+<p>Then put <a href="agentgate.html">AgentGate</a> in front of it as well, if you like, with <code>agentgate on</code>. It writes down every call that your app makes.</p>
+<h2 id="what-it-holds-a-query-to">What it holds a query to</h2>
+<table class="ledger">
+<tbody>
+<tr><td>Statements</td><td>One, beginning with SELECT, WITH or VALUES</td></tr>
+<tr><td>Rows that any step goes through</td><td>100,000 (<code>--limit</code>)</td></tr>
+<tr><td>Time</td><td>15 seconds (<code>--seconds</code>), over at most 3 tries</td></tr>
+<tr><td>Rows given back</td><td>200 (<code>--rows</code>)</td></tr>
+<tr><td>Functions</td><td>Those that the database promises change nothing</td></tr>
+<tr><td>Answers kept</td><td>300 seconds, in memory or in Redis (<code>--redis</code>)</td></tr>
+</tbody></table>
+<p>Every query is written to <code>.sqlguard/log.jsonl</code> in your home folder, with its SHA-256 and without the values in it. The log shows if somebody changed it.</p>
+<h2 id="what-it-cannot-do">What it cannot do</h2>
+<ul>
+<li>It finds personal data by its form and by the names of columns. A name in a column called <code>notes</code> is not found. Hide a table that must not be read.</li>
+<li>Somebody who may ask many questions can narrow down a value that they are not shown.</li>
+<li>For SQLite the number of rows is worked out and not measured. The time limit catches what that misses.</li>
+<li>It is the second lock. The first is a database user that has been granted nothing but <code>SELECT</code>, on the tables it needs.</li>
+<li>With <code>--redis</code>, Redis holds the answers as they are, before the marks.</li>
+<li>It has been used with PostgreSQL 16, and inside Claude Code behind AgentGate. Other versions of PostgreSQL and other apps have not been tried. Its tests pass with versions of SQLite from 3.33 to 3.53.</li>
+</ul>
+</main>
+<footer>
+<p><a href="https://muhammadaiez.github.io/atlas-orchestrator/">All three tools</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/sqlguard.md">This guide on GitHub</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">Report a fault</a></p>
+</footer>
+</body>
+</html>

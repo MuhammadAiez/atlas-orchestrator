@@ -12,7 +12,7 @@ is the defect this project keeps catching.
 **What exists.** A catalogue of 240 named agents across 40 agent systems and
 265 governance rules, transcribed from about two years of weekly design
 conversations. An orchestrator that runs 20 of those 40 systems and enforces
-160 of the 265 rules. 1943 tests on the orchestrator, and a separate
+160 of the 265 rules. 1954 tests on the orchestrator, and a separate
 consistency checker on the catalogue repository.
 
 **What is unusual about it.** Not the orchestration. Agent frameworks are
@@ -42,7 +42,7 @@ under that standard and a documented path for adding more. It is not a
 governed orchestrator for 40 systems. It is two fifths of that by systems
 and half by rules, built to a standard the rest will have to meet.
 
-The broader claim worth making is methodological. Thirty-two development
+The broader claim worth making is methodological. Thirty-three development
 stages, each of which found the previous stage's self-deception. A headline
 that counted whatever ran. Two constants compared against each other.
 Outcomes decided before the run. A README checked against itself. Rules
@@ -60,7 +60,7 @@ A policy that was assigned and never read. A
 list of the package's own files that no test had read for twenty stages.
 Planted faults counted as caught by a test that failed without them.
 Odds that were checked on one project over and over, where the promise is
-about many. Every
+about many. A web page that promised more than the guide behind it. Every
 one was found by measurement rather than by review, and that record is the
 asset.
 
@@ -136,9 +136,9 @@ asserts what the formula does promise: more rules never rank lower when
 everything else is equal.
 
 **Pace.** 20 systems arrived over 19 adoption stages, which is 1.05 systems
-per adoption stage. Those 19 adoptions fell within 32 stages, which is 0.59
+per adoption stage. Those 19 adoptions fell within 33 stages, which is 0.58
 adoptions per stage. On those two rates the remaining 20 systems need about
-19 more adoption stages, and therefore about 32 more stages in total. The
+19 more adoption stages, and therefore about 33 more stages in total. The
 projection rose by ten stages after it was first written, because stages 16
 to 19 adopted nothing: they repaired the instruments. Each adoption since
 has brought it back down. This

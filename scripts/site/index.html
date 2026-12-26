@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{policy}
+<title>Atlas: three free tools that check before it is too late</title>
+<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. Free, open source, and nothing leaves your computer.">
+<link rel="canonical" href="{home}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{home}">
+<meta property="og:title" content="Nothing passes unchecked.">
+<meta property="og:description" content="Three free tools that check what your AI app does, what it asks your database, and what your project plan promises.">
+<meta property="og:image" content="{home}site/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="preload" href="site/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><filter id="worn"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="grain"/><feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in" result="ink"/><feDisplacementMap in="ink" in2="grain" scale="2.2"/></filter></svg>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="{home}">Atlas</a>
+<nav aria-label="On this page">
+<a href="#agentgate">AgentGate</a>
+<a href="#sqlguard">sqlguard</a>
+<a href="#critpath">critpath</a>
+<a href="#library">Library</a>
+<a href="{github}">GitHub</a>
+</nav>
+</header>
+<main id="main">
+
+<section class="hero">
+<div class="say">
+<h1>Nothing passes unchecked.</h1>
+<p>Three free tools that check before it is too late: what your AI app does, what it asks your database, and what your project plan promises.</p>
+<div class="get"><code>pipx install atlas-governed</code><button type="button" class="copy" data-copy="pipx install atlas-governed" hidden>Copy</button></div>
+<p class="fine">Needs Python 3.10 or newer, and nothing else. Nothing leaves your computer.</p>
+</div>
+<form class="counter" autocomplete="off">
+<fieldset>
+<legend>An AI wants to do something. Hand it in:</legend>
+<div class="slips">
+{slips}
+</div>
+</fieldset>
+<div class="tray" role="status">
+{sheets}
+</div>
+<p class="fine">Each answer is what the tool itself gave when this page was made.</p>
+</form>
+</section>
+
+<section class="tool pink" id="agentgate">
+<div class="about">
+<h2>AgentGate</h2>
+<p class="lead">AI apps such as Claude Desktop, Cursor and VS Code run small helper programs that can open your files and send things. AgentGate stands in between, lets the harmless calls through, and writes down every one.</p>
+<ul>
+<li>One command turns it on, for every app it finds. One turns it off.</li>
+<li>Files with passwords and keys stay shut, whichever helper asks.</li>
+<li>The log shows if somebody changed it.</li>
+</ul>
+<pre><code>agentgate on</code></pre>
+<p class="more"><a href="agentgate.html">Read the guide to AgentGate</a></p>
+</div>
+<div class="exhibit">
+<table class="ledger">
+<caption>What it makes of two helpers, before you decide anything</caption>
+<thead><tr><th scope="col">Helper and tool</th><th scope="col">Decision</th></tr></thead>
+<tbody>
+{helpers}
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="tool canary" id="sqlguard">
+<div class="about">
+<h2>sqlguard</h2>
+<p class="lead">Let an AI answer questions from your SQLite or PostgreSQL database. It can read, and nothing more. Your customers' names and addresses stay hidden from it.</p>
+<ul>
+<li>A query that changes anything is refused, and so is one that would read too much.</li>
+<li>Names and addresses become marks. The AI can still ask how much [NAME_1] spent.</li>
+<li>Tables that you name stay out of sight.</li>
+</ul>
+<pre><code>sqlguard setup shop.db</code></pre>
+<p class="more"><a href="sqlguard.html">Read the guide to sqlguard</a></p>
+</div>
+<div class="exhibit pair">
+<div class="paper"><table class="ledger">
+<caption>In your database</caption>
+{before}
+</table></div>
+<div class="paper copy2"><table class="ledger">
+<caption>What the AI is given</caption>
+{after}
+</table></div>
+</div>
+</section>
+
+<section class="tool white" id="critpath">
+<div class="about">
+<h2>critpath</h2>
+<p class="lead">A project plan names one finish date, as if every task took just as long as planned. critpath plays your plan out thousands of times with how long your finished work really took, and gives you the odds.</p>
+<ul>
+<li>Reads plans from Microsoft Project and Primavera P6.</li>
+<li>Names the tasks that decide the end.</li>
+<li>Suggests another order only if it wins against your earlier projects.</li>
+</ul>
+<pre><code>critpath sample</code></pre>
+<p class="more"><a href="critpath.html">Read the guide to critpath</a></p>
+</div>
+<div class="exhibit odds" id="odds">
+<noscript><img src="critpath/odds.svg" width="940" height="284" alt="How often each finish date came up, with the promised date at the far left"></noscript>
+<div class="live" hidden>
+<p class="chance"><output id="share" for="when">0%</output> <span>chance that {project} is finished by <b id="day"></b></span></p>
+<div class="bars" id="bars" aria-hidden="true"></div>
+<label class="slide"><input type="range" id="when" min="0" max="10" value="0"><span>Drag to another date</span></label>
+<fieldset class="plans">
+<legend>And if the work were done differently?</legend>
+{plans}
+</fieldset>
+<p class="fine" id="blame"></p>
+</div>
+<p class="fine">{runs} runs of a made-up school, for which the plan promised {promised}.</p>
+</div>
+</section>
+
+<section class="limits">
+<h2>What they cannot do</h2>
+<div class="three">
+<p><b>AgentGate</b> judges a helper by what it says of itself and by what is asked of it. A helper that lies about its name is caught only by what it then tries.</p>
+<p><b>sqlguard</b> finds personal data by its form and by the names of columns. A name written in a column of notes is not found, so hide such a table.</p>
+<p><b>critpath</b> has not been tried with files that Microsoft Project or Primavera saved themselves. If you have one, <a href="{github}/issues">tell us how it went</a>.</p>
+</div>
+</section>
+
+<section class="library" id="library">
+<div class="about">
+<h2>The library behind them</h2>
+<p class="lead">The tools grew out of {all} designs for systems of AI agents, each with rules it should keep. {running} of them run today, and {enforced} of {rules} rules are kept by code. A test runs each system and checks that the code was really used. The rest are listed as what they are: designs.</p>
+</div>
+<ol class="systems">
+{systems}
+</ol>
+<p class="more"><a href="{catalogue}">Browse the designs</a> <a href="{github}/blob/main/CONTRIBUTING.md">Help to build the next one</a></p>
+</section>
+</main>
+<footer>
+<p>Atlas is free and open source, under the MIT licence. This page loads nothing from anywhere else, and does not count its visitors.</p>
+<p><a href="{github}">Code</a> <a href="https://pypi.org/project/atlas-governed/">PyPI</a> <a href="{github}/blob/main/CHANGELOG.md">What is new</a> <a href="{github}/issues">Report a fault</a></p>
+</footer>
+<script type="application/json" id="data">{data}</script>
+</body>
+</html>

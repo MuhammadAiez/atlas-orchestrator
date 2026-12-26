@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{policy}
+<title>{title}</title>
+<meta name="description" content="{about}">
+<link rel="canonical" href="{home}{name}.html">
+<meta property="og:title" content="{title}">
+<meta property="og:image" content="{home}site/share.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body class="reading {colour}">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="{home}">Atlas</a>
+<nav aria-label="Guides">
+{guides}
+<a href="{github}">GitHub</a>
+</nav>
+</header>
+<main id="main" class="guide">
+{body}
+</main>
+<footer>
+<p><a href="{home}">All three tools</a> <a href="{github}/blob/main/docs/{name}.md">This guide on GitHub</a> <a href="{github}/issues">Report a fault</a></p>
+</footer>
+</body>
+</html>
