@@ -32,12 +32,32 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.20.0
+## Unreleased — will be 0.21.0
 
 - systems running: 20 of 40
 - governance rules enforced: 160 of 265
 
-Stage 32 (this change) — Project Nexus runs, the twentieth system, with six of
+Stage 33 (this change) — A website, at
+<https://muhammadaiez.github.io/atlas-orchestrator/>. It adopts no system.
+`scripts/build_site.py` asks AgentGate, sqlguard and critpath, and writes what
+they answer into the pages: requests that a visitor hands in and sees stamped,
+a table beside what an AI is given of it, and odds that move with a date. The
+three guides are pages of it. It loads nothing from anywhere else, works without
+scripts, and `tests/test_site.py` fails when a page is no longer what the
+programs say. 1954 tests.
+
+After 0.20.0 (`0d73e0c`) — 0.20.0 is published, uploaded on 2026-12-26,
+and installing it from PyPI reports 20 systems and 160 rules, the figures
+Stage 32 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.21.0, and C3 holds.
+
+## 0.20.0 — 2026-12-26
+
+- systems running: 20 of 40
+- governance rules enforced: 160 of 265
+
+Stage 32 (`8c32261` to `844a936`, merged in `30319bd`) — Project Nexus runs, the twentieth system, with six of
 its seven rules enforced. The seventh claims GDPR and SOC 2 compliance, which no
 program decides, and is declared unmet. Its scheduler is a program of its own:
 `critpath` reads a plan from Microsoft Project or Primavera P6, plays it out
