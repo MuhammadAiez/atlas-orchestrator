@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the twenty with code behind them, and - more usefully - says for
+This holds the twenty-one with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 20,
-    #  'rules_catalogued': 265, 'rules_enforced': 160, 'rules_declared_unmet': 11}
+    # {'systems_catalogued': 40, 'systems_runnable': 21,
+    #  'rules_catalogued': 265, 'rules_enforced': 168, 'rules_declared_unmet': 11}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 160 are enforced in code - over a half. A platform that reported "40
+designed and 168 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2372,11 +2372,108 @@ _PROJECT_NEXUS = RunnableSystem(
 )
 
 
+_CARE_COMPANION = RunnableSystem(
+    slug="ai-care-companion",
+    module="atlas.systems.ai_care_companion",
+    summary="A hub in the home of somebody who lives alone: it asks when it "
+            "has been quiet for too long, sees a fall, and calls the family "
+            "until a named person answers. Nothing is kept without consent, "
+            "and taking that back destroys it. wellcheck does the watching, "
+            "for any home with Home Assistant.",
+    substitutions=("Outbox and calls in one program for MQTT, NATS and Kafka",
+                   "sealed files for TimescaleDB, Qdrant and object storage",
+                   "Atlas's runtime for LangGraph and the LLM Gateway; no "
+                   "language model is asked",
+                   "Ear, which knows a few words that the person taught it, "
+                   "for speech to text",
+                   "echo, the arithmetic of a radar and a body of five "
+                   "points, for a radar; spoken for a voice; Phones for SMS, "
+                   "push and voice calls",
+                   "a made-up home, family and list of medicines"),
+    not_implemented=("a conversation, which needs a speech and a language "
+                     "model",
+                     "a wearable, a wake word and local models",
+                     "a trial with people: wellcheck was tried on the records "
+                     "of 30 homes, the radar and the medicines on nothing "
+                     "real"),
+    rules=(
+        Mechanism(
+            'Granular, revocable consent is enforced by a dedicated Consent '
+            'Service and recorded in the audit log.',
+            'ConsentService.give takes one thing at a time, by name, and only '
+            'from the person who lives there. ConsentCache.need stands before '
+            'every use. Companion.take_back stops it at once and '
+            'Records.destroy destroys the key of what was kept',
+            evidence=("ConsentService.give", "ConsentService.take_back",
+                      "ConsentCache.need", "Companion.take_back",
+                      "Records.destroy")),
+        Mechanism(
+            'Cloud platform actions are written to an audit log.',
+            'Each thing that Cloud does begins with Cloud._note, which writes '
+            'it into a chain of hashes. A line that is changed or taken out '
+            'breaks it at that line',
+            evidence=("Cloud._note", "Cloud.put", "Cloud.take",
+                      "AuditLog.add")),
+        Mechanism(
+            'Human approval is required for any refill or medication order '
+            'action.',
+            "Atlas's gate asks Companion.approved before Companion.refill may "
+            'run, and the answer is for that medicine and that number of '
+            'boxes, once. Companion.approve takes it only from the family',
+            evidence=("Companion.approved", "Companion.approve",
+                      "Companion.refill")),
+        Mechanism(
+            'Human escalation to a caregiver is a non-negotiable on risk/fall '
+            'events, with caregiver acknowledgement of alerts.',
+            'Watch._look finds a quiet that is too long and Watch.fell takes '
+            'a fall. Watch._go_on calls one after another, round and round, '
+            'until Watch.answer gets the button of a named person. Household '
+            'refuses a home without somebody to call',
+            evidence=("Watch._look", "Watch.fell", "Watch._go_on",
+                      "Watch._call", "Watch.answer",
+                      "Household.complete")),
+        Mechanism(
+            'The medication agent may only use the approved medication '
+            'database.',
+            'Medicines refuses a list whose SHA-256 is not the one that was '
+            'approved. Companion.advise gives the words of that list or says '
+            'to ask a pharmacist, and Companion.remind refuses a medicine '
+            'that is not in it',
+            evidence=("Medicines.as_approved", "Medicines.look_up",
+                      "Companion.advise", "Companion.remind")),
+        Mechanism(
+            'Raw audio is discarded after speech-to-text unless the user opts '
+            'in to keep a specific clip.',
+            'Listener.heard overwrites the sound where it lies, also when '
+            'something fails. It keeps a clip only under a consent that names '
+            'it, sealed',
+            evidence=("Listener.heard", "Ear.word", "Records.keep")),
+        Mechanism(
+            'Raw radar data is retained only as features, not waveforms, '
+            'after 72 hours.',
+            'feature turns each waveform into a height, a distance and a '
+            'strength as it comes. Records.sweep deletes waveforms after 72 '
+            'hours, and leaves the features',
+            evidence=("feature", "Companion.measure", "Records.sweep")),
+        Mechanism(
+            'Edge-side encryption and a consent cache protect data at rest, '
+            'with encrypted summaries in object storage.',
+            'Records and SealedBook seal every file at home with a key for '
+            'each consent. ConsentCache is sealed too, and one that was '
+            'written to grants nothing. Cloud.put stores nothing that is not '
+            'sealed, and the cloud has no key',
+            evidence=("Records.key", "SealedBook.add", "ConsentCache.fresh",
+                      "Safe.seal", "Companion.summarise", "Cloud.put")),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
-             _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING, _PROJECT_NEXUS)
+             _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING, _PROJECT_NEXUS,
+             _CARE_COMPANION)
 
 
 @lru_cache(maxsize=1)

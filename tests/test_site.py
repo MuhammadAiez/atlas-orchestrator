@@ -16,7 +16,8 @@ from atlas import catalog, systems
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-PAGES = ("index.html", "agentgate.html", "sqlguard.html", "critpath.html")
+PAGES = ("index.html", "agentgate.html", "sqlguard.html", "critpath.html",
+         "wellcheck.html")
 
 
 def builder():
@@ -160,6 +161,15 @@ class TestTheSite(unittest.TestCase):
         by = [sum(p["days"][:self.data["promised"] + 1]) for p in plans]
         self.assertEqual(by, sorted(by), "each way is earlier than the last")
         self.assertLess(by[0], self.data["runs"] / 100)
+
+    def test_the_calls_are_the_program_s_own(self):
+        home = self.data["quiet"]
+        self.assertEqual(len(home["limits"]), 288)
+        # by day it asks sooner than one limit for the whole day would
+        self.assertLess(max(home["limits"][120:160]), home["plain"])
+        self.assertGreater(min(home["limits"][36:96]),
+                           max(home["limits"][120:160]))
+        self.assertEqual(home["answer"], 10)
 
     def test_the_figures(self):
         counts = systems.coverage()

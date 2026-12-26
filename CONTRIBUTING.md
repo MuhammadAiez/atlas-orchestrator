@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Twenty systems run. Twenty do not.
+Twenty-one systems run. Nineteen do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 20 to take on, ranked
+atlas catalog --next          # which of the 19 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 20 that run, and how much of their governance holds
+atlas systems                 # the 21 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the twenty by how much governance they
+`atlas catalog --next` ranks the nineteen by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-twenty state no governance rules at all, and it says which, because
+nineteen state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,19 +46,18 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The twenty existing implementations run from 500
+The work is everything else. The twenty-one existing implementations run from 500
 to 2,321 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-Project Nexus, the scaffold was 124 lines: it placed
-seven governance rules verbatim, four tool stubs and eight capability mappings.
-The module came to 975 lines, with 229 more in its tests. Its desk is
-691 more, and `critpath` is 945, with 462 for the arithmetic of a plan,
-987 for the three file formats and 447 for what it shows. Six of the
-seven rules are enforced, and the scaffold could not have known what they take.
-"Back-tests" needs a test that can fail, and this one found the project's own
-idea of the future to be wrong. "Encryption" needs a standard, since Python
-brings none. "Compliant" is not something that a program can be, and so that
-rule is declared unmet.
+the AI Care Companion, the scaffold was 97 lines: it placed
+eight governance rules verbatim, no tool stubs and five capability mappings.
+The module came to 918 lines, with 125 more in its tests. What it keeps is
+359 more, its ear 244 and its radar 110. `wellcheck` is 621, with
+380 for the rhythm of a home, 571 for the watch, 440 for Home Assistant and 181
+for what it shows. All eight rules are enforced, and the scaffold could not have
+known what they take. "Risk events" needs an idea of what is usual, and the one
+that worked in made-up homes called twice as often in real ones, where sensors
+see things that are not there. "Revocable" needs a key to destroy.
 Deciding what an underspecified rule asks for, and saying so, is part of the
 work it leaves to you. The ratio is the honest measure of what
 a scaffold does: it transcribes the claim and leaves every mechanism to be
@@ -290,9 +289,9 @@ this file, and the table and headline in agent-atlas. For nine stages the
 claim was a word rather than a number: that the larger part was not enforced.
 It stopped being true at 133 of the 265 rules, and the seventeenth system
 passed that. Most of the catalogued governance is enforced now, by a margin of
-fifty-five rules. `tests/test_fraction_claims.py` checks that word and the
+seventy-one rules. `tests/test_fraction_claims.py` checks that word and the
 fraction words in the prose against the real share, so each has to be true,
-or hedged in the right direction. 160 of 265 are enforced today, which is
+or hedged in the right direction. 168 of 265 are enforced today, which is
 over a half.
 
 ### Naming agents

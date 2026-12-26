@@ -52,7 +52,7 @@ class TestTheFiguresItQuotes(unittest.TestCase):
 
     def test_how_many_systems_run_in_words(self):
         for running, not_running in self.claim(
-                r"(\w+) systems run\. (\S+) do not\."):
+                r"([\w-]+) systems run\. (\S+) do not\."):
             self.assertEqual(running, number_word(
                 self.numbers["systems_runnable"], capital=True))
             self.assertEqual(not_running, number_word(

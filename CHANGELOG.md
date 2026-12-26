@@ -34,10 +34,28 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.21.0
 
-- systems running: 20 of 40
-- governance rules enforced: 160 of 265
+- systems running: 21 of 40
+- governance rules enforced: 168 of 265
 
-Stage 33 (this change) — A website, at
+Stage 34 (this change) — The AI Care Companion runs, the twenty-first system,
+with all eight of its rules enforced. The watch over the home is a program of
+its own: `wellcheck` learns from the motion sensors in Home Assistant how long
+it is usually quiet at each time of day, asks the person when it is quiet for
+longer, and calls the family until somebody answers. It says before anybody
+relies on it how often it would have called for nothing and how soon it would
+have noticed. [docs/wellcheck.md](docs/wellcheck.md) is its guide, and the
+website has a page for it.
+The rule was chosen on the records of five homes and tried on 24 others, 8,750
+days: in the middle one, a stop by day was noticed within two and a quarter
+hours half of the time, where one limit for the whole day took four, with one or
+two calls a month for nothing. `scripts/measure_care.py` does it again.
+Building it found that motion sensors see things in empty homes, so that one
+sign neither brings somebody back nor ends a call; that a measurement which lost
+two homes said nothing of it; and that "how much" was answered with how.
+2066 tests. C3 reopened as designed: 0.20.0 runs twenty systems, and the
+tree runs twenty-one until 0.21.0 ships it.
+
+Stage 33 (`47283ab`) — A website, at
 <https://muhammadaiez.github.io/atlas-orchestrator/>. It adopts no system.
 `scripts/build_site.py` asks AgentGate, sqlguard and critpath, and writes what
 they answer into the pages: requests that a visitor hands in and sees stamped,

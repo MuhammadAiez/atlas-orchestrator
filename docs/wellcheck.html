@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>wellcheck: has it been quiet for too long?</title>
+<meta name="description" content="Somebody you love lives alone. You do not want a camera in their home, and neither do they. wellcheck uses the motion sensors and door contacts that a home already has. It learns how long it is usually quiet at each time of the day, and calls the family when it is quiet for longer.">
+<link rel="canonical" href="https://muhammadaiez.github.io/atlas-orchestrator/wellcheck.html">
+<meta property="og:title" content="wellcheck: has it been quiet for too long?">
+<meta property="og:image" content="https://muhammadaiez.github.io/atlas-orchestrator/site/share.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body class="reading mint">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="https://muhammadaiez.github.io/atlas-orchestrator/">Atlas</a>
+<nav aria-label="Guides">
+<a href="agentgate.html">AgentGate</a>
+<a href="sqlguard.html">sqlguard</a>
+<a href="critpath.html">critpath</a>
+<a href="wellcheck.html" aria-current=page>wellcheck</a>
+<a href="https://github.com/MuhammadAiez/atlas-orchestrator">GitHub</a>
+</nav>
+</header>
+<main id="main" class="guide">
+<h1 id="wellcheck-has-it-been-quiet-for-too-long">wellcheck: has it been quiet for too long?</h1>
+<p>Somebody you love lives alone. You do not want a camera in their home, and neither do they. <code>wellcheck</code> uses the motion sensors and door contacts that a home already has. It learns how long it is usually quiet at each time of the day, and calls the family when it is quiet for longer.</p>
+<p>It works with <strong>Home Assistant</strong>, on a computer in that home. There is no account and no cloud, and it needs nothing but Python 3.10 or newer.</p>
+<p><strong>It is not an alarm button and not a medical device.</strong> It notices after hours what a button says at once. Who may fall needs a button too.</p>
+<h2 id="1-install-it">1. Install it</h2>
+<pre tabindex="0"><code>pipx install atlas-governed</code></pre>
+<h2 id="2-try-it-on-a-made-up-home">2. Try it on a made-up home</h2>
+<pre tabindex="0"><code>wellcheck sample</code></pre>
+<pre tabindex="0"><code>wellcheck check history.csv --door front_door</code></pre>
+<p class="picture"><img src="wellcheck/check.svg" width="672" height="499" loading="lazy" alt="When it asks at each time of day, and how well that would have worked"></p>
+<p><code>check</code> goes through the days that are over, each time knowing only the days before. So you see what it would have done before you rely on it. With <code>--html report.html</code> you get a page with this chart:</p>
+<p class="picture"><img src="wellcheck/day.svg" width="940" height="340" loading="lazy" alt="Blue is the longest quiet at each time of day, and orange is when it asks"></p>
+<p>At night it waits for hours. After breakfast it does not.</p>
+<h2 id="3-try-it-on-the-real-home">3. Try it on the real home</h2>
+<p>In Home Assistant, open <strong>History</strong>, choose the motion sensors and the door that leads out, and download the file. Its own database works as well:</p>
+<pre tabindex="0"><code>wellcheck check home-assistant_v2.db --door front_door --html report.html</code></pre>
+<p>It needs 14 days to say anything, and three weeks to say how well it does. Home Assistant forgets after ten, so you may have to begin and wait.</p>
+<h2 id="4-set-it-up-together">4. Set it up, together</h2>
+<p>Do this with the person who lives there. It is theirs to decide, and the last question is for them to answer.</p>
+<p>In Home Assistant, choose your name, <strong>Security</strong> and <strong>Long-lived access tokens</strong>, and make one. Put it into the file <code>.wellcheck/token</code> in your home folder. Then:</p>
+<pre tabindex="0"><code>wellcheck setup</code></pre>
+<p>It lists the sensors it found and the phones that have the Home Assistant app. You say which door leads out, and who is called first, second and third.</p>
+<pre tabindex="0"><code>wellcheck run</code></pre>
+<p>This has to go on running. Start it when the computer starts, as you would any other program.</p>
+<h2 id="what-then-happens">What then happens</h2>
+<p class="picture"><img src="wellcheck/calls.svg" width="720" height="629" loading="lazy" alt="First Ada is asked, then Mina is called, then Sam, who looks after it"></p>
+<ul>
+<li><strong>The person is asked first</strong>, if their phone has the app. Moving about is an answer.</li>
+<li><strong>After ten minutes the family is called</strong>, one after the other, until somebody presses "I am looking after it". After the last it begins again.</li>
+<li><strong>If still nothing moves for an hour, it calls again.</strong> It ends when somebody moves about, or when one of you says that all is well.</li>
+<li><strong>If it cannot see, it says so.</strong> A dead battery is not taken for a quiet home.</li>
+</ul>
+<p>A sensor that is made to notice falls can be named in <code>wellcheck.yaml</code>, as <code>falls: [binary_sensor.bathroom_fall]</code>. Then nobody waits: the family is called at once, and only a person can end it.</p>
+<h2 id="it-belongs-to-who-lives-there">It belongs to who lives there</h2>
+<pre tabindex="0"><code>wellcheck pause 3</code></pre>
+<pre tabindex="0"><code>wellcheck stop</code></pre>
+<p><code>pause</code> ends the watching for some hours, and the family is told. <code>stop</code> ends it for good and deletes what was recorded. Neither asks why. The family sees when something is wrong, and not when somebody got up, went out or came home.</p>
+<h2 id="how-far-you-can-trust-it">How far you can trust it</h2>
+<ul>
+<li>It was tried on the records of <strong>24 homes that had no part in making it</strong>, 8,750 days of volunteers' lives. In the middle one, a stop between 8 and 20 o'clock was noticed within <strong>2 hours and a quarter</strong> half of the time. One fixed limit for the whole day would have taken 4 hours.</li>
+<li>Over day and night it was 3 and a half hours half of the time, and 5 hours in 9 of 10. In those worst cases the fixed limit is a little faster, with 4 hours and 40 minutes. Nobody can tell sleep from trouble at three in the morning.</li>
+<li>It would have asked <strong>twice a month</strong> for nothing, and called the family <strong>once or twice</strong>. In one home it was more than four times. It aims at one call a month, and real life has more surprises than that.</li>
+<li><code>scripts/measure_care.py</code> in the project does all of this again, with the same public records.</li>
+<li>It has run with Home Assistant 2026.2 and stand-ins for the phones. It has not yet watched over anybody.</li>
+</ul>
+<h2 id="what-it-cannot-do">What it cannot do</h2>
+<ul>
+<li><strong>Tell two people apart.</strong> With a partner or a large dog at home, somebody moves while another lies on the floor.</li>
+<li><strong>See a fall just after coming home.</strong> When a door has opened and next to nothing moves, it takes the person to be out, and waits for twelve hours or more.</li>
+<li><strong>Work without power or network.</strong> Then it is silent. If the person agrees to one word a day to the family, a day without it shows that something stopped.</li>
+<li><strong>Know who said yes.</strong> It asks the person who lives there, and believes the keyboard. Watching somebody who has not agreed is wrong, and in many places a crime.</li>
+</ul>
+</main>
+<footer>
+<p><a href="https://muhammadaiez.github.io/atlas-orchestrator/">All three tools</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/wellcheck.md">This guide on GitHub</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">Report a fault</a></p>
+</footer>
+</body>
+</html>

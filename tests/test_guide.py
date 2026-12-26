@@ -11,7 +11,7 @@ from pathlib import Path
 
 from atlas.systems import agentgate as ag
 from atlas.systems import agentgate_setup as setup
-from atlas.systems import critpath, sqlguard
+from atlas.systems import critpath, sqlguard, wellcheck
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -28,7 +28,8 @@ def draw():
 class TestTheGuides(unittest.TestCase):
     #: Each guide, how many pictures and links it has, and its program.
     GUIDES = {"agentgate": (6, ag._parser), "sqlguard": (4, sqlguard._parser),
-              "critpath": (4, critpath._parser)}
+              "critpath": (4, critpath._parser),
+              "wellcheck": (3, wellcheck._parser)}
 
     def text(self, name: str) -> str:
         return (DOCS / f"{name}.md").read_text(encoding="utf-8")

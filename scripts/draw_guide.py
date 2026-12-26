@@ -5,7 +5,8 @@
 For AgentGate it makes a home for somebody with two servers, runs the real
 commands there, and draws what they print. The servers' answers are written
 down here, so that nothing is downloaded or started. For sqlguard it makes a
-shop's database, and for critpath a made-up building. ``tests/test_guide.py``
+shop's database, for critpath a made-up building, and for wellcheck a home.
+``tests/test_guide.py``
 draws them again and fails if a picture is not what the program says now.
 """
 
@@ -20,6 +21,8 @@ import re
 import sqlite3
 import sys
 import tempfile
+import textwrap
+from datetime import date, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 from unittest import mock
@@ -33,8 +36,10 @@ from atlas.systems import agentgate_audit as audit  # noqa: E402
 from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
 from atlas.systems import critpath, critpath_show  # noqa: E402
+from atlas.systems import wellcheck, wellcheck_show  # noqa: E402
 from atlas.systems.agentgate_policy import Policy  # noqa: E402
 from atlas.systems import sqlguard  # noqa: E402
+from atlas.systems.wellcheck_rhythm import Clock, Rhythm  # noqa: E402
 
 FOLDER = ROOT / "docs"
 
@@ -205,6 +210,65 @@ def scheduled() -> tuple[dict[str, tuple[str, str]], str]:
         return found, (home / "report.html").read_text("utf-8")
 
 
+def lived() -> tuple[tuple[str, str], str]:
+    """What wellcheck says of its made-up home, and the page it writes."""
+    clock = Clock(timezone.utc)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "history.csv"
+        with open(path, "w", newline="", encoding="utf-8") as handle:
+            wellcheck.write_csv(handle, wellcheck_show.made_up(
+                3, date(2026, 9, 20), 60, clock))
+        page = Path(folder) / "report.html"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(
+                wellcheck, "Clock", lambda: clock):
+            wellcheck.main(["check", str(path), "--door", "front_door",
+                            "--html", str(page)])
+        return ("wellcheck check history.csv --door front_door",
+                out.getvalue().partition("\n\nThe page")[0].strip("\n")), \
+            page.read_text("utf-8")
+
+
+def rhythm() -> Rhythm:
+    """What is usual in that home."""
+    clock = Clock(timezone.utc)
+    signs = wellcheck_show.made_up(3, date(2026, 9, 20), 60, clock)
+    return Rhythm(signs, signs[-1].at, clock)
+
+
+def told() -> list[tuple[str, str, str, str]]:
+    with tempfile.TemporaryDirectory() as folder:
+        return wellcheck_show.story(Path(folder) / "wellcheck")
+
+
+def messages(found: list[tuple[str, str, str, str]]) -> str:
+    """What the phones show, one under the other."""
+    wide, y, rows = 720, 20, []
+    for at, who, title, text in found:
+        lines = textwrap.wrap(text, 78)
+        high = 44 + 19 * len(lines)
+        esc = html.escape
+        rows.append(
+            f'<text class="s" x="24" y="{y + 27}">{at}</text>'
+            f'<text class="s" x="24" y="{y + 46}">{esc(who)}\'s phone</text>'
+            f'<rect x="130" y="{y}" width="{wide - 154}" height="{high}" '
+            f'rx="12" fill="#fff" stroke="#d9dee6"/>'
+            f'<text class="t" x="148" y="{y + 27}">{esc(title, False)}</text>'
+            + "".join(f'<text x="148" y="{y + 48 + 19 * n}">'
+                      f'{esc(line, False)}</text>'
+                      for n, line in enumerate(lines)))
+        y += high + 12
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} '
+        f'{y + 8}" width="{wide}" height="{y + 8}" role="img" aria-label="'
+        f'What the phones of a family show, one message after the other">\n'
+        "<style>text{font:13.5px system-ui,-apple-system,'Segoe UI',"
+        "sans-serif;fill:#1c2430}.t{font-weight:700;font-size:15px}"
+        ".s{fill:#5d6878}</style>\n"
+        f'<rect width="{wide}" height="{y + 8}" rx="10" fill="#f4f6f9"/>\n'
+        + "\n".join(rows) + "\n</svg>\n")
+
+
 def picture(command: str, text: str) -> str:
     """A terminal, as an SVG that GitHub shows. No line of it is made up."""
     lines = [f"$ {command}", "", *text.split("\n")]
@@ -235,12 +299,12 @@ def picture(command: str, text: str) -> str:
         + "\n".join(rows) + "\n</svg>\n")
 
 
-def charts(page: str) -> dict[str, str]:
-    """The two charts of critpath's page, each as a picture by itself."""
+def charts(page: str, *names: str) -> dict[str, str]:
+    """The charts of a page, each as a picture by itself."""
     found = re.findall(r"<svg .*?</svg>", page, re.S)
     colours = dict(re.findall(r"--(\w+):(#\w+)", page.partition("@media")[0]))
     out = {}
-    for name, text in zip(("odds", "tasks"), found):
+    for name, text in zip(names, found):
         text = re.sub(r"var\(--(\w+)\)", lambda m: colours[m[1]], text)
         wide, high = map(int, re.findall(r'viewBox="0 0 (\d+) (\d+)"',
                                          text)[0])
@@ -249,7 +313,7 @@ def charts(page: str) -> dict[str, str]:
             f'xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 '
             f'{wide + 40} {high + 40}" width="{wide + 40}" '
             f'height="{high + 40}"'), head)
-        out[f"critpath/{name}.svg"] = (
+        out[f"{name}.svg"] = (
             f"{head}>\n<style>text{{font:12px system-ui,-apple-system,"
             f"'Segoe UI',sans-serif;fill:{colours['soft']}}}</style>\n"
             f'<rect x="-20" y="-20" width="{wide + 40}" height="{high + 40}" '
@@ -260,10 +324,14 @@ def charts(page: str) -> dict[str, str]:
 
 def drawn() -> dict[str, str]:
     texts, page = scheduled()
+    check, day = lived()
     return {f"{folder}/{name}.svg": picture(*words) for folder, found in (
         ("agentgate", said()), ("sqlguard", asked()),
-        ("critpath", texts))
-        for name, words in found.items()} | charts(page)
+        ("critpath", texts), ("wellcheck", {"check": check}))
+        for name, words in found.items()} | charts(
+            page, "critpath/odds", "critpath/tasks") | charts(
+            day, "wellcheck/day") | {
+            "wellcheck/calls.svg": messages(told())}
 
 
 if __name__ == "__main__":

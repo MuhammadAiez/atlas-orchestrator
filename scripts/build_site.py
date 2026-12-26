@@ -2,9 +2,9 @@
 
     python scripts/build_site.py
 
-The requests at the counter, the two tables and the odds are not written down
-here: AgentGate, sqlguard and critpath are asked, on the same made-up examples
-as in their guides. The guides themselves become pages. The templates are in
+The requests at the counter, the two tables, the odds and the times of the calls
+are not written down here: AgentGate, sqlguard, critpath and wellcheck are
+asked, on the same made-up examples as in their guides. The guides themselves become pages. The templates are in
 ``scripts/site``, and the styles, the script and the fonts in ``docs/site``.
 ``tests/test_site.py`` builds it all again and fails if a page is out of date.
 """
@@ -17,6 +17,7 @@ import re
 import sys
 import tempfile
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,8 @@ from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
 from atlas.systems import critpath_files, critpath_show  # noqa: E402
 from atlas.systems.critpath_plan import DAY, Network, moment  # noqa: E402
 from atlas.systems.sqlguard_check import QueryRefused  # noqa: E402
+from atlas.systems.wellcheck_rhythm import (  # noqa: E402
+    ANSWER, MINUTE, SLOTS, STEP)
 
 DOCS = ROOT / "docs"
 TEMPLATES = ROOT / "scripts" / "site"
@@ -38,7 +41,8 @@ GITHUB = "https://github.com/MuhammadAiez/atlas-orchestrator"
 CATALOGUE = "https://github.com/MuhammadAiez/agent-atlas"
 #: Each guide and the colour of its paper.
 GUIDES = {"agentgate": ("AgentGate", "pink"), "sqlguard": ("sqlguard",
-          "canary"), "critpath": ("critpath", "white")}
+          "canary"), "critpath": ("critpath", "white"),
+          "wellcheck": ("wellcheck", "mint")}
 RUNS = 2000
 #: Nothing may be loaded from another place, and no style or script may be in
 #: the page itself.
@@ -147,6 +151,18 @@ def played() -> dict[str, Any]:
             for name, f, p in made]}
 
 
+def quiet() -> dict[str, Any]:
+    """After how many minutes of quiet wellcheck asks, for each five minutes
+    of the day, and what one limit for the whole day would be."""
+    home = draw_guide.rhythm()
+    midnight = home.clock.at(datetime(2026, 11, 20), 0)
+    best = next(r for r in home.results if r.margin == home.margin)
+    return {"limits": [round(home.limit(midnight + n * STEP) / MINUTE)
+                       for n in range(SLOTS)],
+            "plain": round(home.plain(best.calls).margin / MINUTE),
+            "answer": ANSWER // MINUTE, "days": home.days}
+
+
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
@@ -180,6 +196,7 @@ def index() -> str:
     gate, tools = gated()
     guard, rows, given = guarded()
     odds = played()
+    home = quiet()
     asked = [guard[0], gate[0], guard[1], gate[1], guard[2], gate[2]]
     slips = "\n".join(
         f'<input type="radio" name="slip" id="ask{n}"'
@@ -218,11 +235,11 @@ def index() -> str:
         before=_table(given["columns"], rows),
         after=_table(given["columns"], given["rows"]), plans=ways,
         project=esc(odds["project"]), promised=odds["target"],
-        runs=f"{odds['runs']:,}", all=str(counts["systems_catalogued"]),
+        days=str(home["days"]), runs=f"{odds['runs']:,}", all=str(counts["systems_catalogued"]),
         running=str(counts["systems_runnable"]),
         enforced=str(counts["rules_enforced"]),
         rules=str(counts["rules_catalogued"]), systems="\n".join(lines),
-        data=json.dumps(odds, separators=(",", ":")).replace("<", "\\u003c"))
+        data=json.dumps({**odds, "quiet": home}, separators=(",", ":")).replace("<", "\\u003c"))
 
 
 def _where(link: str) -> str:
