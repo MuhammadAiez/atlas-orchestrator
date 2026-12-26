@@ -442,11 +442,13 @@ class TestTheCommand(unittest.TestCase):
             "--history", str(self.folder / f"finished-{n}.xml"))]
 
     def run_(self, *words: str, answer: str = "", code: int = 0) -> str:
+        """What it says, on one line: where a line ends depends on how long
+        the names of this computer's folders are."""
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             got = cp.main(list(words), lambda q: answer)
         self.assertEqual(got, code, out.getvalue())
-        return out.getvalue()
+        return " ".join(out.getvalue().split())
 
     def test_from_a_plan_to_a_new_one(self):
         html = self.folder / "r.html"
@@ -508,8 +510,7 @@ class TestTheCommand(unittest.TestCase):
                 (("apply", self.plan, str(self.folder / "site.yaml"),
                   "--out", "x.xml"), 2, "is not a proposal")):
             with self.subTest(words[0]):
-                self.assertIn(says, " ".join(self.run_(
-                    *words, code=code).split()))
+                self.assertIn(says, self.run_(*words, code=code))
 
     def test_only_a_person_can_say_yes(self):
         with mock.patch("sys.stdin", io.StringIO("yes\n")):

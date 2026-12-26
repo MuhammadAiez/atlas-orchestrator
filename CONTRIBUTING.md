@@ -52,7 +52,7 @@ catalogue page, and almost none of that is wiring. For the most recent,
 Project Nexus, the scaffold was 124 lines: it placed
 seven governance rules verbatim, four tool stubs and eight capability mappings.
 The module came to 975 lines, with 229 more in its tests. Its desk is
-691 more, and `critpath` is 944, with 462 for the arithmetic of a plan,
+691 more, and `critpath` is 945, with 462 for the arithmetic of a plan,
 987 for the three file formats and 447 for what it shows. Six of the
 seven rules are enforced, and the scaffold could not have known what they take.
 "Back-tests" needs a test that can fail, and this one found the project's own

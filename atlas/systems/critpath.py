@@ -814,7 +814,8 @@ def main(argv: list[str] | None = None,
     try:
         return _VERBS[args.verb](args, ask)
     except (AtlasError, OSError) as exc:
-        print(textwrap.fill(f"critpath: {exc}", 79), file=sys.stderr)
+        print(textwrap.fill(f"critpath: {exc}", 79, break_long_words=False,
+                            break_on_hyphens=False), file=sys.stderr)
         return 1 if isinstance(exc, Refusal) else 2
 
 
