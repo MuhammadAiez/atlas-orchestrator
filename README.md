@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 154 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 484 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 160 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 510 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -50,8 +50,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.18.0**, which runs 18 of the forty
-catalogued systems and enforces 144 of their 265 governance rules. Every
+The latest published release is **0.19.0**, which runs 19 of the forty
+catalogued systems and enforces 154 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -100,7 +100,21 @@ sqlguard setup shop.db                         # how to add it to your app
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/sqlguard.md)
-has pictures as well. The command ships in 0.19.0.
+has pictures as well.
+
+## Ask when a project will really be finished
+
+`critpath` reads a plan from Microsoft Project or Primavera, plays it out
+thousands of times with how long finished tasks really took, and says how
+likely each date is, which tasks decide it, and what would win time.
+
+```bash
+critpath sample                                 # a plan to try it on
+critpath forecast plan.xml --html report.html   # the odds, and a page
+```
+
+[Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/critpath.md)
+says how far to trust it. The command ships in 0.20.0.
 
 ## Try it against a real model
 
@@ -164,19 +178,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-19 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+20 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the twentieth system, the tool will tell you which one is
+If you want to add the twenty-first system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 21 that do not run by how much governance they carry,
+It ranks the 20 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -236,7 +250,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Nineteen of the forty have had that work done. The AURGUS control plane is the
+Twenty of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -284,9 +298,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.18.0 prints
-eighteen of these: agent-engineering-concepts is the nineteenth and ships in
-0.19.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.19.0 prints
+nineteen of these: project-nexus is the twentieth and ships in 0.20.0.
+[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -328,6 +342,9 @@ eighteen of these: agent-engineering-concepts is the nineteenth and ships in
   omni-agent-harness
     One agent through nine fixed stages - perceive, recall, plan, govern, act, verify, benchmark, learn, respond - over four SQLite memory tiers, with every tool call gated, risk-classified and audited with its arguments.
     governance: 8/8 rules enforced
+  project-nexus
+    A construction plan read every day, played out against how earlier projects went, with ways to win time that a manager approves at a desk behind a second factor. critpath does the reading and the odds, for any plan of yours.
+    governance: 6/7 rules enforced
   real-time-agent-source-allocation-pipeline
     An allocation controller leases shared sources to a fleet of workload agents for sixty seconds at a time over HTTP, while a pipeline tests, builds and rolls the agents out from a versioned policy repository.
     governance: 8/8 rules enforced
@@ -347,14 +364,14 @@ eighteen of these: agent-engineering-concepts is the nineteenth and ships in
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-19 of 40 catalogued systems run.
-154 of 265 catalogued governance rules are enforced in code
-(10 stated by a running system's design and declared unmet).
+20 of 40 catalogued systems run.
+160 of 265 catalogued governance rules are enforced in code
+(11 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 154, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 160, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1158,7 +1175,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1849 tests covering policy ordering**, the approval gate, and the rest of
+**1943 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1187,7 +1204,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All nineteen systems, end to end.** The Hub-blackout and mind-blackout
+**All twenty systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1257,7 +1274,11 @@ the character. The guides' pictures are drawn again and compared. The SQL guard
 is given queries that SQLite and PostgreSQL read differently, and a PostgreSQL
 server of the tests' own and Redis where they are installed. A server that lies
 about a login learns no password. Every HTTP server here is asked by a client
-that is slow, and none may answer before it has read. Text made to
+that is slow, and none may answer before it has read. Plans are read from files
+that MPXJ wrote, and have to give the dates that MPXJ worked out. The odds of
+`critpath` are held to made-up buildings whose crews keep to a known truth. The
+encryption is held to its standard's own examples, and the sign-in to Node's
+certified provider where that is installed. Text made to
 slow a pattern down is redacted in the time its length takes. This project's
 own workflows are held to the supply-chain check that a release goes through.
 
@@ -1329,6 +1350,7 @@ atlas/
   secrets.py       # AST scan for embedded credentials
   redact.py        # credentials taken out of text and JSON
   pii.py           # personal data taken out of a text, and put back
+  seal.py          # files that only the holder of a key can read or change
   yaml.py          # YAML, refusing what its two versions read differently
   chat.py          # one request to a model, and a stand-in server
   facts.py         # the numbers and dates in a text, by value
@@ -1338,12 +1360,12 @@ atlas/
   wasm.py          # a WebAssembly sandbox
   demo.py          # the demonstration system
   cli.py           # atlas demo / catalog / systems / secrets / tools / info / audit
-  systems/         # the 19 that run, and their governance coverage
+  systems/         # the 20 that run, and their governance coverage
 examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 1849 tests
+tests/             # 1943 tests
 ```
 
 ## License

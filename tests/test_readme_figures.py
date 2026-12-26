@@ -60,10 +60,12 @@ class TestTheHeadlineFigures(unittest.TestCase):
             self.assertTrue(count)
         for count in self.claim(r"ranks the (\d+) that do not run"):
             self.assertEqual(int(count), left)
-        for word in self.claim(r"want to add the (\w+) system,"):
-            following = number_word(running + 1)
-            self.assertEqual(word, {"twenty": "twentieth"}.get(
-                following, following + "th"))
+        odd = {"twenty": "twentieth", "one": "first", "two": "second",
+               "three": "third", "five": "fifth", "eight": "eighth",
+               "nine": "ninth"}
+        for word in self.claim(r"want to add the ([\w-]+) system,"):
+            tens, dash, last = number_word(running + 1).rpartition("-")
+            self.assertEqual(word, tens + dash + odd.get(last, last + "th"))
 
     def test_how_many_rules_are_enforced(self):
         for enforced, catalogued in self.claim(

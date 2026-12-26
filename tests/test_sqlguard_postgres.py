@@ -52,8 +52,10 @@ CREATE FUNCTION boom() RETURNS int LANGUAGE plpgsql AS
 CREATE FUNCTION sly() RETURNS bigint LANGUAGE sql STABLE AS
   'SELECT amount::bigint FROM salaries';
 CREATE SCHEMA other; CREATE TABLE other.things(a int);
-RESET ROLE; ANALYZE;
+RESET ROLE; SET default_statistics_target = 1000; ANALYZE;
 """
+# With that target every row is counted. From a sample, PostgreSQL's estimates
+# differ a little each time, and once in ninety times by more than was allowed.
 
 
 def programs() -> Path | None:
@@ -296,7 +298,7 @@ class TestTheGuard(unittest.TestCase):
                 ("select * from orders order by total limit 5", 110_000,
                  130_000),
                 ("select * from orders where id = 5", 1, 1),
-                ("select * from orders where customer_id = 5", 30, 90),
+                ("select * from orders where customer_id = 5", 60, 60),
                 ("select count(*) from customers a, customers b", 4_000_000,
                  4_000_000),
                 ("select (select count(*) from orders o where o.customer_id ="

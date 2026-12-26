@@ -2,3 +2,5 @@
 *.md text eol=lf
 *.yml text eol=lf
 *.toml text eol=lf
+# files that another program wrote, as it wrote them
+tests/plans/* -text

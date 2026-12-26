@@ -32,12 +32,39 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.19.0
+## Unreleased — will be 0.20.0
+
+- systems running: 20 of 40
+- governance rules enforced: 160 of 265
+
+Stage 32 (this change) — Project Nexus runs, the twentieth system, with six of
+its seven rules enforced. The seventh claims GDPR and SOC 2 compliance, which no
+program decides, and is declared unmet. Its scheduler is a program of its own:
+`critpath` reads a plan from Microsoft Project or Primavera P6, plays it out
+thousands of times with how long finished tasks really took, and says how likely
+each date is and what decides it. It suggests another order for the crews, or a
+second one, and shows only what wins against earlier projects.
+[docs/critpath.md](docs/critpath.md) is its guide.
+`atlas.seal` joined the library, with ChaCha20-Poly1305 as RFC 8439 has it.
+The dates were compared with MPXJ's on 62 plans, the encryption with the
+`cryptography` package, and the sign-in with Node's certified `oidc-provider`.
+Building it found that a forecast which learns from one earlier project was too
+hopeful, as each trade had too few finished tasks to be told from the others.
+1943 tests. C3 reopened as designed: 0.19.0 runs nineteen systems, and the
+tree runs twenty until 0.20.0 ships it.
+
+After 0.19.0 (`1d3ba78`) — 0.19.0 is published, uploaded on 2026-12-26,
+and installing it from PyPI reports 19 systems and 154 rules, the figures
+Stage 31 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.20.0, and C3 holds.
+
+## 0.19.0 — 2026-12-26
 
 - systems running: 19 of 40
 - governance rules enforced: 154 of 265
 
-Stage 31 (this change) — Agent Engineering Concepts runs, the nineteenth
+Stage 31 (`2e11562` to `b219d8a`, merged in `82d5cf8`) — Agent Engineering Concepts runs, the nineteenth
 system, with all ten of its rules enforced. It was not the first pick of
 `atlas catalog --next`, which counts rules and not use. Its SQL skill is a
 program of its own: `sqlguard` answers an AI app's questions to a SQLite or
@@ -55,8 +82,8 @@ request for approval was not written down, so that a "yes" could follow it.
 the tree runs nineteen until 0.19.0 ships it.
 
 After 0.18.0 (`d42fef5` and `1ebbdbc`, merged in `021a4f3`) — 0.18.0 is
-published, uploaded on 2026-12-25, and installing it from PyPI reports 18 systems and 144 rules, as 0.17.0 did:
-Stage 30 adopted no system. `scripts/check_published.py --install --all` asked
+published, uploaded on 2026-12-25, and installing it from PyPI reports 18
+systems and 144 rules, as 0.17.0 did: Stage 30 adopted no system. `scripts/check_published.py --install --all` asked
 every published artefact itself before this entry was written. The five GitHub
 Actions that the workflows use move to their newest versions, as Dependabot
 proposed. The tree moves to 0.19.0, and C3 holds.

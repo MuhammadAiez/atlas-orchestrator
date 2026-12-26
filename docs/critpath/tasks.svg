@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 940 574" width="940" height="574" role="img" aria-label="Each task as planned and as it is likely to go">
+<style>text{font:12px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#5d6878}</style>
+<rect x="-20" y="-20" width="940" height="574" rx="10" fill="#fff" stroke="#d9dee6"/>
+<text x="0" y="16" style="fill:#1c2430">4 Raise the frame, North wing</text>
+<rect x="290.0" y="5" rx="2" height="5" width="47.2" fill="#9db7d5"/>
+<rect x="290.0" y="11" rx="2" height="8" width="47.6" fill="#275da8"/>
+<line x1="337.6" x2="342.1" y1="15" y2="15" stroke="#275da8"/>
+<text x="0" y="40" style="fill:#1c2430">5 Pull cables, North wing</text>
+<rect x="337.2" y="29" rx="2" height="5" width="51.8" fill="#9db7d5"/>
+<rect x="337.6" y="35" rx="2" height="8" width="79.4" fill="#275da8"/>
+<line x1="417.0" x2="434.3" y1="39" y2="39" stroke="#275da8"/>
+<text x="0" y="64" style="fill:#1c2430">16 Raise the frame, South wing</text>
+<rect x="337.2" y="53" rx="2" height="5" width="34.5" fill="#9db7d5"/>
+<rect x="337.6" y="59" rx="2" height="8" width="38.8" fill="#275da8"/>
+<line x1="376.4" x2="377.6" y1="63" y2="63" stroke="#275da8"/>
+<text x="0" y="88" style="fill:#1c2430">22 Raise the frame, West wing</text>
+<rect x="371.7" y="77" rx="2" height="5" width="23.0" fill="#9db7d5"/>
+<rect x="376.4" y="83" rx="2" height="8" width="35.4" fill="#275da8"/>
+<line x1="411.8" x2="416.6" y1="87" y2="87" stroke="#275da8"/>
+<text x="0" y="112" style="fill:#1c2430">6 Lay pipes, North wing</text>
+<rect x="389.0" y="101" rx="2" height="5" width="40.3" fill="#9db7d5"/>
+<rect x="417.0" y="107" rx="2" height="8" width="45.6" fill="#275da8"/>
+<line x1="462.6" x2="491.3" y1="111" y2="111" stroke="#275da8"/>
+<text x="0" y="136" style="fill:#1c2430">10 Raise the frame, East wing</text>
+<rect x="427.7" y="125" rx="2" height="5" width="36.7" fill="#9db7d5"/>
+<rect x="427.7" y="131" rx="2" height="8" width="41.0" fill="#c8552b"/>
+<line x1="468.7" x2="470.0" y1="135" y2="135" stroke="#c8552b"/>
+<text x="0" y="160" style="fill:#1c2430">7 Close walls, North wing</text>
+<rect x="429.2" y="149" rx="2" height="5" width="46.0" fill="#9db7d5"/>
+<rect x="462.6" y="155" rx="2" height="8" width="46.4" fill="#275da8"/>
+<line x1="509.1" x2="537.7" y1="159" y2="159" stroke="#275da8"/>
+<text x="0" y="184" style="fill:#1c2430">11 Pull cables, East wing</text>
+<rect x="467.9" y="173" rx="2" height="5" width="48.2" fill="#9db7d5"/>
+<rect x="468.7" y="179" rx="2" height="8" width="81.0" fill="#c8552b"/>
+<line x1="549.7" x2="577.5" y1="183" y2="183" stroke="#c8552b"/>
+<text x="0" y="208" style="fill:#1c2430">8 Paint, North wing</text>
+<rect x="475.2" y="197" rx="2" height="5" width="40.3" fill="#9db7d5"/>
+<rect x="509.1" y="203" rx="2" height="8" width="40.0" fill="#275da8"/>
+<line x1="549.1" x2="577.7" y1="207" y2="207" stroke="#275da8"/>
+<text x="0" y="232" style="fill:#1c2430">12 Lay pipes, East wing</text>
+<rect x="531.2" y="221" rx="2" height="5" width="48.2" fill="#9db7d5"/>
+<rect x="549.7" y="227" rx="2" height="8" width="69.5" fill="#275da8"/>
+<line x1="619.1" x2="634.8" y1="231" y2="231" stroke="#275da8"/>
+<text x="0" y="256" style="fill:#1c2430">17 Pull cables, South wing</text>
+<rect x="531.2" y="245" rx="2" height="5" width="53.9" fill="#9db7d5"/>
+<rect x="549.7" y="251" rx="2" height="8" width="103.9" fill="#c8552b"/>
+<line x1="653.6" x2="670.0" y1="255" y2="255" stroke="#c8552b"/>
+<text x="0" y="280" style="fill:#1c2430">13 Close walls, East wing</text>
+<rect x="583.0" y="269" rx="2" height="5" width="42.4" fill="#9db7d5"/>
+<rect x="619.1" y="275" rx="2" height="8" width="46.2" fill="#275da8"/>
+<line x1="665.3" x2="692.8" y1="279" y2="279" stroke="#275da8"/>
+<text x="0" y="304" style="fill:#1c2430">18 Lay pipes, South wing</text>
+<rect x="588.7" y="293" rx="2" height="5" width="42.4" fill="#9db7d5"/>
+<rect x="653.6" y="299" rx="2" height="8" width="51.3" fill="#275da8"/>
+<line x1="705.0" x2="733.4" y1="303" y2="303" stroke="#275da8"/>
+<text x="0" y="328" style="fill:#1c2430">23 Pull cables, West wing</text>
+<rect x="588.7" y="317" rx="2" height="5" width="42.4" fill="#9db7d5"/>
+<rect x="653.6" y="323" rx="2" height="8" width="61.9" fill="#c8552b"/>
+<line x1="715.4" x2="745.6" y1="327" y2="327" stroke="#c8552b"/>
+<text x="0" y="352" style="fill:#1c2430">14 Paint, East wing</text>
+<rect x="629.0" y="341" rx="2" height="5" width="30.9" fill="#9db7d5"/>
+<rect x="665.3" y="347" rx="2" height="8" width="34.4" fill="#275da8"/>
+<line x1="699.7" x2="715.6" y1="351" y2="351" stroke="#275da8"/>
+<text x="0" y="376" style="fill:#1c2430">19 Close walls, South wing</text>
+<rect x="634.7" y="365" rx="2" height="5" width="42.4" fill="#9db7d5"/>
+<rect x="705.0" y="371" rx="2" height="8" width="46.0" fill="#275da8"/>
+<line x1="751.0" x2="780.0" y1="375" y2="375" stroke="#275da8"/>
+<text x="0" y="400" style="fill:#1c2430">24 Lay pipes, West wing</text>
+<rect x="634.7" y="389" rx="2" height="5" width="42.4" fill="#9db7d5"/>
+<rect x="715.7" y="395" rx="2" height="8" width="62.8" fill="#c8552b"/>
+<line x1="778.5" x2="797.6" y1="399" y2="399" stroke="#c8552b"/>
+<text x="0" y="424" style="fill:#1c2430">20 Paint, South wing</text>
+<rect x="692.2" y="413" rx="2" height="5" width="19.4" fill="#9db7d5"/>
+<rect x="751.0" y="419" rx="2" height="8" width="34.2" fill="#275da8"/>
+<line x1="785.2" x2="813.9" y1="423" y2="423" stroke="#275da8"/>
+<text x="0" y="448" style="fill:#1c2430">25 Close walls, West wing</text>
+<rect x="692.2" y="437" rx="2" height="5" width="42.4" fill="#9db7d5"/>
+<rect x="778.5" y="443" rx="2" height="8" width="46.2" fill="#c8552b"/>
+<line x1="824.7" x2="855.4" y1="447" y2="447" stroke="#c8552b"/>
+<text x="0" y="472" style="fill:#1c2430">26 Paint, West wing</text>
+<rect x="738.2" y="461" rx="2" height="5" width="36.7" fill="#9db7d5"/>
+<rect x="824.7" y="467" rx="2" height="8" width="40.2" fill="#c8552b"/>
+<line x1="865.0" x2="900.0" y1="471" y2="471" stroke="#c8552b"/>
+<text x="0" y="496" style="fill:#1c2430">28 Hand over</text>
+<rect x="774.9" y="485" rx="2" height="5" width="2.0" fill="#9db7d5"/>
+<rect x="865.0" y="491" rx="2" height="8" width="2.0" fill="#275da8"/>
+<line x1="865.0" x2="900.0" y1="495" y2="495" stroke="#275da8"/>
+<text x="290" y="524">28 Sep 2026</text>
+<text x="900" y="524" text-anchor="end">12 Jan 2027</text>
+</svg>

@@ -51,7 +51,7 @@ THE_WALL = (
 
 DOCUMENTS = ("CHANGELOG.md", "CONTRIBUTING.md", "README.md",
              "RELEASING.md", "SPECIFICATION.md", "docs/agentgate.md",
-             "docs/sqlguard.md")
+             "docs/critpath.md", "docs/sqlguard.md")
 
 
 def _strip_code(markdown: str) -> str:

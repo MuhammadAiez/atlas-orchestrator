@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "cde9fb5ea01b12bd1f2d9f8745a2e40211a02463"
+  "commit": "56bdeff0b27da90d7964ec5a888c6ed65e024b7e"
  },
  "systems": [
   {
@@ -1953,7 +1953,7 @@
      "date": "2026-08-02"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/project_nexus.py"
   },
   {
    "slug": "real-time-agent-source-allocation-pipeline",
