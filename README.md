@@ -50,8 +50,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.18.0**, which runs 18 of the forty
-catalogued systems and enforces 144 of their 265 governance rules. Every
+The latest published release is **0.19.0**, which runs 19 of the forty
+catalogued systems and enforces 154 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -100,7 +100,7 @@ sqlguard setup shop.db                         # how to add it to your app
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/sqlguard.md)
-has pictures as well. The command ships in 0.19.0.
+has pictures as well.
 
 ## Try it against a real model
 
@@ -284,9 +284,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.18.0 prints
-eighteen of these: agent-engineering-concepts is the nineteenth and ships in
-0.19.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.19.0 prints the
+same nineteen; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
+ran.
 
 ```
   aegis

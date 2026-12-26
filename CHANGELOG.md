@@ -32,12 +32,23 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.19.0
+## Unreleased — will be 0.20.0
 
 - systems running: 19 of 40
 - governance rules enforced: 154 of 265
 
-Stage 31 (this change) — Agent Engineering Concepts runs, the nineteenth
+After 0.19.0 (this change) — 0.19.0 is published, uploaded on 2026-12-26,
+and installing it from PyPI reports 19 systems and 154 rules, the figures
+Stage 31 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.20.0, and C3 holds.
+
+## 0.19.0 — 2026-12-26
+
+- systems running: 19 of 40
+- governance rules enforced: 154 of 265
+
+Stage 31 (`2e11562` to `b219d8a`, merged in `82d5cf8`) — Agent Engineering Concepts runs, the nineteenth
 system, with all ten of its rules enforced. It was not the first pick of
 `atlas catalog --next`, which counts rules and not use. Its SQL skill is a
 program of its own: `sqlguard` answers an AI app's questions to a SQLite or
@@ -55,8 +66,8 @@ request for approval was not written down, so that a "yes" could follow it.
 the tree runs nineteen until 0.19.0 ships it.
 
 After 0.18.0 (`d42fef5` and `1ebbdbc`, merged in `021a4f3`) — 0.18.0 is
-published, uploaded on 2026-12-25, and installing it from PyPI reports 18 systems and 144 rules, as 0.17.0 did:
-Stage 30 adopted no system. `scripts/check_published.py --install --all` asked
+published, uploaded on 2026-12-25, and installing it from PyPI reports 18
+systems and 144 rules, as 0.17.0 did: Stage 30 adopted no system. `scripts/check_published.py --install --all` asked
 every published artefact itself before this entry was written. The five GitHub
 Actions that the workflows use move to their newest versions, as Dependabot
 proposed. The tree moves to 0.19.0, and C3 holds.
