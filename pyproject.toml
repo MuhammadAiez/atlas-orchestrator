@@ -32,6 +32,7 @@ dev = ["pytest==9.2.0"]
 atlas = "atlas.cli:main"
 agentgate = "atlas.systems.agentgate:app"
 sqlguard = "atlas.systems.sqlguard:main"
+critpath = "atlas.systems.critpath:main"
 
 [project.urls]
 Homepage = "https://github.com/MuhammadAiez/atlas-orchestrator"

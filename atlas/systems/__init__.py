@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the nineteen with code behind them, and - more usefully - says for
+This holds the twenty with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 19,
-    #  'rules_catalogued': 265, 'rules_enforced': 154, 'rules_declared_unmet': 10}
+    # {'systems_catalogued': 40, 'systems_runnable': 20,
+    #  'rules_catalogued': 265, 'rules_enforced': 160, 'rules_declared_unmet': 11}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 154 are enforced in code - over a half. A platform that reported "40
+designed and 160 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2290,11 +2290,93 @@ _AGENT_ENGINEERING = RunnableSystem(
 )
 
 
+_PROJECT_NEXUS = RunnableSystem(
+    slug="project-nexus",
+    module="atlas.systems.project_nexus",
+    summary="A construction plan read every day, played out against how "
+            "earlier projects went, with ways to win time that a manager "
+            "approves at a desk behind a second factor. critpath does the "
+            "reading and the odds, for any plan of yours.",
+    substitutions=("Office and Atlas's runtime for LangGraph and FastAPI, and "
+                   "a page made by Desk for the React frontend",
+                   "Network, tasks and links in memory, for Neo4j",
+                   "a report that the site writes for Procore, Fieldwire, "
+                   "the weather services and delivery tracking",
+                   "IdentityStandIn, an OpenID Connect provider on loopback, "
+                   "for Okta or Auth0; SignIn was tried with Node's certified "
+                   "oidc-provider, and with neither of the two",
+                   "a made-up building and three earlier ones for a customer's",
+                   "eight names for five agents: the page tells the same work "
+                   "twice, and NAMES says which is which"),
+    not_implemented=("GDPR and SOC 2 compliance, on which an auditor and a "
+                     "lawyer decide",
+                     "a dashboard for several projects, and sending changes "
+                     "to subcontractors"),
+    rules=(
+        Mechanism(
+            'Human-in-the-loop approval gate: the PM receives a proposed plan '
+            'daily and must approve or override before the master schedule is '
+            'changed.',
+            'Office.round makes one proposal a day. Office.decide takes a '
+            "manager's yes, no or other choice for just that proposal, and "
+            "Atlas's gate asks Office.approved before Office.update may run. "
+            'changed refuses a plan that is not the one proposed for, and '
+            'reads back what it wrote',
+            evidence=("Office.round", "Office.decide", "Office.approved",
+                      "Office.update", "changed")),
+        Mechanism(
+            'Audit logs are kept for every agent decision, for use in legal '
+            'disputes.',
+            'Office.note writes each decision down before anything comes of '
+            'it, with what it rested on, into a chain of hashes. A line that '
+            'is changed or taken out breaks it at that line',
+            evidence=("Office.note", "AuditLog.add", "Office.explained")),
+        Mechanism(
+            'OAuth2 authentication with MFA via Okta/Auth0.',
+            'SignIn is the code flow of OpenID Connect with PKCE. '
+            "SignIn.finish takes a code only for a sign-in begun here, and "
+            "SignIn.read an ID token only with the provider's signature, for "
+            'this application, fresh, and with a second factor in it',
+            evidence=("SignIn.begin", "SignIn.finish", "SignIn.read",
+                      "SignIn._twice", "signed_by")),
+        Mechanism(
+            'Role-Based Access Control bounded by persona (PM, PE, '
+            'Superintendent).',
+            'allowed looks the act up in one table of three roles, and every '
+            'way into the office goes through it. Who has no role may do '
+            'nothing',
+            evidence=("allowed", "Office.try_out", "Office.report",
+                      "Office.today")),
+        Mechanism(
+            'Encryption of data at rest and in transit.',
+            'Archive seals every file with ChaCha20-Poly1305 and its name, so '
+            'that none can be read, changed or swapped. Desk speaks TLS, and '
+            'refuses to be reached from outside without it; fetch sends '
+            'nothing in the clear beyond this computer',
+            evidence=("Archive.keep", "Safe.seal", "Safe.open", "fetch",
+                      "server_tls")),
+        Mechanism(
+            'System is scoped as GDPR/SOC2 compliant for the proprietary '
+            'performance-data moat.',
+            ""),
+        Mechanism(
+            'Decisions are validated by an A/B Simulator that back-tests '
+            'agent suggestions against historical project data.',
+            'Simulator.trial plays the plan with and without a change, with '
+            'the ratios of one earlier project in each run. suggest gives '
+            'only what wins half a day in the middle and 8 of 10 runs, and '
+            'nothing at all without enough finished work',
+            evidence=("Simulator.trial", "Simulator.ends", "suggest",
+                      "Office.propose")),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
-             _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING)
+             _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING, _PROJECT_NEXUS)
 
 
 @lru_cache(maxsize=1)

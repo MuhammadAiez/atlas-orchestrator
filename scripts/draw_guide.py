@@ -5,8 +5,8 @@
 For AgentGate it makes a home for somebody with two servers, runs the real
 commands there, and draws what they print. The servers' answers are written
 down here, so that nothing is downloaded or started. For sqlguard it makes a
-shop's database. ``tests/test_guide.py`` draws them again and fails if a
-picture is not what the program says now.
+shop's database, and for critpath a made-up building. ``tests/test_guide.py``
+draws them again and fails if a picture is not what the program says now.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import html
 import io
 import json
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -31,6 +32,7 @@ from atlas.systems import agentgate  # noqa: E402
 from atlas.systems import agentgate_audit as audit  # noqa: E402
 from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
+from atlas.systems import critpath, critpath_show  # noqa: E402
 from atlas.systems import sqlguard  # noqa: E402
 
 FOLDER = ROOT / "docs"
@@ -153,6 +155,37 @@ def asked() -> dict[str, tuple[str, str]]:
             "drop": run("check", "DROP TABLE orders")}
 
 
+def scheduled() -> tuple[dict[str, tuple[str, str]], str]:
+    """What critpath says of its sample, and the page it writes."""
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder).resolve()
+        critpath_show.write_sample(home)
+        old = ["--history", "finished-1.xml", "--history", "finished-2.xml"]
+
+        def run(*words: str) -> tuple[str, str]:
+            given = [str(home / w) if (home / w).exists() or w.endswith(
+                (".html", ".json")) else w for w in words]
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(out):
+                critpath.main(given)
+            shown = " ".join(words).replace(" ".join(old), "--history "
+                                            "finished-1.xml ...")
+            text = out.getvalue().replace(str(home) + "/", "")
+            return f"critpath {shown}", text.strip("\n")
+        crews = [w for t in ("Electrical", "Plumbing", "Drywall", "Painting")
+                 for w in ("--any-order", t)]
+        command, text = run("suggest", "plan.xml", *old, *crews, "--save",
+                            "proposal.json")
+        found = {
+            "forecast": run("forecast", "plan.xml", *old),
+            "suggest": (command.partition(" --any-order")[0]
+                        + " --any-order Electrical ...",
+                        text.partition("\n\nNumber")[0])}
+        run("forecast", "plan.xml", *old, "--html", "report.html")
+        return found, (home / "report.html").read_text("utf-8")
+
+
 def picture(command: str, text: str) -> str:
     """A terminal, as an SVG that GitHub shows. No line of it is made up."""
     lines = [f"$ {command}", "", *text.split("\n")]
@@ -183,10 +216,35 @@ def picture(command: str, text: str) -> str:
         + "\n".join(rows) + "\n</svg>\n")
 
 
+def charts(page: str) -> dict[str, str]:
+    """The two charts of critpath's page, each as a picture by itself."""
+    found = re.findall(r"<svg .*?</svg>", page, re.S)
+    colours = dict(re.findall(r"--(\w+):(#\w+)", page.partition("@media")[0]))
+    out = {}
+    for name, text in zip(("odds", "tasks"), found):
+        text = re.sub(r"var\(--(\w+)\)", lambda m: colours[m[1]], text)
+        wide, high = map(int, re.findall(r'viewBox="0 0 (\d+) (\d+)"',
+                                         text)[0])
+        head, _, rest = text.partition(">")
+        head = re.sub(r'viewBox="[^"]*"', (
+            f'xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 '
+            f'{wide + 40} {high + 40}" width="{wide + 40}" '
+            f'height="{high + 40}"'), head)
+        out[f"critpath/{name}.svg"] = (
+            f"{head}>\n<style>text{{font:12px system-ui,-apple-system,"
+            f"'Segoe UI',sans-serif;fill:{colours['soft']}}}</style>\n"
+            f'<rect x="-20" y="-20" width="{wide + 40}" height="{high + 40}" '
+            f'rx="10" fill="{colours["card"]}" stroke="{colours["line"]}"/>\n'
+            + rest.replace("><", ">\n<") + "\n")
+    return out
+
+
 def drawn() -> dict[str, str]:
+    texts, page = scheduled()
     return {f"{folder}/{name}.svg": picture(*words) for folder, found in (
-        ("agentgate", said()), ("sqlguard", asked()))
-        for name, words in found.items()}
+        ("agentgate", said()), ("sqlguard", asked()),
+        ("critpath", texts))
+        for name, words in found.items()} | charts(page)
 
 
 if __name__ == "__main__":
