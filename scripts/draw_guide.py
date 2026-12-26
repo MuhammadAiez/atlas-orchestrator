@@ -1,17 +1,22 @@
-"""Draw the terminal pictures in docs/agentgate.md from what AgentGate says.
+"""Draw the terminal pictures in docs/ from what the programs say.
 
     python scripts/draw_guide.py [report.html]
 
-It makes a home for somebody with two servers, runs the real commands there,
-and draws what they print. The servers' answers are written down here, so that
-nothing is downloaded or started. ``tests/test_guide.py`` draws them again and
-fails if a picture is not what the program says now.
+For AgentGate it makes a home for somebody with two servers, runs the real
+commands there, and draws what they print. The servers' answers are written
+down here, so that nothing is downloaded or started. For sqlguard it makes a
+shop's database. ``tests/test_guide.py`` draws them again and fails if a
+picture is not what the program says now.
 """
 
 from __future__ import annotations
 
+import contextlib
 import html
+import io
 import json
+import os
+import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -26,8 +31,9 @@ from atlas.systems import agentgate  # noqa: E402
 from atlas.systems import agentgate_audit as audit  # noqa: E402
 from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
+from atlas.systems import sqlguard  # noqa: E402
 
-FOLDER = ROOT / "docs" / "agentgate"
+FOLDER = ROOT / "docs"
 
 
 def _tools(**given: str) -> dict[str, Any]:
@@ -110,6 +116,43 @@ def said(report: Path | None = None) -> dict[str, tuple[str, str]]:
         return found
 
 
+def asked() -> dict[str, tuple[str, str]]:
+    """What sqlguard says of a small shop: the pictures' names, commands and
+    texts."""
+    with tempfile.TemporaryDirectory() as folder:
+        shop = Path(folder).resolve() / "shop.db"
+        with contextlib.closing(sqlite3.connect(shop)) as line:
+            line.executescript(
+                "CREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT, "
+                "email TEXT, city TEXT);"
+                "CREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id "
+                "INTEGER, placed TEXT, total REAL);"
+                "CREATE INDEX by_customer ON orders(customer_id);"
+                "INSERT INTO customers VALUES (1, 'Ada Park', "
+                "'ada@mail.example', 'Oslo'), (2, 'Bo Lind', "
+                "'bo@mail.example', 'Lahore');"
+                "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 "
+                "FROM n WHERE i < 250000) INSERT INTO orders SELECT i, "
+                "i % 2 + 1, '2026-07-01', 10 FROM n;")
+            line.commit()
+
+        def run(*words: str) -> tuple[str, str]:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(out), mock.patch.dict(
+                        os.environ, {"SQLGUARD_LOG": str(
+                            shop.with_name("log.jsonl"))}):
+                sqlguard.main([words[0], str(shop), *words[1:]])
+            shown = [f'"{w}"' if " " in w else w for w in words[1:]]
+            return " ".join(["sqlguard", words[0], "shop.db", *shown]), \
+                out.getvalue().expandtabs(12).strip("\n")
+        return {
+            "query": run("query", "SELECT id, name, email, city FROM "
+                         "customers"),
+            "large": run("check", "SELECT sum(total) FROM orders"),
+            "drop": run("check", "DROP TABLE orders")}
+
+
 def picture(command: str, text: str) -> str:
     """A terminal, as an SVG that GitHub shows. No line of it is made up."""
     lines = [f"$ {command}", "", *text.split("\n")]
@@ -120,7 +163,7 @@ def picture(command: str, text: str) -> str:
     for n, line in enumerate(lines):
         kind = "c" if n == 0 else (
             "g" if " protected, " in line else "b" if "NOT PROTECTED" in line or line.startswith("  high")
-            or "Blocked, and" in line else
+            or "Blocked, and" in line or line.startswith("Refused") else
             "g" if line.startswith("The gate is on") else "t")
         if line:
             rows.append(f'<text class="{kind}" x="20" y="{n * 19 + 58}">'
@@ -141,12 +184,14 @@ def picture(command: str, text: str) -> str:
 
 
 def drawn() -> dict[str, str]:
-    return {f"{name}.svg": picture(*words) for name, words in said().items()}
+    return {f"{folder}/{name}.svg": picture(*words) for folder, found in (
+        ("agentgate", said()), ("sqlguard", asked()))
+        for name, words in found.items()}
 
 
 if __name__ == "__main__":
-    FOLDER.mkdir(parents=True, exist_ok=True)
     for name, text in drawn().items():
+        (FOLDER / name).parent.mkdir(parents=True, exist_ok=True)
         (FOLDER / name).write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {FOLDER / name}")
     if sys.argv[1:]:

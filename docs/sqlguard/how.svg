@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" width="760" height="190" role="img" aria-label="An AI app asks sqlguard, which checks a query four times before the database sees it, and hides personal data in the answer.">
+<style>text{font:15px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#1d2430;text-anchor:middle}.s{font-size:13px;fill:#4a5666}.w{fill:#fff;font-weight:600}.v{fill:#fff;font-size:13px}.box{fill:#fff;stroke:#b9c2cd;stroke-width:1.5}.line{stroke:#5b6675;stroke-width:2;fill:none;marker-end:url(#a)}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#5b6675"/></marker></defs>
+<rect width="760" height="190" rx="10" fill="#f3f5f8"/>
+<rect class="box" x="24" y="62" width="150" height="66" rx="8"/><text x="99" y="100">Your AI app</text>
+<path class="line" d="M174 82H268"/><text class="s" x="221" y="72">a question</text>
+<path class="line" d="M270 110H176"/><text class="s" x="222" y="132">[EMAIL_1]</text>
+<rect x="270" y="30" width="220" height="130" rx="8" fill="#275da8"/><text class="w" x="380" y="56">sqlguard</text><text class="v" x="380" y="80">does it only read?</text><text class="v" x="380" y="100">does it call anything else?</text><text class="v" x="380" y="120">is it small enough?</text><text class="v" x="380" y="140">who is in the answer?</text>
+<path class="line" d="M490 82H584"/><text class="s" x="537" y="72">reads</text>
+<path class="line" d="M586 110H492"/><text class="s" x="538" y="132">rows</text>
+<rect class="box" x="586" y="62" width="150" height="66" rx="8"/><text x="661" y="92">SQLite or</text><text x="661" y="112">PostgreSQL</text>
+</svg>

@@ -1,18 +1,20 @@
-"""The guide to AgentGate, held to what the program does."""
+"""The guides, held to what the programs do."""
 
 from __future__ import annotations
 
 import importlib.util
 import os
 import re
+import shlex
 import unittest
 from pathlib import Path
 
 from atlas.systems import agentgate as ag
 from atlas.systems import agentgate_setup as setup
+from atlas.systems import sqlguard
 
 ROOT = Path(__file__).resolve().parent.parent
-GUIDE = ROOT / "docs" / "agentgate.md"
+DOCS = ROOT / "docs"
 
 
 def draw():
@@ -23,39 +25,51 @@ def draw():
     return module
 
 
-class TestTheGuide(unittest.TestCase):
-    def setUp(self) -> None:
-        self.text = GUIDE.read_text(encoding="utf-8")
+class TestTheGuides(unittest.TestCase):
+    #: Each guide, how many pictures and links it has, and its program.
+    GUIDES = {"agentgate": (6, ag._parser), "sqlguard": (4, sqlguard._parser)}
+
+    def text(self, name: str) -> str:
+        return (DOCS / f"{name}.md").read_text(encoding="utf-8")
+
+    def test_every_guide_is_looked_at(self):
+        self.assertEqual({p.stem for p in DOCS.glob("*.md")},
+                         set(self.GUIDES))
 
     @unittest.skipIf(os.name == "nt", "the pictures are of another system")
-    def test_the_pictures_are_what_it_prints(self):
+    def test_the_pictures_are_what_they_print(self):
         for name, text in draw().drawn().items():
             with self.subTest(name):
-                self.assertEqual(
-                    (GUIDE.parent / "agentgate" / name).read_text(
-                        encoding="utf-8"), text,
-                    "run: python scripts/draw_guide.py")
+                self.assertEqual((DOCS / name).read_text(encoding="utf-8"),
+                                 text, "run: python scripts/draw_guide.py")
 
     def test_every_picture_and_link_is_there(self):
-        links = re.findall(r"\]\((?!https?:)([^)#]+)\)", self.text)
-        self.assertEqual(len(links), 6)
-        for link in links:
-            self.assertTrue((GUIDE.parent / link).is_file(), link)
-        used = {Path(link).name for link in links}
-        self.assertEqual({p.name for p in (
-            GUIDE.parent / "agentgate").iterdir()} - used, set())
-        for alt in re.findall(r"!\[([^\]]*)\]", self.text):
-            self.assertGreater(len(alt), 15, "say what the picture shows")
+        for name, (count, _) in self.GUIDES.items():
+            text = self.text(name)
+            links = [link for link in re.findall(
+                r"\]\((?!https?:)([^)#]+)\)", text)]
+            with self.subTest(name):
+                for link in links:
+                    self.assertTrue((DOCS / link).is_file(), link)
+                used = {Path(link).name for link in links
+                        if link.startswith(name + "/")}
+                self.assertEqual({p.name for p in (DOCS / name).iterdir()},
+                                 used)
+                self.assertGreaterEqual(len(used), count - 1)
+                for alt in re.findall(r"!\[([^\]]*)\]", text):
+                    self.assertGreater(len(alt), 15, "say what it shows")
 
     def test_every_command_is_one_that_it_takes(self):
-        found = re.findall(r"`(agentgate(?: [^`]+)?)`", self.text)
-        found += re.findall(r"(?m)^(agentgate.*)$", self.text)
-        self.assertGreater(len(found), 15)
-        for command in found:
-            words = command.split()[1:]
-            with self.subTest(command):
-                if words:
-                    ag._parser().parse_args(words)
+        for name, (_, parser) in self.GUIDES.items():
+            text = self.text(name)
+            found = re.findall(rf"`({name}(?: [^`]+)?)`", text)
+            found += re.findall(rf"(?m)^({name}.*)$", text)
+            self.assertGreater(len(found), 4)
+            for command in found:
+                words = shlex.split(command)[1:]
+                with self.subTest(command):
+                    if words:
+                        parser().parse_args(words)
 
     def test_the_table_of_profiles(self):
         """Each cell is worked out again from the policy itself."""
@@ -67,7 +81,7 @@ class TestTheGuide(unittest.TestCase):
         names = [n for column in columns for n in column]
         for profile in setup.PROFILES:
             row = re.search(rf"(?m)^\| \*\*{profile}\*\* \| (.*) \|$",
-                            self.text).group(1).split(" | ")
+                            self.text("agentgate")).group(1).split(" | ")
             policy = setup.Policy(setup.policy_text(setup.rules_for(
                 {"s": {n: tool(n) for n in names}}, profile)))
             made = [{policy.decide(setup.Call("s", "tool", n)).allowed

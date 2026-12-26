@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 157" width="672" height="157" role="img" aria-label="What sqlguard check shop.db &quot;SELECT sum(total) FROM orders&quot; prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="672" height="157" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ sqlguard check shop.db "SELECT sum(total) FROM orders"</text>
+<text class="b" x="20" y="96">Refused, too large: it would go through about 250,000 rows of orders, and the</text>
+<text class="t" x="20" y="115">limit is 100,000. Narrow it with WHERE on id or customer_id, which the table is</text>
+<text class="t" x="20" y="134">indexed by, or ask for less with LIMIT</text>
+</svg>

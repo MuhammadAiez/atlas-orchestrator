@@ -7,7 +7,7 @@
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 144 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 445 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 154 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 484 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -88,6 +88,20 @@ agentgate on     # put the gate in front, and `agentgate off` undoes it
 [The guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/agentgate.md)
 goes through it with pictures, and says what it cannot do.
 
+## Let an AI read your database
+
+`sqlguard` answers an AI app's questions to a SQLite or PostgreSQL database. It
+runs nothing that changes data, refuses a query that would go through too much,
+and puts marks such as `[EMAIL_1]` in place of names and addresses.
+
+```bash
+sqlguard check shop.db "DROP TABLE orders"     # refused, and why
+sqlguard setup shop.db                         # how to add it to your app
+```
+
+[Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/sqlguard.md)
+has pictures as well. The command ships in 0.19.0.
+
 ## Try it against a real model
 
 One API key, no dependencies, and the model writes the plan:
@@ -150,19 +164,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-18 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+19 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the nineteenth system, the tool will tell you which one is
+If you want to add the twentieth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 22 that do not run by how much governance they carry,
+It ranks the 21 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -222,7 +236,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Eighteen of the forty have had that work done. The AURGUS control plane is the
+Nineteen of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -270,14 +284,17 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.18.0 prints the
-same eighteen; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
-ran.
+The listing below is this source tree's. An installed 0.18.0 prints
+eighteen of these: agent-engineering-concepts is the nineteenth and ships in
+0.19.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
     Six detectors behind one orchestrator, documented twice a week apart and run as both: a persistent agent with a deny-wins hook bus, a governed five-stage skill-evolution pipeline and a fenced broker, and an anti-abuse service that validates every client signal server-side, refuses raw biometrics, and withholds its own weights.
     governance: 16/16 rules enforced
+  agent-engineering-concepts
+    An agent that answers questions from a database: hooks keep personal data from the model, a critic and a turn limit end its loop, a person approves what is sent, and sqlguard lets nothing but small, reading queries through.
+    governance: 10/10 rules enforced
   agentgate
     A firewall between an AI app and its MCP servers: it scans what the app would start, passes on only the calls a YAML policy allows, and logs each decision so that a change to it shows.
     governance: 10/10 rules enforced
@@ -330,14 +347,14 @@ ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-18 of 40 catalogued systems run.
-144 of 265 catalogued governance rules are enforced in code
+19 of 40 catalogued systems run.
+154 of 265 catalogued governance rules are enforced in code
 (10 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 144, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 154, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1141,7 +1158,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1752 tests covering policy ordering**, the approval gate, and the rest of
+**1849 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1170,7 +1187,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All eighteen systems, end to end.** The Hub-blackout and mind-blackout
+**All nineteen systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1236,7 +1253,11 @@ client and a server that the test plays itself, and between the official MCP
 SDK's client and a server where the SDK is installed. Its fuzzers are shown to
 notice a parser and a policy engine that are broken on purpose. It is turned on
 and off for a made-up person with three apps, and each file has to come back to
-the character. The guide's pictures are drawn again and compared. Text made to
+the character. The guides' pictures are drawn again and compared. The SQL guard
+is given queries that SQLite and PostgreSQL read differently, and a PostgreSQL
+server of the tests' own and Redis where they are installed. A server that lies
+about a login learns no password. Every HTTP server here is asked by a client
+that is slow, and none may answer before it has read. Text made to
 slow a pattern down is redacted in the time its length takes. This project's
 own workflows are held to the supply-chain check that a release goes through.
 
@@ -1307,6 +1328,7 @@ atlas/
   healing.py       # checkpoints, recovery plans, a mind over HTTP
   secrets.py       # AST scan for embedded credentials
   redact.py        # credentials taken out of text and JSON
+  pii.py           # personal data taken out of a text, and put back
   yaml.py          # YAML, refusing what its two versions read differently
   chat.py          # one request to a model, and a stand-in server
   facts.py         # the numbers and dates in a text, by value
@@ -1316,12 +1338,12 @@ atlas/
   wasm.py          # a WebAssembly sandbox
   demo.py          # the demonstration system
   cli.py           # atlas demo / catalog / systems / secrets / tools / info / audit
-  systems/         # the 18 that run, and their governance coverage
+  systems/         # the 19 that run, and their governance coverage
 examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 1752 tests
+tests/             # 1849 tests
 ```
 
 ## License

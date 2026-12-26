@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 648 157" width="648" height="157" role="img" aria-label="What sqlguard query shop.db &quot;SELECT id, name, email, city FROM customers&quot; prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="648" height="157" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ sqlguard query shop.db "SELECT id, name, email, city FROM customers"</text>
+<text class="t" x="20" y="96">id          name        email       city</text>
+<text class="t" x="20" y="115">1           [NAME_1]    [EMAIL_1]   Oslo</text>
+<text class="t" x="20" y="134">2           [NAME_2]    [EMAIL_2]   Lahore</text>
+</svg>

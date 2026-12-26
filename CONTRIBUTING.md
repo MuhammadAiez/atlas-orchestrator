@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Eighteen systems run. Twenty-two do not.
+Nineteen systems run. Twenty-one do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 22 to take on, ranked
+atlas catalog --next          # which of the 21 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 18 that run, and how much of their governance holds
+atlas systems                 # the 19 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the twenty-two by how much governance they
+`atlas catalog --next` ranks the twenty-one by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-twenty-two state no governance rules at all, and it says which, because
+twenty-one state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,20 +46,18 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The eighteen existing implementations run from 500
+The work is everything else. The nineteen existing implementations run from 500
 to 2,321 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-AgentGate, the scaffold was 96 lines: it placed
+Agent Engineering Concepts, the scaffold was 97 lines: it placed
 ten governance rules verbatim, no tool stubs and no capability mappings.
-The module came to 1,285 lines, with 1,118 more in its tests. Its proxy is
-619 more, its policy 476, its scanner 284, its log 284, its supply-chain
-check 265 and its parser 195, each in a file of its own. A stage later,
-making it easy to turn on took 684 lines, 415 for what it says and 225 for
-the apps' files. All ten rules are
-enforced, and the scaffold could not have known what they take. "Safe path
-resolution" needs an answer for what a relative path is relative to, and the
-official server's answer was not the obvious one. "Signed release checksums"
-is about this project's own releases, so the work was partly in its workflows.
+The module came to 1,423 lines, with 404 more in its tests. Its SQL guard is
+1,000 more, what it makes of a query's words 282, and its PostgreSQL
+client 458, each in a file of its own. All ten rules are
+enforced, and the scaffold could not have known what they take. "EXPLAIN row
+estimate" needs a decision about which of a plan's numbers is meant, and SQLite
+gives none. "Ambiguous" needs a list of what is. "Approval" needs an answer for
+what happens to a no, and the first version forgot it.
 Deciding what an underspecified rule asks for, and saying so, is part of the
 work it leaves to you. The ratio is the honest measure of what
 a scaffold does: it transcribes the claim and leaves every mechanism to be
@@ -102,6 +100,8 @@ copy:
 - `atlas.yaml` - reads and writes YAML, and refuses the words that YAML 1.1 and
   1.2 read differently, so `enabled: off` is an error and not a string that
   counts as true. **Seven** catalogued designs keep their configuration in it.
+- `atlas.pii` - takes personal data out of a text or a table's rows, with a mark
+  in its place, and puts it back for the person who asked.
 - `atlas.redact` - takes credentials out of text and JSON on their way to a log
   or another program. **Five** catalogued designs ask for it.
 - `atlas.chat` - one request to a model over OpenAI's API, and a stand-in server
@@ -287,9 +287,9 @@ this file, and the table and headline in agent-atlas. For nine stages the
 claim was a word rather than a number: that the larger part was not enforced.
 It stopped being true at 133 of the 265 rules, and the seventeenth system
 passed that. Most of the catalogued governance is enforced now, by a margin of
-twenty-three rules. `tests/test_fraction_claims.py` checks that word and the
+forty-three rules. `tests/test_fraction_claims.py` checks that word and the
 fraction words in the prose against the real share, so each has to be true,
-or hedged in the right direction. 144 of 265 are enforced today, which is
+or hedged in the right direction. 154 of 265 are enforced today, which is
 over a half.
 
 ### Naming agents
