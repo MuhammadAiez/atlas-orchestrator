@@ -52,8 +52,8 @@ catalogue page, and almost none of that is wiring. For the most recent,
 the AI Care Companion, the scaffold was 97 lines: it placed
 eight governance rules verbatim, no tool stubs and five capability mappings.
 The module came to 918 lines, with 125 more in its tests. What it keeps is
-359 more, its ear 244 and its radar 110. `wellcheck` is 621, with
-380 for the rhythm of a home, 571 for the watch, 440 for Home Assistant and 181
+359 more, its ear 244 and its radar 110. `wellcheck` is 625, with
+380 for the rhythm of a home, 571 for the watch, 441 for Home Assistant and 181
 for what it shows. All eight rules are enforced, and the scaffold could not have
 known what they take. "Risk events" needs an idea of what is usual, and the one
 that worked in made-up homes called twice as often in real ones, where sensors

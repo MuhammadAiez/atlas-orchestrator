@@ -21,7 +21,7 @@ import struct
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, NamedTuple
 from urllib.parse import urlsplit
@@ -336,7 +336,8 @@ class Live:
             return []
         rows = self.ask(
             "history/history_during_period", entity_ids=wanted,
-            start_time=datetime.fromtimestamp(since).astimezone().isoformat(),
+            start_time=datetime.fromtimestamp(
+                since, timezone.utc).isoformat(),
             minimal_response=True, no_attributes=True,
             significant_changes_only=False)
         return sorted(State(float(r.get("lc") or r["lu"]), entity, r["s"])

@@ -1202,7 +1202,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2066 tests covering policy ordering**, the approval gate, and the rest of
+**2067 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1395,7 +1395,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2066 tests
+tests/             # 2067 tests
 ```
 
 ## License

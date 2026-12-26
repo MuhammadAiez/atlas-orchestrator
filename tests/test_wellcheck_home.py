@@ -55,24 +55,31 @@ class Stand:
         self.pongs: list = []
         self.lines: list = []
         self.every: list = []
+        self.threads: list = []
         self.wrong = ""
         self.lock = threading.Lock()
         self.door = socket.create_server(("127.0.0.1", 0))
+        self.door.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
         self.url = f"http://127.0.0.1:{self.door.getsockname()[1]}"
         threading.Thread(target=self._serve, daemon=True).start()
 
     def stop(self) -> None:
+        """Each thread closes what it reads from. To close that from here
+        would wait for the reader, which Windows does not wake."""
         self.door.close()
-        self.drop()
-        for line in self.every:
-            line.close()
+        self._end(self.every)
+        for thread in self.threads:
+            thread.join(5)
 
     def drop(self) -> None:
-        for line in self.lines:
+        self._end(self.lines)
+        self.lines = []
+
+    @staticmethod
+    def _end(lines: list) -> None:
+        for line in list(lines):
             with contextlib.suppress(OSError):
                 line.shutdown(socket.SHUT_RDWR)
-            line.close()
-        self.lines = []
 
     def _serve(self) -> None:
         while True:
@@ -80,9 +87,13 @@ class Stand:
                 line, _ = self.door.accept()
             except OSError:
                 return
+            # as small as on Windows, where who sends before anybody reads
+            # waits for ever
+            line.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
             self.every.append(line)
-            threading.Thread(target=self._talk, args=(line,),
-                             daemon=True).start()
+            self.threads.append(threading.Thread(
+                target=self._talk, args=(line,), daemon=True))
+            self.threads[-1].start()
 
     # -- frames, as the standard has them
 
@@ -115,9 +126,8 @@ class Stand:
         return one & 15, bytes(b ^ mask[n % 4] for n, b in enumerate(data))
 
     def _talk(self, line: socket.socket) -> None:
-        with contextlib.suppress(OSError, ValueError, TypeError):
-            file = line.makefile("rb")
-            self.every.append(file)
+        with contextlib.suppress(OSError, ValueError, TypeError), line, \
+                line.makefile("rb") as file:
             head = b""
             while not head.endswith(b"\r\n\r\n"):
                 head += file.readline()
@@ -231,12 +241,19 @@ class TestTheLine(WithStand):
     def test_long_and_broken_up_messages_and_pings(self):
         line = self.live()
         line.listen()
-        for size, pieces in ((10, 1), (200, 3), (70_000, 5), (70_000, 1)):
-            self.stand.send(self.stand.lines[0], b"are you there", 9)
-            self.stand.send(self.stand.lines[0], {
-                "type": "event", "event": {"event_type": "x", "data": {
-                    "text": "é" * size}}}, pieces=pieces)
-        found = [d["text"] for _, d in line.events(1.0)]
+
+        def send() -> None:
+            for size, pieces in ((10, 1), (200, 3), (70_000, 5),
+                                 (70_000, 1)):
+                self.stand.send(self.stand.lines[0], b"are you there", 9)
+                self.stand.send(self.stand.lines[0], {
+                    "type": "event", "event": {"event_type": "x", "data": {
+                        "text": "é" * size}}}, pieces=pieces)
+        sender = threading.Thread(target=send, daemon=True)
+        sender.start()
+        events = line.events(30.0)
+        found = [next(events)[1]["text"] for _ in range(4)]
+        sender.join(30)
         self.assertEqual([len(t) for t in found], [10, 200, 70_000, 70_000])
         line.alive()
         self.assertEqual(self.stand.pongs, [b"are you there"] * 4)

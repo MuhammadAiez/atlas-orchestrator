@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import gc
 import importlib.util
 import os
 import re
 import shlex
+import socket
 import unittest
+import warnings
 from pathlib import Path
+from unittest import mock
 
 from atlas.systems import agentgate as ag
 from atlas.systems import agentgate_setup as setup
@@ -44,6 +48,26 @@ class TestTheGuides(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual((DOCS / name).read_text(encoding="utf-8"),
                                  text, "run: python scripts/draw_guide.py")
+
+    @unittest.skipIf(os.name == "nt", "the pictures are of another system")
+    def test_what_others_left_open_is_in_no_picture(self):
+        """Python says so whenever it throws it away, which was once while a
+        picture was drawn."""
+        class Left:
+            pass
+        main = critpath.main
+
+        def while_drawing(*args):
+            left = Left()
+            left.itself, left.open = left, socket.socket()
+            del left
+            gc.collect()
+            return main(*args)
+        with warnings.catch_warnings():
+            warnings.simplefilter("always")
+            with mock.patch.object(critpath, "main", while_drawing):
+                found, _ = draw().scheduled()
+        self.assertNotIn("Warning", "".join(t for _, t in found.values()))
 
     def test_every_picture_and_link_is_there(self):
         for name, (count, _) in self.GUIDES.items():

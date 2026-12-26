@@ -487,11 +487,15 @@ def _watching(runner: Runner, found: Mapping[str, Any]) -> int:
         raise Refusal(f"{found['home']} has not agreed to this, or no longer "
                       f"does: wellcheck setup")
     print(f"Watching over {found['home']}. Ctrl+C ends it.", flush=True)
-    while "watch" in runner.watch.consent:
-        runner.step()
-        runner.asked()
-        if runner.line is None:
-            time.sleep(10)
+    try:
+        while "watch" in runner.watch.consent:
+            runner.step()
+            runner.asked()
+            if runner.line is None:
+                time.sleep(10)
+    finally:
+        if runner.line is not None:
+            runner.line.close()
     print("The consent was withdrawn. This ends here.")
     return 0
 

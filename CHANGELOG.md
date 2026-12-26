@@ -52,7 +52,7 @@ two calls a month for nothing. `scripts/measure_care.py` does it again.
 Building it found that motion sensors see things in empty homes, so that one
 sign neither brings somebody back nor ends a call; that a measurement which lost
 two homes said nothing of it; and that "how much" was answered with how.
-2066 tests. C3 reopened as designed: 0.20.0 runs twenty systems, and the
+2067 tests. C3 reopened as designed: 0.20.0 runs twenty systems, and the
 tree runs twenty-one until 0.21.0 ships it.
 
 Stage 33 (`47283ab`) — A website, at

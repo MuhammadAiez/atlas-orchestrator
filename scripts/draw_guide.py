@@ -22,6 +22,7 @@ import sqlite3
 import sys
 import tempfile
 import textwrap
+import warnings
 from datetime import date, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
@@ -57,6 +58,17 @@ ANSWERS = {
                     search_files="path pattern"),
     "notes": _tools(read_notes="", add_note="text", delete_notes="",
                     share_note="address", run_script="script")}
+
+
+@contextlib.contextmanager
+def heard() -> Iterator[io.StringIO]:
+    """All that a program says, and nothing that Python says of others: it
+    warns at any moment of a file that was left open somewhere else."""
+    out = io.StringIO()
+    with warnings.catch_warnings(), contextlib.redirect_stdout(out), \
+            contextlib.redirect_stderr(out):
+        warnings.simplefilter("ignore", ResourceWarning)
+        yield out
 
 
 @contextlib.contextmanager
@@ -163,11 +175,8 @@ def asked() -> dict[str, tuple[str, str]]:
         write_shop(shop)
 
         def run(*words: str) -> tuple[str, str]:
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out), \
-                    contextlib.redirect_stderr(out), mock.patch.dict(
-                        os.environ, {"SQLGUARD_LOG": str(
-                            shop.with_name("log.jsonl"))}):
+            with heard() as out, mock.patch.dict(os.environ, {
+                    "SQLGUARD_LOG": str(shop.with_name("log.jsonl"))}):
                 sqlguard.main([words[0], str(shop), *words[1:]])
             shown = [f'"{w}"' if " " in w else w for w in words[1:]]
             return " ".join(["sqlguard", words[0], "shop.db", *shown]), \
@@ -189,9 +198,7 @@ def scheduled() -> tuple[dict[str, tuple[str, str]], str]:
         def run(*words: str) -> tuple[str, str]:
             given = [str(home / w) if (home / w).exists() or w.endswith(
                 (".html", ".json")) else w for w in words]
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out), \
-                    contextlib.redirect_stderr(out):
+            with heard() as out:
                 critpath.main(given)
             shown = " ".join(words).replace(" ".join(old), "--history "
                                             "finished-1.xml ...")
