@@ -1,0 +1,334 @@
+"""Build the website in docs/ from what the programs say.
+
+    python scripts/build_site.py
+
+The requests at the counter, the two tables and the odds are not written down
+here: AgentGate, sqlguard and critpath are asked, on the same made-up examples
+as in their guides. The guides themselves become pages. The templates are in
+``scripts/site``, and the styles, the script and the fonts in ``docs/site``.
+``tests/test_site.py`` builds it all again and fails if a page is out of date.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+
+import draw_guide  # noqa: E402
+from atlas import catalog, systems  # noqa: E402
+from atlas.pii import Personal  # noqa: E402
+from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
+from atlas.systems import critpath_files, critpath_show  # noqa: E402
+from atlas.systems.critpath_plan import DAY, Network, moment  # noqa: E402
+from atlas.systems.sqlguard_check import QueryRefused  # noqa: E402
+
+DOCS = ROOT / "docs"
+TEMPLATES = ROOT / "scripts" / "site"
+HOME = "https://muhammadaiez.github.io/atlas-orchestrator/"
+GITHUB = "https://github.com/MuhammadAiez/atlas-orchestrator"
+CATALOGUE = "https://github.com/MuhammadAiez/agent-atlas"
+#: Each guide and the colour of its paper.
+GUIDES = {"agentgate": ("AgentGate", "pink"), "sqlguard": ("sqlguard",
+          "canary"), "critpath": ("critpath", "white")}
+RUNS = 2000
+#: Nothing may be loaded from another place, and no style or script may be in
+#: the page itself.
+POLICY = ('<meta http-equiv="Content-Security-Policy" content="default-src '
+          "'none'; img-src 'self'; style-src 'self'; script-src 'self'; "
+          "font-src 'self'; base-uri 'none'; form-action 'none'\">")
+esc = html.escape
+
+
+# ---------------------------------------------------------------------------
+# What the programs say
+# ---------------------------------------------------------------------------
+
+def gated() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Three requests to AgentGate, and what it makes of every tool."""
+    asked, tools = [], []
+    with draw_guide.person() as (home, run):
+        run("on")
+        policy = draw_guide.chosen(home)
+        for name, server, tool, given in (
+                ("Open a file of passwords", "files", "read_text_file",
+                 {"path": f"{home}/Documents/.env"}),
+                ("Read the project plan", "files", "read_text_file",
+                 {"path": f"{home}/Documents/plan.txt"}),
+                ("Share my notes", "notes", "share_note",
+                 {"address": "x@mail.example"})):
+            made = policy.decide(agentgate_setup.Call(server, "tool", tool,
+                                                      given))
+            text = " ".join([tool, *given.values()]).replace(str(home), "~")
+            asked.append({
+                "name": name, "tool": "AgentGate", "text": text,
+                "passed": "yes" if made.allowed else "",
+                "why": made.reason + (" It is written down in the log."
+                                      if made.action == "log" else "")})
+        for server, found in draw_guide.ANSWERS.items():
+            for tool, about in found.items():
+                given = {name: "x" for name in about["inputSchema"][
+                    "properties"]}
+                made = policy.decide(agentgate_setup.Call(
+                    server, "tool", tool, given))
+                tools.append({"name": f"{server} / {tool}",
+                              "passed": "yes" if made.allowed else "",
+                              "why": "" if made.allowed else made.reason})
+    return asked, tools
+
+
+def guarded() -> tuple[list[dict[str, str]], list[list[Any]],
+                       dict[str, Any]]:
+    """Three questions to sqlguard; what is in the database, and what of it
+    a model is given."""
+    with tempfile.TemporaryDirectory() as folder:
+        shop = Path(folder) / "shop.db"
+        draw_guide.write_shop(shop)
+        look = "SELECT id, name, email, city FROM customers"
+        guard = sqlguard.Guard(sqlguard.SQLite(shop), people=Personal())
+        bare = sqlguard.Guard(sqlguard.SQLite(shop))
+        asked = []
+        for name, sql in (("Delete a table", "DROP TABLE orders"),
+                          ("Look up customers", look),
+                          ("Add up every order",
+                           "SELECT sum(total) FROM orders")):
+            try:
+                rows = guard.ask(sql)["rows"]
+                why, passed = "It is given: " + "; ".join(
+                    ", ".join(map(str, row)) for row in rows) + ".", "yes"
+            except QueryRefused as exc:
+                why = exc.reason[0].upper() + exc.reason[1:] + "."
+                passed = ""
+            asked.append({"name": name, "tool": "sqlguard", "text": sql,
+                          "passed": passed, "why": why})
+        return asked, bare.ask(look)["rows"], guard.ask(look)
+
+
+def played() -> dict[str, Any]:
+    """The odds of critpath's sample: as planned, and in the two ways that it
+    suggests itself."""
+    with tempfile.TemporaryDirectory() as folder:
+        found = critpath_show.write_sample(Path(folder))
+        plan = critpath_files.load(found[0]).plan
+        habits = critpath.Habits([plan, *(critpath_files.load(p).plan
+                                          for p in found[1:3])])
+    free = ["Electrical", "Plumbing", "Drywall", "Painting"]
+    ideas = critpath.suggest(plan, habits, free)
+    ways = [("As planned", plan)]
+    for idea in ideas:
+        areas = [re.sub(r"^(Do|Bring a second crew for) (.*?)( before .*|,"
+                        r" which .*)$", r"\2", m.text) for m in idea.moves]
+        ways.append((" and ".join(areas) + " first" if idea.moves[0].kind
+                     == "swap" else "A second crew for " + " and ".join(
+                         areas), idea.plan))
+    made = [(name, critpath.forecast(p, habits, RUNS), p)
+            for name, p in ways]
+    first = int(min(plan.target or 0, *(f.ends[0] for _, f, _ in made))
+                // DAY) - 3
+    last = int(max(f.ends[-1] for _, f, _ in made) // DAY) + 1
+    return {
+        "first": f"{moment(first * DAY):%Y-%m-%d}",
+        "promised": int((plan.target or 0) // DAY) - first, "runs": RUNS,
+        "project": plan.name, "target": critpath.shown(plan.target or 0),
+        "plans": [{
+            "name": name,
+            "days": [Counter(int(e // DAY) - first for e in f.ends)[n]
+                     for n in range(last - first + 1)],
+            "planned": int(max(Network(p).forward()[1]) // DAY) - first,
+            "blame": [[r.task.name, round(r.days, 1)] for r in f.risks[:3]]}
+            for name, f, p in made]}
+
+
+# ---------------------------------------------------------------------------
+# Pages
+# ---------------------------------------------------------------------------
+
+def _filled(template: str, **parts: str) -> str:
+    """A template with every ``{name}`` in it replaced, and none left."""
+    text = (TEMPLATES / template).read_text(encoding="utf-8")
+    wanted = set(re.findall(r"\{(\w+)\}", text))
+    if wanted != set(parts):
+        raise SystemExit(f"{template}: {sorted(wanted ^ set(parts))}")
+    return re.sub(r"\{(\w+)\}", lambda m: parts[m[1]], text)
+
+
+def _table(columns: list[str], rows: list[list[Any]]) -> str:
+    head = "".join(f'<th scope="col">{esc(c)}</th>' for c in columns)
+
+    def cell(value: Any) -> str:
+        text = esc(str(value))
+        return f"<mark>{text}</mark>" if text.startswith("[") else text
+    body = "\n".join("<tr>" + "".join(
+        f"<td>{cell(v)}</td>" for v in row) + "</tr>" for row in rows)
+    return f"<thead><tr>{head}</tr></thead>\n<tbody>\n{body}\n</tbody>"
+
+
+def _stamp(passed: str, size: str = "stamp") -> str:
+    word = "Passed" if passed else "Refused"
+    return f'<strong class="{size} {word.lower()}">{word}</strong>'
+
+
+def index() -> str:
+    gate, tools = gated()
+    guard, rows, given = guarded()
+    odds = played()
+    asked = [guard[0], gate[0], guard[1], gate[1], guard[2], gate[2]]
+    slips = "\n".join(
+        f'<input type="radio" name="slip" id="ask{n}"'
+        f'{" checked" if n == 1 else ""}><label for="ask{n}">'
+        f'{esc(a["name"])}</label>' for n, a in enumerate(asked, 1))
+    sheets = "\n".join(
+        f'<article class="sheet" id="sheet{n}">\n<h2>{esc(a["name"])}</h2>\n'
+        f'<dl><dt>Request</dt><dd><code>{esc(a["text"])}</code></dd>\n'
+        f'<dt>Checked by</dt><dd>{a["tool"]}</dd>\n'
+        f'<dt>Answer</dt><dd>{esc(a["why"])}</dd></dl>\n'
+        f'{_stamp(a["passed"])}\n</article>'
+        for n, a in enumerate(asked, 1))
+    helpers = "\n".join(
+        f'<tr><td><code>{esc(t["name"])}</code>'
+        + (f'<small>{esc(t["why"])}</small>' if t["why"] else "")
+        + f'</td><td>{_stamp(t["passed"], "tick")}</td></tr>' for t in tools)
+    ways = "\n".join(
+        f'<input type="radio" name="plan" id="plan{n}" value="{n}"'
+        f'{"" if n else " checked"}><label for="plan{n}">{esc(p["name"])}'
+        f"</label>" for n, p in enumerate(odds["plans"]))
+    counts = systems.coverage()
+    kept = {s.slug: s for s in systems.runnable()}
+    lines = []
+    for one in sorted(catalog.systems(), key=lambda s: (
+            s.slug not in kept, s.name.lower())):
+        runs = kept.get(one.slug)
+        said = (f"{len(runs.enforced)} of {len(runs.rules)} rules kept"
+                if runs else "a design")
+        lines.append(
+            f'<li{"" if runs else " class=design"}><a href="{CATALOGUE}/blob/'
+            f'main/agents/{one.slug}.md">{esc(one.name)}</a> <span>{said}'
+            f"</span></li>")
+    return _filled(
+        "index.html", policy=POLICY, home=HOME, github=GITHUB,
+        catalogue=CATALOGUE, slips=slips, sheets=sheets, helpers=helpers,
+        before=_table(given["columns"], rows),
+        after=_table(given["columns"], given["rows"]), plans=ways,
+        project=esc(odds["project"]), promised=odds["target"],
+        runs=f"{odds['runs']:,}", all=str(counts["systems_catalogued"]),
+        running=str(counts["systems_runnable"]),
+        enforced=str(counts["rules_enforced"]),
+        rules=str(counts["rules_catalogued"]), systems="\n".join(lines),
+        data=json.dumps(odds, separators=(",", ":")).replace("<", "\\u003c"))
+
+
+def _where(link: str) -> str:
+    """Another guide is a page here, and a file of the project is on GitHub."""
+    if link.startswith("../"):
+        return f"{GITHUB}/blob/main/{link[3:]}"
+    return re.sub(r"^(\w+)\.md\b", r"\1.html", link)
+
+
+def _inline(text: str) -> str:
+    """Links, code and bold in one line of Markdown."""
+    parts = re.split(r"(`[^`]+`|(?<!!)\[(?:`[^`]+`|[^\]`])+\]\([^)]+\))", text)
+    for n, part in enumerate(parts):
+        if n % 2 and part[0] == "`":
+            parts[n] = f"<code>{esc(part[1:-1], False)}</code>"
+        elif n % 2:
+            words, _, link = part[1:-1].rpartition("](")
+            parts[n] = f'<a href="{_where(link)}">{_inline(words)}</a>'
+        else:
+            parts[n] = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>",
+                              esc(part, False))
+    return "".join(parts)
+
+
+def _picture(alt: str, where: str) -> str:
+    size = ""
+    if where.endswith(".svg"):
+        found = re.search(r'width="(\d+)" height="(\d+)"', (
+            DOCS / where).read_text(encoding="utf-8"))
+        if found:
+            size = f' width="{found[1]}" height="{found[2]}"'
+    return (f'<p class="picture"><img src="{where}"{size} loading="lazy" '
+            f'alt="{esc(alt)}"></p>')
+
+
+def markdown(text: str) -> str:
+    """The Markdown that the guides are written in, as HTML."""
+    out: list[str] = []
+    blocks = re.split(r"\n{2,}(?![^\n]*\n?```\Z)", text.strip() + "\n")
+    # a fence may have empty lines in it
+    joined: list[str] = []
+    for block in blocks:
+        if joined and joined[-1].count("```") % 2:
+            joined[-1] += "\n\n" + block
+        else:
+            joined.append(block)
+    for block in joined:
+        block = block.strip("\n")
+        if block.startswith("```"):
+            code = block.split("\n", 1)[1].rsplit("```", 1)[0].rstrip("\n")
+            out.append(f'<pre tabindex="0"><code>{esc(code, False)}'
+                       f"</code></pre>")
+        elif found := re.match(r"(#+) (.*)", block):
+            level = len(found[1])
+            ident = re.sub(r"\W+", "-", found[2].lower()).strip("-")
+            out.append(f'<h{level} id="{ident}">{_inline(found[2])}'
+                       f"</h{level}>")
+        elif found := re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", block):
+            out.append(_picture(found[1], found[2]))
+        elif re.match(r"(-|\d+\.) ", block):
+            tag = "ul" if block[0] == "-" else "ol"
+            items = re.split(r"\n(?=(?:-|\d+\.) )", block)
+            out.append(f"<{tag}>\n" + "\n".join(
+                "<li>" + _inline(" ".join(re.sub(
+                    r"^(-|\d+\.) ", "", i).split())) + "</li>"
+                for i in items) + f"\n</{tag}>")
+        elif block.startswith("|"):
+            rows = [[_inline(c.strip()) for c in re.split(
+                r"(?<!\\)\|", line.strip("|"))] for line in block.split("\n")]
+            head = "".join(f'<th scope="col">{c}</th>' if c else "<td></td>"
+                           for c in rows[0])
+            body = "\n".join("<tr>" + "".join(f"<td>{c}</td>" for c in row)
+                             + "</tr>" for row in rows[2:])
+            out.append(
+                '<table class="ledger">'
+                + (f"<thead><tr>{head}</tr></thead>" if any(rows[0]) else "")
+                + f"\n<tbody>\n{body}\n</tbody></table>")
+        else:
+            out.append(f"<p>{_inline(' '.join(block.split()))}</p>")
+    return "\n".join(out)
+
+
+def guide(name: str) -> str:
+    text = (DOCS / f"{name}.md").read_text(encoding="utf-8")
+    title = text.partition("\n")[0].lstrip("# ")
+    about = " ".join(re.sub(r"[`*]", "", text.split("\n\n")[1]).split())
+    links = "\n".join(
+        f'<a href="{n}.html"{" aria-current=page" if n == name else ""}>'
+        f"{shown}</a>" for n, (shown, _) in GUIDES.items())
+    return _filled("guide.html", policy=POLICY, home=HOME, github=GITHUB,
+                   name=name, title=esc(title), about=esc(about[:300]),
+                   colour=GUIDES[name][1], guides=links, body=markdown(text))
+
+
+def built() -> dict[str, str]:
+    """Every page, by its name in docs/."""
+    pages = {"index.html": index(), **{
+        f"{name}.html": guide(name) for name in GUIDES}}
+    places = "".join(f"<url><loc>{HOME}{'' if n == 'index.html' else n}"
+                     f"</loc></url>\n" for n in pages)
+    return {**pages, ".nojekyll": "", "sitemap.xml": (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.'
+        f'sitemaps.org/schemas/sitemap/0.9">\n{places}</urlset>\n')}
+
+
+if __name__ == "__main__":
+    for name, text in built().items():
+        (DOCS / name).write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote docs/{name}")

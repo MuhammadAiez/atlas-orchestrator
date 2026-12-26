@@ -3,6 +3,12 @@
 [![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+**[Three free tools that check before it is too late](https://muhammadaiez.github.io/atlas-orchestrator/)**:
+[AgentGate](https://muhammadaiez.github.io/atlas-orchestrator/agentgate.html) checks what your AI apps do,
+[sqlguard](https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html) what they ask your database, and
+[critpath](https://muhammadaiez.github.io/atlas-orchestrator/critpath.html) what a project plan promises. All of them come with
+`pipx install atlas-governed`, and all of them are built on what follows.
+
 **A governed agent orchestrator. Zero dependencies. L0/L1/L2 hierarchy, a policy gate on every action, and an audit trail you can query.**
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
@@ -50,8 +56,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.19.0**, which runs 19 of the forty
-catalogued systems and enforces 154 of their 265 governance rules. Every
+The latest published release is **0.20.0**, which runs 20 of the forty
+catalogued systems and enforces 160 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -114,7 +120,7 @@ critpath forecast plan.xml --html report.html   # the odds, and a page
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/critpath.md)
-says how far to trust it. The command ships in 0.20.0.
+says how far to trust it.
 
 ## Try it against a real model
 
@@ -298,9 +304,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.19.0 prints
-nineteen of these: project-nexus is the twentieth and ships in 0.20.0.
-[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.20.0 prints the
+same twenty; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
+ran.
 
 ```
   aegis
@@ -1175,7 +1181,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1943 tests covering policy ordering**, the approval gate, and the rest of
+**1954 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1278,7 +1284,8 @@ that is slow, and none may answer before it has read. Plans are read from files
 that MPXJ wrote, and have to give the dates that MPXJ worked out. The odds of
 `critpath` are held to made-up buildings whose crews keep to a known truth. The
 encryption is held to its standard's own examples, and the sign-in to Node's
-certified provider where that is installed. Text made to
+certified provider where that is installed. The website is built again and
+compared, and may load nothing from anywhere else. Text made to
 slow a pattern down is redacted in the time its length takes. This project's
 own workflows are held to the supply-chain check that a release goes through.
 
@@ -1365,7 +1372,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 1943 tests
+tests/             # 1954 tests
 ```
 
 ## License

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>The picture that is shown with a link</title>
+<link rel="stylesheet" href="../../docs/site/style.css">
+<style>
+body{width:1200px;height:630px;overflow:hidden;position:relative;color:#fbfbf7}
+h1{font-size:168px;position:absolute;left:64px;top:70px}
+p{position:absolute;left:66px;bottom:44px;font-size:27px}
+.tray{position:absolute;right:52px;top:92px;width:400px;margin:0}
+.sheet{display:block;min-height:0;height:330px;padding:48px 28px 0}
+.sheet h2{font-size:50px}.sheet code{font-size:22px;display:block;margin-top:18px}
+.stamp{font-size:76px;right:20px;bottom:30px;animation:none}
+</style>
+<svg class="defs"><filter id="worn"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="grain"/><feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in" result="ink"/><feDisplacementMap in="ink" in2="grain" scale="2.2"/></filter></svg>
+<h1>Nothing<br>passes<br>unchecked.</h1>
+<div class="tray"><div class="sheet"><h2>Delete a table</h2><code>DROP TABLE orders</code><strong class="stamp refused">Refused</strong></div></div>
+<p>AgentGate, sqlguard and critpath: three free tools that check first.</p>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>critpath: when will the project really be finished?</title>
+<meta name="description" content="A project plan gives one finish date, as if every task took exactly as long as planned. They never do. critpath reads your plan, plays it out thousands of times, and tells you how likely each date is, which tasks decide it, and what could win time back.">
+<link rel="canonical" href="https://muhammadaiez.github.io/atlas-orchestrator/critpath.html">
+<meta property="og:title" content="critpath: when will the project really be finished?">
+<meta property="og:image" content="https://muhammadaiez.github.io/atlas-orchestrator/site/share.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body class="reading white">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="https://muhammadaiez.github.io/atlas-orchestrator/">Atlas</a>
+<nav aria-label="Guides">
+<a href="agentgate.html">AgentGate</a>
+<a href="sqlguard.html">sqlguard</a>
+<a href="critpath.html" aria-current=page>critpath</a>
+<a href="https://github.com/MuhammadAiez/atlas-orchestrator">GitHub</a>
+</nav>
+</header>
+<main id="main" class="guide">
+<h1 id="critpath-when-will-the-project-really-be-finished">critpath: when will the project really be finished?</h1>
+<p>A project plan gives one finish date, as if every task took exactly as long as planned. They never do. <code>critpath</code> reads your plan, plays it out thousands of times, and tells you how likely each date is, which tasks decide it, and what could win time back.</p>
+<p>It reads plans from <strong>Microsoft Project</strong> (saved as XML) and <strong>Primavera P6</strong> (XER or XML). It runs on your computer, needs nothing but Python 3.10 or newer, and sends nothing anywhere.</p>
+<h2 id="1-install-it">1. Install it</h2>
+<pre tabindex="0"><code>pipx install atlas-governed</code></pre>
+<h2 id="2-try-it-on-a-made-up-project">2. Try it on a made-up project</h2>
+<pre tabindex="0"><code>critpath sample</code></pre>
+<p>This writes a school under construction, two finished projects, and a report from the site, into the folder <code>critpath-sample</code>.</p>
+<h2 id="3-ask-for-the-odds">3. Ask for the odds</h2>
+<pre tabindex="0"><code>critpath forecast plan.xml --history finished-1.xml --html report.html</code></pre>
+<p class="picture"><img src="critpath/forecast.svg" width="648" height="442" loading="lazy" alt="The plan says 21 December, and the odds say January"></p>
+<p>The plan says 21 December. The odds say that this will not happen, and that the electricians are the reason. On the finished projects they took longer than planned, and <code>critpath</code> learned that from them.</p>
+<p>The page has the same as charts:</p>
+<p class="picture"><img src="critpath/odds.svg" width="940" height="284" loading="lazy" alt="How often each finish date came up, with the promised date at the far left"></p>
+<p class="picture"><img src="critpath/tasks.svg" width="940" height="574" loading="lazy" alt="Each task as planned and as it is likely to go"></p>
+<p>To ask about another date, add <code>--by 2027-01-15</code>.</p>
+<h2 id="4-look-for-ways-to-win-time">4. Look for ways to win time</h2>
+<p>Say which trades can do their areas in any order. No file knows that, and concrete does not wait for opinions. <code>critpath suggest plan.xml</code> lists the trades that you can choose from.</p>
+<pre tabindex="0"><code>critpath suggest plan.xml --history finished-1.xml --any-order Electrical</code></pre>
+<p class="picture"><img src="critpath/suggest.svg" width="720" height="252" loading="lazy" alt="Two ways to finish earlier: another order, or a second crew"></p>
+<p>Each way was tested against the plan as it is, with what happened on the finished projects. What does not win half a day, in 8 of 10 trials, is not shown.</p>
+<h2 id="5-decide">5. Decide</h2>
+<pre tabindex="0"><code>critpath apply plan.xml proposal.json --out new-plan.xml</code></pre>
+<p>It shows what would change, and asks you. Only a person at a terminal can say yes. Your plan is never changed: the new one is another file, in the same format. Open it in Microsoft Project or Primavera, and look at it there.</p>
+<h2 id="for-an-ai-app">For an AI app</h2>
+<pre tabindex="0"><code>claude mcp add plan -- critpath serve /path/to/plan.xml</code></pre>
+<p>The app can then ask for the odds, for what is wrong with the plan, and for ways to win time. It cannot change anything.</p>
+<h2 id="what-the-site-knows">What the site knows</h2>
+<p>A file such as this one, given with <code>--site</code>, tells <code>critpath</code> what has happened since the plan was saved:</p>
+<pre tabindex="0"><code>date: "2026-10-02"
+progress:
+  - {task: "Raise the frame, North wing", left: 1.5}
+deliveries:
+  - {task: "Raise the frame, East wing", arrives: "2026-10-30", what: steel}
+weather:
+  - {days: ["2026-10-05"], stops: [Steel]}</code></pre>
+<h2 id="how-far-you-can-trust-it">How far you can trust it</h2>
+<ul>
+<li>It was tested on 400 made-up buildings whose crews keep to a known pattern. Dates given 8 chances in 10 were met in about 8 of 10. Real sites have surprises that no earlier project had, so take the odds as the better case.</li>
+<li>It learns from finished tasks that have a planned time: a baseline in Microsoft Project, or the planned duration in Primavera. Without at least 12 of them it says "Assumed", and then it is a guess with a chart.</li>
+<li>The dates it works out were compared with those of MPXJ, a library that reads and schedules both programs' files, on 62 plans. They were the same but in four: in two, work would have begun before the project did, and in two MPXJ contradicts itself. It has not been tried with files saved by Microsoft Project or Primavera themselves.</li>
+<li>It treats a "must start on" date as "not before". It does not split tasks, level resources, or follow links to other files. <code>critpath check plan.xml</code> says what it left out.</li>
+<li>A second crew costs money, and <code>critpath</code> does not know how much.</li>
+</ul>
+</main>
+<footer>
+<p><a href="https://muhammadaiez.github.io/atlas-orchestrator/">All three tools</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/critpath.md">This guide on GitHub</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">Report a fault</a></p>
+</footer>
+</body>
+</html>

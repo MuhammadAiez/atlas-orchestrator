@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AgentGate: see and control what your AI apps do</title>
+<meta name="description" content="Apps such as Claude Desktop, Cursor, VS Code and Claude Code can start small programs called MCP servers. A server gives the AI tools: read a file, send a message, run a command. The app starts it with your rights, so it can do what you can do.">
+<link rel="canonical" href="https://muhammadaiez.github.io/atlas-orchestrator/agentgate.html">
+<meta property="og:title" content="AgentGate: see and control what your AI apps do">
+<meta property="og:image" content="https://muhammadaiez.github.io/atlas-orchestrator/site/share.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body class="reading pink">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="https://muhammadaiez.github.io/atlas-orchestrator/">Atlas</a>
+<nav aria-label="Guides">
+<a href="agentgate.html" aria-current=page>AgentGate</a>
+<a href="sqlguard.html">sqlguard</a>
+<a href="critpath.html">critpath</a>
+<a href="https://github.com/MuhammadAiez/atlas-orchestrator">GitHub</a>
+</nav>
+</header>
+<main id="main" class="guide">
+<h1 id="agentgate-see-and-control-what-your-ai-apps-do">AgentGate: see and control what your AI apps do</h1>
+<p>Apps such as Claude Desktop, Cursor, VS Code and Claude Code can start small programs called <strong>MCP servers</strong>. A server gives the AI tools: read a file, send a message, run a command. The app starts it with your rights, so it can do what you can do.</p>
+<p>AgentGate stands in between. It lets through what a policy allows, and writes every call down.</p>
+<p class="picture"><img src="agentgate/how.svg" width="760" height="250" loading="lazy" alt="An app reaches a server directly, or through AgentGate"></p>
+<p>It runs on your computer only. There is no account, nothing is sent anywhere, and it needs nothing but Python 3.10 or newer.</p>
+<h2 id="1-install-it">1. Install it</h2>
+<pre tabindex="0"><code>pipx install atlas-governed</code></pre>
+<p><code>uv tool install atlas-governed</code> works as well. Do not use <code>uvx</code> or <code>pipx run</code> for this. They make a copy that may be deleted later, and your apps could then not start the gate.</p>
+<h2 id="2-look-without-changing-anything">2. Look, without changing anything</h2>
+<pre tabindex="0"><code>agentgate</code></pre>
+<p>It finds the servers that your apps start, and says what is worth a look. It does not start or change any of them.</p>
+<p class="picture"><img src="agentgate/status.svg" width="864" height="309" loading="lazy" alt="Two servers that are not protected, and two warnings"></p>
+<h2 id="3-turn-it-on">3. Turn it on</h2>
+<pre tabindex="0"><code>agentgate on</code></pre>
+<p>It says what it will do and asks first. Then quit your app and open it again.</p>
+<p class="picture"><img src="agentgate/on.svg" width="696" height="575" loading="lazy" alt="Both servers are protected, and three tools are blocked"></p>
+<p>A server that does not start, or does not work through the gate, is left as it was.</p>
+<h2 id="4-see-what-was-blocked-and-change-your-mind">4. See what was blocked, and change your mind</h2>
+<pre tabindex="0"><code>agentgate blocked</code></pre>
+<p class="picture"><img src="agentgate/blocked.svg" width="648" height="214" loading="lazy" alt="Two blocked calls, and how to allow one of them"></p>
+<p>Allow a tool, or allow it for one folder only, or block one:</p>
+<pre tabindex="0"><code>agentgate allow notes share_note</code></pre>
+<pre tabindex="0"><code>agentgate allow files write_file --in ~/Documents/drafts</code></pre>
+<pre tabindex="0"><code>agentgate block files move_file</code></pre>
+<p>A change holds at once. There is no need to start your app again.</p>
+<p><code>agentgate tools</code> lists every tool and whether it can be used. <code>agentgate log</code> shows the latest calls, and <code>agentgate report</code> opens the whole log as a page:</p>
+<p class="picture"><img src="agentgate/report.png" loading="lazy" alt="Every call with its time, tool, decision and reason"></p>
+<h2 id="5-turn-it-off">5. Turn it off</h2>
+<pre tabindex="0"><code>agentgate off</code></pre>
+<p>Each app gets its file back as it was, to the character. If you have changed the file since, only the servers' entries are put back.</p>
+<h2 id="the-three-profiles">The three profiles</h2>
+<table class="ledger"><thead><tr><td></td><th scope="col">Reads</th><th scope="col">Saves files</th><th scope="col">Runs commands, deletes, pays, sends</th><th scope="col">Files with credentials</th></tr></thead>
+<tbody>
+<tr><td><strong>watch</strong></td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><strong>balanced</strong></td><td>yes</td><td>yes</td><td>blocked</td><td>blocked</td></tr>
+<tr><td><strong>strict</strong></td><td>yes</td><td>blocked</td><td>blocked</td><td>blocked</td></tr>
+</tbody></table>
+<p><code>balanced</code> is what you get. To see what your apps do before you block anything, start with <code>watch</code>:</p>
+<pre tabindex="0"><code>agentgate on --profile watch</code></pre>
+<p>Every profile writes each call down, with credentials taken out. What you have allowed or blocked yourself is kept when you change the profile.</p>
+<h2 id="if-something-is-wrong">If something is wrong</h2>
+<ul>
+<li><strong>A tool that you need is gone.</strong> It is blocked and hidden from the AI. See <code>agentgate tools</code>, then <code>agentgate allow SERVER TOOL</code>.</li>
+<li><strong>A server gained a tool after an update.</strong> <code>balanced</code> and <code>strict</code> block what nobody has looked at. Run <code>agentgate on</code> again, which looks at it.</li>
+<li><strong>You edited the policy and nothing works.</strong> A policy with a mistake in it blocks everything. <code>agentgate</code> says where the mistake is, and <code>agentgate reset</code> puts the file aside and writes a new one.</li>
+<li><strong>The log is damaged</strong>, after a power cut for example. No server behind the gate starts until you say that you have seen it: <code>agentgate log --start-over</code> keeps the old log and begins another.</li>
+<li><strong>Your app keeps its servers in another file.</strong> <code>agentgate on --file FILE</code> takes any that lists them under <code>mcpServers</code> or <code>servers</code>.</li>
+<li><strong>You want to delete AgentGate.</strong> Run <code>agentgate off</code> first. Your apps start the gate, and could not find it.</li>
+</ul>
+<p>Everything it keeps is in the folder <code>.agentgate</code> in your home folder: the policy, the log, and copies of the files it changed until you turn it off.</p>
+<h2 id="what-it-cannot-do">What it cannot do</h2>
+<ul>
+<li>It judges a tool by its name, its description and its arguments. A server that means harm can call a tool anything. Only run servers that you trust, and treat the gate as the second lock and not the first.</li>
+<li>The server itself is not confined. It is a program with your rights, and the gate only sees what the app asks of it.</li>
+<li>An AI that can run commands on your computer, through its app and not through a server, can also change the policy.</li>
+<li>A server that is reached by an <code>https://</code> address is listed and not protected.</li>
+<li>It has been used with the official MCP servers and inside Claude Code. It has not been tried inside Claude Desktop, Cursor or VS Code by its author. Their files are read and written as their documentation describes.</li>
+</ul>
+<p>For your own rules, conditions and tests, see the top of <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/agentgate_policy.py"><code>agentgate_policy.py</code></a>.</p>
+</main>
+<footer>
+<p><a href="https://muhammadaiez.github.io/atlas-orchestrator/">All three tools</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/agentgate.md">This guide on GitHub</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">Report a fault</a></p>
+</footer>
+</body>
+</html>

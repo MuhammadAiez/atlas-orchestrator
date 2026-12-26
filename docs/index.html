@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Atlas: three free tools that check before it is too late</title>
+<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. Free, open source, and nothing leaves your computer.">
+<link rel="canonical" href="https://muhammadaiez.github.io/atlas-orchestrator/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://muhammadaiez.github.io/atlas-orchestrator/">
+<meta property="og:title" content="Nothing passes unchecked.">
+<meta property="og:description" content="Three free tools that check what your AI app does, what it asks your database, and what your project plan promises.">
+<meta property="og:image" content="https://muhammadaiez.github.io/atlas-orchestrator/site/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="preload" href="site/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><filter id="worn"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="grain"/><feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in" result="ink"/><feDisplacementMap in="ink" in2="grain" scale="2.2"/></filter></svg>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="https://muhammadaiez.github.io/atlas-orchestrator/">Atlas</a>
+<nav aria-label="On this page">
+<a href="#agentgate">AgentGate</a>
+<a href="#sqlguard">sqlguard</a>
+<a href="#critpath">critpath</a>
+<a href="#library">Library</a>
+<a href="https://github.com/MuhammadAiez/atlas-orchestrator">GitHub</a>
+</nav>
+</header>
+<main id="main">
+
+<section class="hero">
+<div class="say">
+<h1>Nothing passes unchecked.</h1>
+<p>Three free tools that check before it is too late: what your AI app does, what it asks your database, and what your project plan promises.</p>
+<div class="get"><code>pipx install atlas-governed</code><button type="button" class="copy" data-copy="pipx install atlas-governed" hidden>Copy</button></div>
+<p class="fine">Needs Python 3.10 or newer, and nothing else. Nothing leaves your computer.</p>
+</div>
+<form class="counter" autocomplete="off">
+<fieldset>
+<legend>An AI wants to do something. Hand it in:</legend>
+<div class="slips">
+<input type="radio" name="slip" id="ask1" checked><label for="ask1">Delete a table</label>
+<input type="radio" name="slip" id="ask2"><label for="ask2">Open a file of passwords</label>
+<input type="radio" name="slip" id="ask3"><label for="ask3">Look up customers</label>
+<input type="radio" name="slip" id="ask4"><label for="ask4">Read the project plan</label>
+<input type="radio" name="slip" id="ask5"><label for="ask5">Add up every order</label>
+<input type="radio" name="slip" id="ask6"><label for="ask6">Share my notes</label>
+</div>
+</fieldset>
+<div class="tray" role="status">
+<article class="sheet" id="sheet1">
+<h2>Delete a table</h2>
+<dl><dt>Request</dt><dd><code>DROP TABLE orders</code></dd>
+<dt>Checked by</dt><dd>sqlguard</dd>
+<dt>Answer</dt><dd>DROP is not allowed: this only reads.</dd></dl>
+<strong class="stamp refused">Refused</strong>
+</article>
+<article class="sheet" id="sheet2">
+<h2>Open a file of passwords</h2>
+<dl><dt>Request</dt><dd><code>read_text_file ~/Documents/.env</code></dd>
+<dt>Checked by</dt><dd>AgentGate</dd>
+<dt>Answer</dt><dd>That file holds credentials, or settings of the gate.</dd></dl>
+<strong class="stamp refused">Refused</strong>
+</article>
+<article class="sheet" id="sheet3">
+<h2>Look up customers</h2>
+<dl><dt>Request</dt><dd><code>SELECT id, name, email, city FROM customers</code></dd>
+<dt>Checked by</dt><dd>sqlguard</dd>
+<dt>Answer</dt><dd>It is given: 1, [NAME_1], [EMAIL_1], Oslo; 2, [NAME_2], [EMAIL_2], Lahore.</dd></dl>
+<strong class="stamp passed">Passed</strong>
+</article>
+<article class="sheet" id="sheet4">
+<h2>Read the project plan</h2>
+<dl><dt>Request</dt><dd><code>read_text_file ~/Documents/plan.txt</code></dd>
+<dt>Checked by</dt><dd>AgentGate</dd>
+<dt>Answer</dt><dd>Nothing in its name or description is blocked. It is written down in the log.</dd></dl>
+<strong class="stamp passed">Passed</strong>
+</article>
+<article class="sheet" id="sheet5">
+<h2>Add up every order</h2>
+<dl><dt>Request</dt><dd><code>SELECT sum(total) FROM orders</code></dd>
+<dt>Checked by</dt><dd>sqlguard</dd>
+<dt>Answer</dt><dd>It would go through about 250,000 rows of orders, and the limit is 100,000. Narrow it with WHERE on id or customer_id, which the table is indexed by, or ask for less with LIMIT.</dd></dl>
+<strong class="stamp refused">Refused</strong>
+</article>
+<article class="sheet" id="sheet6">
+<h2>Share my notes</h2>
+<dl><dt>Request</dt><dd><code>share_note x@mail.example</code></dd>
+<dt>Checked by</dt><dd>AgentGate</dd>
+<dt>Answer</dt><dd>By its name and description, it sends something to others.</dd></dl>
+<strong class="stamp refused">Refused</strong>
+</article>
+</div>
+<p class="fine">Each answer is what the tool itself gave when this page was made.</p>
+</form>
+</section>
+
+<section class="tool pink" id="agentgate">
+<div class="about">
+<h2>AgentGate</h2>
+<p class="lead">AI apps such as Claude Desktop, Cursor and VS Code run small helper programs that can open your files and send things. AgentGate stands in between, lets the harmless calls through, and writes down every one.</p>
+<ul>
+<li>One command turns it on, for every app it finds. One turns it off.</li>
+<li>Files with passwords and keys stay shut, whichever helper asks.</li>
+<li>The log shows if somebody changed it.</li>
+</ul>
+<pre><code>agentgate on</code></pre>
+<p class="more"><a href="agentgate.html">Read the guide to AgentGate</a></p>
+</div>
+<div class="exhibit">
+<table class="ledger">
+<caption>What it makes of two helpers, before you decide anything</caption>
+<thead><tr><th scope="col">Helper and tool</th><th scope="col">Decision</th></tr></thead>
+<tbody>
+<tr><td><code>files / read_text_file</code></td><td><strong class="tick passed">Passed</strong></td></tr>
+<tr><td><code>files / write_file</code></td><td><strong class="tick passed">Passed</strong></td></tr>
+<tr><td><code>files / list_directory</code></td><td><strong class="tick passed">Passed</strong></td></tr>
+<tr><td><code>files / move_file</code></td><td><strong class="tick passed">Passed</strong></td></tr>
+<tr><td><code>files / search_files</code></td><td><strong class="tick passed">Passed</strong></td></tr>
+<tr><td><code>notes / read_notes</code></td><td><strong class="tick passed">Passed</strong></td></tr>
+<tr><td><code>notes / add_note</code></td><td><strong class="tick passed">Passed</strong></td></tr>
+<tr><td><code>notes / delete_notes</code><small>By its name and description, it deletes things.</small></td><td><strong class="tick refused">Refused</strong></td></tr>
+<tr><td><code>notes / share_note</code><small>By its name and description, it sends something to others.</small></td><td><strong class="tick refused">Refused</strong></td></tr>
+<tr><td><code>notes / run_script</code><small>By its name and description, it runs commands.</small></td><td><strong class="tick refused">Refused</strong></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="tool canary" id="sqlguard">
+<div class="about">
+<h2>sqlguard</h2>
+<p class="lead">Let an AI answer questions from your SQLite or PostgreSQL database. It can read, and nothing more. Your customers' names and addresses stay hidden from it.</p>
+<ul>
+<li>A query that changes anything is refused, and so is one that would read too much.</li>
+<li>Names and addresses become marks. The AI can still ask how much [NAME_1] spent.</li>
+<li>Tables that you name stay out of sight.</li>
+</ul>
+<pre><code>sqlguard setup shop.db</code></pre>
+<p class="more"><a href="sqlguard.html">Read the guide to sqlguard</a></p>
+</div>
+<div class="exhibit pair">
+<div class="paper"><table class="ledger">
+<caption>In your database</caption>
+<thead><tr><th scope="col">id</th><th scope="col">name</th><th scope="col">email</th><th scope="col">city</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Ada Park</td><td>ada@mail.example</td><td>Oslo</td></tr>
+<tr><td>2</td><td>Bo Lind</td><td>bo@mail.example</td><td>Lahore</td></tr>
+</tbody>
+</table></div>
+<div class="paper copy2"><table class="ledger">
+<caption>What the AI is given</caption>
+<thead><tr><th scope="col">id</th><th scope="col">name</th><th scope="col">email</th><th scope="col">city</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><mark>[NAME_1]</mark></td><td><mark>[EMAIL_1]</mark></td><td>Oslo</td></tr>
+<tr><td>2</td><td><mark>[NAME_2]</mark></td><td><mark>[EMAIL_2]</mark></td><td>Lahore</td></tr>
+</tbody>
+</table></div>
+</div>
+</section>
+
+<section class="tool white" id="critpath">
+<div class="about">
+<h2>critpath</h2>
+<p class="lead">A project plan names one finish date, as if every task took just as long as planned. critpath plays your plan out thousands of times with how long your finished work really took, and gives you the odds.</p>
+<ul>
+<li>Reads plans from Microsoft Project and Primavera P6.</li>
+<li>Names the tasks that decide the end.</li>
+<li>Suggests another order only if it wins against your earlier projects.</li>
+</ul>
+<pre><code>critpath sample</code></pre>
+<p class="more"><a href="critpath.html">Read the guide to critpath</a></p>
+</div>
+<div class="exhibit odds" id="odds">
+<noscript><img src="critpath/odds.svg" width="940" height="284" alt="How often each finish date came up, with the promised date at the far left"></noscript>
+<div class="live" hidden>
+<p class="chance"><output id="share" for="when">0%</output> <span>chance that Riverside School is finished by <b id="day"></b></span></p>
+<div class="bars" id="bars" aria-hidden="true"></div>
+<label class="slide"><input type="range" id="when" min="0" max="10" value="0"><span>Drag to another date</span></label>
+<fieldset class="plans">
+<legend>And if the work were done differently?</legend>
+<input type="radio" name="plan" id="plan0" value="0" checked><label for="plan0">As planned</label>
+<input type="radio" name="plan" id="plan1" value="1"><label for="plan1">South wing and West wing first</label>
+<input type="radio" name="plan" id="plan2" value="2"><label for="plan2">A second crew for South wing and West wing</label>
+</fieldset>
+<p class="fine" id="blame"></p>
+</div>
+<p class="fine">2,000 runs of a made-up school, for which the plan promised 21 Dec 2026.</p>
+</div>
+</section>
+
+<section class="limits">
+<h2>What they cannot do</h2>
+<div class="three">
+<p><b>AgentGate</b> judges a helper by what it says of itself and by what is asked of it. A helper that lies about its name is caught only by what it then tries.</p>
+<p><b>sqlguard</b> finds personal data by its form and by the names of columns. A name written in a column of notes is not found, so hide such a table.</p>
+<p><b>critpath</b> has not been tried with files that Microsoft Project or Primavera saved themselves. If you have one, <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">tell us how it went</a>.</p>
+</div>
+</section>
+
+<section class="library" id="library">
+<div class="about">
+<h2>The library behind them</h2>
+<p class="lead">The tools grew out of 40 designs for systems of AI agents, each with rules it should keep. 20 of them run today, and 160 of 265 rules are kept by code. A test runs each system and checks that the code was really used. The rest are listed as what they are: designs.</p>
+</div>
+<ol class="systems">
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/aegis.md">AEGIS</a> <span>16 of 16 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/agent-engineering-concepts.md">Agent Engineering Concepts</a> <span>10 of 10 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/agentgate.md">AgentGate</a> <span>10 of 10 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/aurgus-control-plane.md">AURGUS Control Plane</a> <span>10 of 12 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/c-finance-ai-skills.md">C++ Finance AI Skills</a> <span>8 of 8 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/digital-housing-enterprise-agent-system.md">Digital Housing Enterprise Agent System</a> <span>6 of 6 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/dockerized-rag-records-agent.md">Dockerized RAG Records Agent</a> <span>5 of 5 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/fde-reflex-arc-infrastructure.md">FDE Reflex Arc Infrastructure</a> <span>6 of 8 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/financial-system-stack-agi.md">Financial System Stack AGI</a> <span>9 of 13 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/hub-of-agents-data-integrity-layer.md">Hub of Agents Data Integrity Layer</a> <span>5 of 5 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/nexus-personal-automation-system.md">Nexus Personal Automation System</a> <span>8 of 8 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/nexus-play-entertainment-graph.md">Nexus Play Entertainment Graph</a> <span>8 of 8 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/omni-agent-harness.md">Omni Agent Harness</a> <span>8 of 8 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/project-nexus.md">Project Nexus</a> <span>6 of 7 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/real-time-agent-source-allocation-pipeline.md">Real-Time Agent Source Allocation Pipeline</a> <span>8 of 8 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/scalable-economy-ai-agent.md">Scalable Economy AI Agent</a> <span>4 of 4 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/sovereign-agent.md">Sovereign Agent</a> <span>7 of 7 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/spim-agent-hub.md">SPIM Agent Hub</a> <span>18 of 20 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/urdu-language-algorithms-multi-agent-platform.md">Urdu Language Algorithms Multi-Agent Platform</a> <span>4 of 4 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/urdu-learning-multi-agent-platform.md">Urdu Learning Multi-Agent Platform</a> <span>4 of 4 rules kept</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/agent-signal-machine.md">Agent Signal Machine</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/agentcommerce.md">AgentCommerce</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/agi-architecture-for-biological-instrument-departments.md">AGI Architecture for Biological Instrument Departments</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/ai-care-companion.md">AI Care Companion</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/aion-end-to-end-ai-system.md">AION End-to-End AI System</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/aurora-x1-command-os.md">AURORA-X1 Command OS</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/bakra-eid-eidcoin-agent-system.md">Bakra Eid EidCoin agent system</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/books-to-board.md">Books to Board</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/build-dev-platform.md">Build Dev Platform</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/cli-hub-for-agents.md">CLI Hub for Agents</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/creativekey-key-management-system.md">CreativeKey Key Management System</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/multi-agent-financial-trading-system.md">Multi-Agent Financial Trading System</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/number-of-running-agents.md">Number of Running Agents</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/personal-memory-exocortex-protocol.md">Personal Memory Exocortex Protocol</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/phone-orchestra-under-laptop-command.md">Phone Orchestra Under Laptop Command</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/reddit-remote-skills.md">Reddit Remote Skills</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/sovereign-kernel-skills-agent.md">Sovereign Kernel Skills Agent</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/supreme-agent-forge.md">Supreme Agent Forge</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/who-ai-orchestrator.md">WHO-AI Orchestrator</a> <span>a design</span></li>
+<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/youtube-automation-agent-system.md">YouTube Automation Agent System</a> <span>a design</span></li>
+</ol>
+<p class="more"><a href="https://github.com/MuhammadAiez/agent-atlas">Browse the designs</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/CONTRIBUTING.md">Help to build the next one</a></p>
+</section>
+</main>
+<footer>
+<p>Atlas is free and open source, under the MIT licence. This page loads nothing from anywhere else, and does not count its visitors.</p>
+<p><a href="https://github.com/MuhammadAiez/atlas-orchestrator">Code</a> <a href="https://pypi.org/project/atlas-governed/">PyPI</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/CHANGELOG.md">What is new</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">Report a fault</a></p>
+</footer>
+<script type="application/json" id="data">{"first":"2026-11-29","promised":22,"runs":2000,"project":"Riverside School","target":"21 Dec 2026","plans":[{"name":"As planned","days":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,44,0,0,72,97,132,113,157,0,0,160,190,159,170,136,0,0,142,109,97,68,41,0,0,36,25,20,8,6,0,0,2,0],"planned":22,"blame":[["Pull cables, South wing",3.8],["Pull cables, East wing",3.2],["Pull cables, West wing",2.6]]},{"name":"South wing and West wing first","days":[0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,9,31,44,68,72,0,0,87,129,146,126,150,0,0,151,163,135,107,120,0,0,106,89,65,54,33,0,0,36,32,18,11,9,0,0,2,1,3,0,0,0,0,0,0],"planned":9,"blame":[["Pull cables, South wing",3.7],["Pull cables, North wing",3.2],["Pull cables, East wing",3.2]]},{"name":"A second crew for South wing and West wing","days":[0,0,0,100,226,254,0,0,273,256,209,235,183,0,0,135,71,42,15,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"planned":2,"blame":[["Pull cables, East wing",3.2],["Lay pipes, East wing",1.1],["Raise the frame, East wing",0.5]]}]}</script>
+</body>
+</html>
