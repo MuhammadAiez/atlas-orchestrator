@@ -1,4 +1,5 @@
-// The page works without this. It adds the copy buttons and the odds.
+// The page works without this. It adds the copy buttons, the odds and the
+// calls.
 'use strict';
 (() => {
   for (const button of document.querySelectorAll('.copy')) {
@@ -60,6 +61,35 @@
       show();
     });
   });
-  document.querySelector('.live').hidden = false;
   show();
+
+  // when wellcheck asks and calls, by the limits that it gave itself
+  const { limits, plain, answer } = data.quiet, last = at('last');
+  const clock = (minutes) => [minutes / 60 % 24, minutes % 60]
+    .map((n) => String(Math.floor(n)).padStart(2, '0')).join(':')
+    + (minutes >= 1440 ? ' the next day' : '');
+  const line = (minutes, words) => {
+    const item = document.createElement('li');
+    const time = document.createElement('b');
+    time.textContent = clock(minutes);
+    item.append(time, words);
+    return item;
+  };
+  const wait = () => {
+    const began = last.value * 5;
+    let now = began;
+    while (now - began <= limits[Math.floor(now / 5) % limits.length]) now += 5;
+    at('moved').textContent = clock(began);
+    last.setAttribute('aria-valuetext', `${clock(began)}, asked at `
+      + clock(now));
+    at('calls').replaceChildren(
+      line(now, 'Ada is asked if she is all right'),
+      line(now + answer, 'Mina\u2019s phone rings'),
+      line(now + 2 * answer, 'Sam\u2019s phone rings, and then it begins again'));
+    at('plain').textContent = 'With one limit for the whole day, Mina would '
+      + `hear at ${clock(began + plain + answer)}.`;
+  };
+  last.addEventListener('input', wait);
+  wait();
+  document.querySelectorAll('.live').forEach((e) => { e.hidden = false; });
 })();

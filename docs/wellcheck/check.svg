@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 499" width="672" height="499" role="img" aria-label="What wellcheck check history.csv --door front_door prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="672" height="499" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ wellcheck check history.csv --door front_door</text>
+<text class="t" x="20" y="96">history.csv: 58 whole days, 6 sensors, 9,500 signs of life</text>
+<text class="t" x="20" y="134">  At       longest quiet so far   asked after</text>
+<text class="t" x="20" y="153">  00:00    2h26                   3h11</text>
+<text class="t" x="20" y="172">  03:00    4h21                   5h06</text>
+<text class="t" x="20" y="191">  06:00    4h40                   5h25</text>
+<text class="t" x="20" y="210">  09:00    3h34                   4h19</text>
+<text class="t" x="20" y="229">  12:00    1h04                   2h00</text>
+<text class="t" x="20" y="248">  15:00    1h47                   2h32</text>
+<text class="t" x="20" y="267">  18:00    1h03                   2h00</text>
+<text class="t" x="20" y="286">  21:00    1h01                   2h00</text>
+<text class="t" x="20" y="324">  - Tried on 44 days, each time knowing only the days before. The person would</text>
+<text class="t" x="20" y="343">    have been asked twice, and the family called for nothing once, if nobody</text>
+<text class="t" x="20" y="362">    had answered the question.</text>
+<text class="t" x="20" y="381">  - If somebody at home had stopped moving between 8 and 20 o'clock, half of</text>
+<text class="t" x="20" y="400">    the time the family would have been called within 2h05. At any time of day</text>
+<text class="t" x="20" y="419">    or night: half within 2h10, 9 in 10 within 4h35, and all within 5h50.</text>
+<text class="t" x="20" y="438">  - One fixed limit for the whole day, with as few calls for nothing, would be</text>
+<text class="t" x="20" y="457">    4h30, and would have called within 4h30 by day, and within 4h20 and 4h38 at</text>
+<text class="t" x="20" y="476">    any time.</text>
+</svg>

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {policy}
-<title>Atlas: three free tools that check before it is too late</title>
+<title>Atlas: four free tools that check before it is too late</title>
 <meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. Free, open source, and nothing leaves your computer.">
 <link rel="canonical" href="{home}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{home}">
 <meta property="og:title" content="Nothing passes unchecked.">
-<meta property="og:description" content="Three free tools that check what your AI app does, what it asks your database, and what your project plan promises.">
+<meta property="og:description" content="Four free tools that check what your AI app does, what it asks your database, what your project plan promises, and whether a home has been quiet for too long.">
 <meta property="og:image" content="{home}site/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,6 +30,7 @@
 <a href="#agentgate">AgentGate</a>
 <a href="#sqlguard">sqlguard</a>
 <a href="#critpath">critpath</a>
+<a href="#wellcheck">wellcheck</a>
 <a href="#library">Library</a>
 <a href="{github}">GitHub</a>
 </nav>
@@ -39,9 +40,9 @@
 <section class="hero">
 <div class="say">
 <h1>Nothing passes unchecked.</h1>
-<p>Three free tools that check before it is too late: what your AI app does, what it asks your database, and what your project plan promises.</p>
+<p>Four free tools that check before it is too late: what your AI app does, what it asks your database, what your project plan promises, and whether somebody who lives alone is well.</p>
 <div class="get"><code>pipx install atlas-governed</code><button type="button" class="copy" data-copy="pipx install atlas-governed" hidden>Copy</button></div>
-<p class="fine">Needs Python 3.10 or newer, and nothing else. Nothing leaves your computer.</p>
+<p class="fine">Needs Python 3.10 or newer, and nothing else. No account and no cloud.</p>
 </div>
 <form class="counter" autocomplete="off">
 <fieldset>
@@ -132,12 +133,38 @@
 </div>
 </section>
 
+<section class="tool mint" id="wellcheck">
+<div class="about">
+<h2>wellcheck</h2>
+<p class="lead">Somebody you love lives alone, and nobody wants a camera there. wellcheck learns from ordinary motion sensors how long it is usually quiet at each time of day, and calls the family when it is quiet for longer.</p>
+<ul>
+<li>Asks the person first. Moving about is answer enough.</li>
+<li>Calls one after another, until somebody says "I am looking after it".</li>
+<li>Works with Home Assistant, in that home, without a cloud.</li>
+<li>Needs the consent of the person who lives there, who can pause or stop it.</li>
+</ul>
+<pre><code>wellcheck sample</code></pre>
+<p class="more"><a href="wellcheck.html">Read the guide to wellcheck</a></p>
+</div>
+<div class="exhibit quiet" id="quiet">
+<noscript><img src="wellcheck/day.svg" width="940" height="340" alt="Through the day: the longest it was quiet at each hour, and after how long wellcheck asks"></noscript>
+<div class="live" hidden>
+<p class="moved">Ada last moved at <output id="moved" for="last">09:00</output></p>
+<label class="slide"><input type="range" id="last" min="0" max="287" value="108"><span>Drag to another time</span></label>
+<ol class="calls" id="calls"></ol>
+<p class="fine" id="plain"></p>
+</div>
+<p class="fine">A made-up home, after {days} days of learning.</p>
+</div>
+</section>
+
 <section class="limits">
 <h2>What they cannot do</h2>
 <div class="three">
 <p><b>AgentGate</b> judges a helper by what it says of itself and by what is asked of it. A helper that lies about its name is caught only by what it then tries.</p>
 <p><b>sqlguard</b> finds personal data by its form and by the names of columns. A name written in a column of notes is not found, so hide such a table.</p>
 <p><b>critpath</b> has not been tried with files that Microsoft Project or Primavera saved themselves. If you have one, <a href="{github}/issues">tell us how it went</a>.</p>
+<p><b>wellcheck</b> notices after hours, and an alarm button at once. It is no medical device. With two people or a large dog at home, it cannot tell who moves.</p>
 </div>
 </section>
 

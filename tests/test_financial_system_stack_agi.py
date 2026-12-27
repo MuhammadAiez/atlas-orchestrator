@@ -26,6 +26,24 @@ from .helpers import temp_workspace
 SLUG = "financial-system-stack-agi"
 
 
+_OPENED: list[fs.Ledger] = []
+_BEGIN = fs.Ledger.__init__
+
+
+def setUpModule() -> None:
+    """Each ledger is a database, and is closed when all are done with."""
+    def begin(self: fs.Ledger, *args: object, **more: object) -> None:
+        _BEGIN(self, *args, **more)
+        _OPENED.append(self)
+    fs.Ledger.__init__ = begin
+
+
+def tearDownModule() -> None:
+    fs.Ledger.__init__ = _BEGIN
+    while _OPENED:
+        _OPENED.pop().close()
+
+
 def ledger_with_books() -> fs.Ledger:
     ledger = fs.Ledger()
     ledger.migrate()

@@ -3,17 +3,19 @@
 [![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Three free tools that check before it is too late](https://muhammadaiez.github.io/atlas-orchestrator/)**:
+**[Four free tools that check before it is too late](https://muhammadaiez.github.io/atlas-orchestrator/)**:
 [AgentGate](https://muhammadaiez.github.io/atlas-orchestrator/agentgate.html) checks what your AI apps do,
-[sqlguard](https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html) what they ask your database, and
-[critpath](https://muhammadaiez.github.io/atlas-orchestrator/critpath.html) what a project plan promises. All of them come with
+[sqlguard](https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html) what they ask your database,
+[critpath](https://muhammadaiez.github.io/atlas-orchestrator/critpath.html) what a project plan promises, and
+[wellcheck](https://muhammadaiez.github.io/atlas-orchestrator/wellcheck.html) whether somebody who lives alone
+is well. All of them come with
 `pipx install atlas-governed`, and all of them are built on what follows.
 
 **A governed agent orchestrator. Zero dependencies. L0/L1/L2 hierarchy, a policy gate on every action, and an audit trail you can query.**
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 160 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 510 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 168 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 544 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -122,6 +124,22 @@ critpath forecast plan.xml --html report.html   # the odds, and a page
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/critpath.md)
 says how far to trust it.
 
+## Notice when a home is quiet for too long
+
+`wellcheck` learns from the motion sensors in Home Assistant how long it is
+usually quiet at each time of day in the home of somebody who lives alone. When
+it is quiet for longer it asks them, and then calls the family until somebody
+answers. There is no camera, and it needs the consent of who lives there.
+
+```bash
+wellcheck sample                                 # a made-up home to try it on
+wellcheck check history.csv --door front_door    # how well it would have done
+```
+
+[Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/wellcheck.md)
+has what it did in 24 real homes, and what it cannot do. The command ships in
+0.21.0.
+
 ## Try it against a real model
 
 One API key, no dependencies, and the model writes the plan:
@@ -184,19 +202,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-20 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+21 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the twenty-first system, the tool will tell you which one is
+If you want to add the twenty-second system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 20 that do not run by how much governance they carry,
+It ranks the 19 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -256,7 +274,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Twenty of the forty have had that work done. The AURGUS control plane is the
+Twenty-one of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -304,9 +322,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.20.0 prints the
-same twenty; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
-ran.
+The listing below is this source tree's. An installed 0.20.0 prints
+twenty of these: ai-care-companion is the twenty-first and ships in 0.21.0.
+[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -318,6 +336,9 @@ ran.
   agentgate
     A firewall between an AI app and its MCP servers: it scans what the app would start, passes on only the calls a YAML policy allows, and logs each decision so that a change to it shows.
     governance: 10/10 rules enforced
+  ai-care-companion
+    A hub in the home of somebody who lives alone: it asks when it has been quiet for too long, sees a fall, and calls the family until a named person answers. Nothing is kept without consent, and taking that back destroys it. wellcheck does the watching, for any home with Home Assistant.
+    governance: 8/8 rules enforced
   aurgus-control-plane
     A curator agent's skill proposals are swept for credentials, scored on a held-out set, gated by policy and a human, then promoted with evidence and rolled back on canary regression.
     governance: 10/12 rules enforced
@@ -370,14 +391,14 @@ ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-20 of 40 catalogued systems run.
-160 of 265 catalogued governance rules are enforced in code
+21 of 40 catalogued systems run.
+168 of 265 catalogued governance rules are enforced in code
 (11 stated by a running system's design and declared unmet).
 ```
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 160, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 168, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1181,7 +1202,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**1954 tests covering policy ordering**, the approval gate, and the rest of
+**2067 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1210,7 +1231,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All twenty systems, end to end.** The Hub-blackout and mind-blackout
+**All twenty-one systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1284,7 +1305,9 @@ that is slow, and none may answer before it has read. Plans are read from files
 that MPXJ wrote, and have to give the dates that MPXJ worked out. The odds of
 `critpath` are held to made-up buildings whose crews keep to a known truth. The
 encryption is held to its standard's own examples, and the sign-in to Node's
-certified provider where that is installed. The website is built again and
+certified provider where that is installed. The watch over a home is given days
+without waiting for them, and a stand-in for Home Assistant that speaks as the
+real one did, and breaks its messages off. The website is built again and
 compared, and may load nothing from anywhere else. Text made to
 slow a pattern down is redacted in the time its length takes. This project's
 own workflows are held to the supply-chain check that a release goes through.
@@ -1367,12 +1390,12 @@ atlas/
   wasm.py          # a WebAssembly sandbox
   demo.py          # the demonstration system
   cli.py           # atlas demo / catalog / systems / secrets / tools / info / audit
-  systems/         # the 20 that run, and their governance coverage
+  systems/         # the 21 that run, and their governance coverage
 examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 1954 tests
+tests/             # 2067 tests
 ```
 
 ## License
