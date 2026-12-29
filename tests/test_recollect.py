@@ -63,7 +63,7 @@ class TestTheCommand(Case):
         code, said = self.run_it("import", "--keep", *self.sample())
         self.assertEqual(code, 0, said)
         self.assertIn("5 new, 0 changed, 0 known already (ChatGPT: 5)", said)
-        self.assertIn("1 passwords or keys stood in 1 chats", said)
+        self.assertIn("1 password or key in 1 chat, left out", said)
         self.assertIn("'Script to rename holiday photos'", said)
         key = re.search(r"sk-\w+", json.dumps(exports()))
         self.assertNotIn(key.group(), said)
@@ -161,7 +161,7 @@ class TestTheCommand(Case):
     def test_each_call_ends_what_is_old_and_says_so(self):
         with self.store(-KEPT - 1) as store:
             store.note("zanzibar")
-        self.assertIn("1 chats ended", self.run_it("status")[1])
+        self.assertIn("the text of 1 chat has ended", self.run_it("status")[1])
 
     def test_dates(self):
         year, month, day = (recollect._time(t) for t in (

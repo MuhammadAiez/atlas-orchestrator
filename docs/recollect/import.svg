@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 648 233" width="648" height="233" role="img" aria-label="What recollect import --keep *.zip prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="648" height="233" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ recollect import --keep *.zip</text>
+<text class="t" x="20" y="96">chatgpt-export.zip: 5 new, 0 changed, 0 known already (ChatGPT: 5)</text>
+<text class="t" x="20" y="115">claude-export.zip: 4 new, 0 changed, 0 known already (Claude: 4)</text>
+<text class="t" x="20" y="134">deepseek-export.zip: 3 new, 0 changed, 0 known already (DeepSeek: 3)</text>
+<text class="t" x="20" y="172">  1 password or key in 1 chat, left out here. The company that you told</text>
+<text class="t" x="20" y="191">  them to has them, so change them:</text>
+<text class="t" x="20" y="210">    1 in 'Script to rename holiday photos'</text>
+</svg>

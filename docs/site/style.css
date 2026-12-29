@@ -8,7 +8,7 @@ font-weight:200 800;font-display:swap}
 font-weight:200 800;font-display:swap}
 
 :root{--carbon:#1f2f9e;--carbon-deep:#16227a;--ink:#141a3c;--soft:#4c5276;
---white:#fbfbf7;--canary:#fbe57c;--mint:#bfe3cd;--pink:#f8c1cf;--red:#c0142c;--pass:#1f2f9e;
+--white:#fbfbf7;--canary:#fbe57c;--mint:#bfe3cd;--buff:#f6c98b;--pink:#f8c1cf;--red:#c0142c;--pass:#1f2f9e;
 --rule:#141a3c2e;--sheet:var(--white);
 --edge:clamp(20px,5vw,72px);--wide:1240px}
 *{box-sizing:border-box}
@@ -108,6 +108,7 @@ calc((100vw - var(--wide))/2 + var(--edge)))}
 .pink{background:var(--pink);--sheet:var(--pink)}
 .canary{background:var(--canary);--sheet:var(--canary)}
 .mint{background:var(--mint);--sheet:var(--mint)}
+.buff{background:var(--buff);--sheet:var(--buff)}
 .white{background:var(--white)}
 .tool{display:grid;gap:44px clamp(36px,6vw,96px);align-items:start;
 grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
@@ -188,6 +189,39 @@ border-bottom:1px solid var(--rule)}
 .quiet .fine{margin-top:14px;color:var(--soft)}
 .quiet img{width:100%;height:auto}
 
+/* ---- a drawer of index cards ---------------------------------------- */
+.drawer .slips label:hover{background:#141a3c12}
+.drawer .slips input:checked+label{background:var(--ink);color:var(--white);
+border-color:var(--ink)}
+.drawer .slips input:focus-visible+label{outline-color:var(--ink)}
+.cards{position:relative;margin:34px 0 0;padding-top:26px}
+/* the cards behind it, each a little further back */
+.cards::before,.cards::after{content:"";position:absolute;height:60px;
+background:var(--white);border-bottom:2px solid var(--red)}
+.cards::before{left:26px;right:26px;top:0;opacity:.45}
+.cards::after{left:13px;right:13px;top:13px;opacity:.7}
+.card{display:none;position:relative;z-index:1;background:var(--white);
+padding:22px clamp(18px,3vw,34px) 30px;min-height:336px;
+animation:pull .3s cubic-bezier(.2,.8,.2,1) both}
+.drawer:has(#card1:checked) #found1,.drawer:has(#card2:checked) #found2,
+.drawer:has(#card3:checked) #found3,.drawer:has(#card4:checked) #found4,
+.drawer:has(#card5:checked) #found5{display:block}
+@supports not selector(:has(*)){.card{display:block;margin-bottom:18px}}
+@keyframes pull{0%{transform:translateY(-22px)}100%{transform:none}}
+.card h3{font:800 clamp(28px,2.9vw,38px)/1 Archivo,"Arial Narrow",sans-serif;
+font-stretch:68%;margin:0}
+.card .from{color:var(--soft);font-size:16px;padding:6px 0 12px;
+border-bottom:2px solid var(--red)}
+.card dl{margin:0 0 20px}
+.card dt{font-size:14px;color:var(--soft);padding-top:12px}
+.card dd{margin:0;padding-bottom:12px;border-bottom:1px solid #1f2f9e40;
+line-height:1.45}
+.card b{font-weight:700;text-decoration:underline;text-decoration-thickness:
+.14em;text-decoration-color:var(--red);text-underline-offset:.16em}
+.card mark{background:var(--ink);color:var(--white)}
+.typed{font-size:15px;color:var(--soft)}
+.drawer .fine{margin-top:16px}
+
 /* ---- the rest ------------------------------------------------------ */
 .limits{background:var(--ink);color:var(--white)}
 .limits h2{font-size:clamp(44px,5.6vw,76px)}
@@ -244,6 +278,6 @@ body{font-size:17px}
 .pair .copy2{margin-left:10px}
 }
 @media(prefers-reduced-motion:reduce){
-html{scroll-behavior:auto}.stamp{animation:none}.bars i{transition:none}
+html{scroll-behavior:auto}.stamp,.card{animation:none}.bars i{transition:none}
 }
 @media print{body,.hero,.library,.limits,footer{background:#fff;color:#000}}

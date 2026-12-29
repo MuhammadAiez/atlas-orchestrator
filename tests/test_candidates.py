@@ -120,8 +120,9 @@ class TestTheOrdering(unittest.TestCase):
                 self.assertGreaterEqual(higher.rules, lower.rules,
                                         f"{higher.slug} outranks "
                                         f"{lower.slug} with fewer rules")
-        self.assertGreater(compared, 10, "too few like-for-like pairs to "
-                                         "say anything")
+        # by how many are left: ten were enough while thirty were
+        self.assertGreater(compared, len(self.candidates) / 2,
+                           "too few like-for-like pairs to say anything")
 
     def test_naming_no_tools_is_a_discount_not_a_disqualification(self):
         toolless = [c for c in self.candidates

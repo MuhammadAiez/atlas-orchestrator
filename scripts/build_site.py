@@ -3,8 +3,8 @@
     python scripts/build_site.py
 
 The requests at the counter, the two tables, the odds and the times of the calls
-are not written down here: AgentGate, sqlguard, critpath and wellcheck are
-asked, on the same made-up examples as in their guides. The guides themselves become pages. The templates are in
+are not written down here: AgentGate, sqlguard, critpath, wellcheck and
+recollect are asked, on the same made-up examples as in their guides. The guides themselves become pages. The templates are in
 ``scripts/site``, and the styles, the script and the fonts in ``docs/site``.
 ``tests/test_site.py`` builds it all again and fails if a page is out of date.
 """
@@ -27,8 +27,11 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import draw_guide  # noqa: E402
 from atlas import catalog, systems  # noqa: E402
 from atlas.pii import Personal  # noqa: E402
+from atlas.redact import MARK as TAKEN  # noqa: E402
 from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
 from atlas.systems import critpath_files, critpath_show  # noqa: E402
+from atlas.systems import recollect, recollect_files  # noqa: E402
+from atlas.systems import recollect_show, recollect_store  # noqa: E402
 from atlas.systems.critpath_plan import DAY, Network, moment  # noqa: E402
 from atlas.systems.sqlguard_check import QueryRefused  # noqa: E402
 from atlas.systems.wellcheck_rhythm import (  # noqa: E402
@@ -42,7 +45,8 @@ CATALOGUE = "https://github.com/MuhammadAiez/agent-atlas"
 #: Each guide and the colour of its paper.
 GUIDES = {"agentgate": ("AgentGate", "pink"), "sqlguard": ("sqlguard",
           "canary"), "critpath": ("critpath", "white"),
-          "wellcheck": ("wellcheck", "mint")}
+          "wellcheck": ("wellcheck", "mint"),
+          "recollect": ("recollect", "buff")}
 RUNS = 2000
 #: Nothing may be loaded from another place, and no style or script may be in
 #: the page itself.
@@ -163,6 +167,43 @@ def quiet() -> dict[str, Any]:
             "answer": ANSWER // MINUTE, "days": home.days}
 
 
+#: What somebody might ask, and the words that they type for it.
+QUESTIONS = (("Which nights is the cabin ours?", "red cabin"),
+             ("How did I save my sourdough?", "sourdough oven light"),
+             ("What did I promise myself about work?", "promised myself"),
+             ("What stopped the knee pain?", "knee shoes"),
+             ("Where did I use my cloud key?", "cloud key"))
+
+
+def looked_up() -> list[dict[str, Any]]:
+    """What recollect finds first in the sample for each question."""
+    with tempfile.TemporaryDirectory() as folder:
+        store = recollect_store.Store(Path(folder) / "memory.db")
+        for path in recollect_show.write_sample(Path(folder) / "sample"):
+            for chat in recollect_files.Reading(path):
+                store.add(chat, keep=True)
+        found = []
+        for asked, words in QUESTIONS:
+            one = store.find(words, 1)[0]
+            found.append({
+                "asked": asked, "words": words, "title": one.title,
+                "from": recollect.NAMES[one.source],
+                "date": recollect._date(one.began),
+                "said": [("Ada" if me else "AI", recollect.snippet(
+                    text, words, 230)) for _, me, _, text in one.turns[:2]]})
+        store.close()
+        return found
+
+
+def _marked(text: str, words: str) -> str:
+    """The text with what was searched for underlined, and what recollect
+    left out as a black bar."""
+    stems = "|".join(re.escape(w[:max(4, len(w) - 2)])
+                     for w in recollect_store.words_of(words))
+    text = re.sub(rf"\b((?:{stems})\w*)", r"<b>\1</b>", esc(text), flags=re.I)
+    return text.replace(esc(TAKEN), f"<mark>{esc(TAKEN)}</mark>")
+
+
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
@@ -217,6 +258,18 @@ def index() -> str:
         f'<input type="radio" name="plan" id="plan{n}" value="{n}"'
         f'{"" if n else " checked"}><label for="plan{n}">{esc(p["name"])}'
         f"</label>" for n, p in enumerate(odds["plans"]))
+    memories = looked_up()
+    questions = "\n".join(
+        f'<input type="radio" name="card" id="card{n}"'
+        f'{" checked" if n == 1 else ""}><label for="card{n}">'
+        f'{esc(m["asked"])}</label>' for n, m in enumerate(memories, 1))
+    cards = "\n".join(
+        f'<article class="card" id="found{n}">\n<h3>{esc(m["title"])}</h3>\n'
+        f'<p class="from">{m["from"]}, {m["date"]}</p>\n<dl>' + "".join(
+            f'<dt>{who}</dt><dd>{_marked(text, m["words"])}</dd>'
+            for who, text in m["said"])
+        + f'</dl>\n<p class="typed"><code>recollect find {esc(m["words"])}'
+          f'</code></p>\n</article>' for n, m in enumerate(memories, 1))
     counts = systems.coverage()
     kept = {s.slug: s for s in systems.runnable()}
     lines = []
@@ -235,6 +288,7 @@ def index() -> str:
         before=_table(given["columns"], rows),
         after=_table(given["columns"], given["rows"]), plans=ways,
         project=esc(odds["project"]), promised=odds["target"],
+        questions=questions, cards=cards,
         days=str(home["days"]), runs=f"{odds['runs']:,}", all=str(counts["systems_catalogued"]),
         running=str(counts["systems_runnable"]),
         enforced=str(counts["rules_enforced"]),

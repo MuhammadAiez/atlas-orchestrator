@@ -126,6 +126,8 @@ def _said_chatgpt(message: Any) -> Turn | None:
             part = part.get("text")
         if isinstance(part, str) and part.strip():
             parts.append(_CITED.sub("", part).strip())
+    parts += [f"[{f['name']}]" for f in more.get("attachments") or []
+              if isinstance(f, dict) and f.get("name")]
     return Turn(role == "user", "\n\n".join(parts),
                 when(message.get("create_time")))
 

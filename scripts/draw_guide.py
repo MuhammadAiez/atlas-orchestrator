@@ -5,7 +5,8 @@
 For AgentGate it makes a home for somebody with two servers, runs the real
 commands there, and draws what they print. The servers' answers are written
 down here, so that nothing is downloaded or started. For sqlguard it makes a
-shop's database, for critpath a made-up building, and for wellcheck a home.
+shop's database, for critpath a made-up building, for wellcheck a home, and for
+recollect a year of somebody's chats.
 ``tests/test_guide.py``
 draws them again and fails if a picture is not what the program says now.
 """
@@ -23,7 +24,7 @@ import sys
 import tempfile
 import textwrap
 import warnings
-from datetime import date, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 from unittest import mock
@@ -37,6 +38,7 @@ from atlas.systems import agentgate_audit as audit  # noqa: E402
 from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
 from atlas.systems import critpath, critpath_show  # noqa: E402
+from atlas.systems import recollect, recollect_show  # noqa: E402
 from atlas.systems import wellcheck, wellcheck_show  # noqa: E402
 from atlas.systems.agentgate_policy import Policy  # noqa: E402
 from atlas.systems import sqlguard  # noqa: E402
@@ -236,6 +238,38 @@ def lived() -> tuple[tuple[str, str], str]:
             page.read_text("utf-8")
 
 
+def remembered() -> dict[str, tuple[str, str]]:
+    """What recollect says of Ada's year with three AIs, and what an app that
+    suggested two things to it has to wait for."""
+    with tempfile.TemporaryDirectory() as folder:
+        made = recollect_show.write_sample(Path(folder))
+        memory = Path(folder) / "memory"
+
+        def run(*words: str, says: tuple[str, ...] = ()) -> str:
+            answers = iter(says)
+
+            def ask(question: str) -> str:
+                answer = next(answers)
+                print(question + answer)
+                return answer
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                recollect.main(["--folder", str(memory), *words], ask)
+            return out.getvalue().strip("\n")
+        read = "\n".join(run("import", "--keep", str(p)) for p in made)
+        found = run("find", "red cabin")
+        store = recollect.Store(memory / "memory.db", lambda: datetime(
+            2026, 11, 2, 12, tzinfo=timezone.utc).timestamp())
+        store.suggest("Ada starts at the ferry company on 1 September.",
+                      "claude-code")
+        store.suggest("Ada likes long answers.", "claude-code")
+        store.close()
+        return {
+            "import": ("recollect import --keep *.zip", read),
+            "find": ("recollect find red cabin", found),
+            "review": ("recollect review", run("review", says=("yes", "no")))}
+
+
 def rhythm() -> Rhythm:
     """What is usual in that home."""
     clock = Clock(timezone.utc)
@@ -334,7 +368,8 @@ def drawn() -> dict[str, str]:
     check, day = lived()
     return {f"{folder}/{name}.svg": picture(*words) for folder, found in (
         ("agentgate", said()), ("sqlguard", asked()),
-        ("critpath", texts), ("wellcheck", {"check": check}))
+        ("critpath", texts), ("wellcheck", {"check": check}),
+        ("recollect", remembered()))
         for name, words in found.items()} | charts(
             page, "critpath/odds", "critpath/tasks") | charts(
             day, "wellcheck/day") | {

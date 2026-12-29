@@ -275,8 +275,8 @@ class Store:
         for week, counts in weeks.items():
             for word, count in counts.items():
                 self.db.execute(
-                    "INSERT INTO slices VALUES (?, ?, ?) ON CONFLICT DO "
-                    "UPDATE SET count = count + excluded.count",
+                    "INSERT INTO slices VALUES (?, ?, ?) ON CONFLICT "
+                    "(week, word) DO UPDATE SET count = count + excluded.count",
                     (week, word, count))
 
     def forget(self, chats: Iterable[int]) -> int:

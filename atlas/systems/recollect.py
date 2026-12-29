@@ -59,6 +59,10 @@ def ask_person(question: str) -> str:
     return input(question)
 
 
+def _many(count: int, one: str, more: str = "") -> str:
+    return f"{count:,} {one if count == 1 else more or one + 's'}"
+
+
 def _date(at: float) -> str:
     when = datetime.fromtimestamp(at, timezone.utc).astimezone()
     return f"{when.day} {when:%B %Y}"
@@ -220,9 +224,11 @@ def _import(store: Store, args: argparse.Namespace,
             print(f"  not read: {fault}")
         faults += len(reading.faults)
         if taken:
-            print(f"\n  {sum(n for n, _ in taken)} passwords or keys stood in "
-                  f"{len(taken)} chats. They were not taken over.\n  The "
-                  f"company that you told them to has them, so change them:")
+            found = _many(sum(n for n, _ in taken), "password or key",
+                          "passwords or keys")
+            print(f"\n  {found} in {_many(len(taken), 'chat')}, left out "
+                  f"here. The company that you told\n  them to has them, so "
+                  f"change them:")
             for n, title in taken[:20]:
                 print(f"    {n} in {title[:60]!r}")
             print()
@@ -311,7 +317,7 @@ def _review(store: Store, args: argparse.Namespace,
         if answer in ("yes", "y", "no", "n"):
             store.answer(ident, answer[0] == "y")
     if ending:
-        print(f"\nThe text of {len(ending)} chats ends within a week:")
+        print(f"\nEnds within a week: {_many(len(ending), 'chat')}")
         for ident, title, end in ending[:20]:
             print(f"  {ident:>5}  {title[:50]:<52}{_date(end)}")
         text = ask("Which should stay? Numbers, all, or Enter for none: ")
@@ -471,8 +477,8 @@ def main(argv: list[str] | None = None,
             return 0
         ended = store.sweep()
         if ended:
-            print(f"(The text of {ended} chats ended after "
-                  f"{KEPT // DAY} days.)")
+            print(f"(After {KEPT // DAY} days the text of "
+                  f"{_many(ended, 'chat')} has ended.)")
         return _VERBS[args.verb](store, args, ask)
     except KeyboardInterrupt:
         return 130

@@ -34,10 +34,28 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.22.0
 
-- systems running: 21 of 40
-- governance rules enforced: 168 of 265
+- systems running: 22 of 40
+- governance rules enforced: 174 of 265
 
-After 0.21.0 (this change) — 0.21.0 is published, uploaded on 2026-12-29,
+Stage 35 (this change) — The Personal Memory Exocortex runs, the twenty-second
+system, with all six of its rules enforced. Its personal half is a program of
+its own: `recollect` reads the files in which ChatGPT, Claude and DeepSeek give
+people their own chats, keeps them on that person's computer, and finds things
+in them, for the person and for the AI apps that they use now. Text ends after
+90 days unless it is marked to stay, passwords and keys are left out, and an app
+can suggest what to keep but not keep it.
+[docs/recollect.md](docs/recollect.md) is its guide, and the website has a page
+for it.
+On 293 questions of the public test LongMemEval that had no part in making it, a
+chat with the answer was among the first five in 98%.
+`scripts/measure_recollect.py` does it again.
+Building it found that odds from a price's own past said 94% and came true in
+84%, so that the confidence which has to exceed 85% is now what earlier odds of
+that size were worth; and that two notes of the same moment replaced each other.
+2150 tests. C3 reopened as designed: 0.21.0 runs twenty-one systems, and
+the tree runs twenty-two until 0.22.0 ships it.
+
+After 0.21.0 (`ed806b6` to `03146fa`) — 0.21.0 is published, uploaded on 2026-12-29,
 and installing it from PyPI reports 21 systems and 168 rules, the figures
 Stage 34 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to

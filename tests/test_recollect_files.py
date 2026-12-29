@@ -58,7 +58,7 @@ class TestTheSample(Case):
             for turn, text in zip(chat.turns, said):
                 self.assertIn(text.split("{key}")[0], turn.text)
                 self.assertNotIn("Let me think", turn.text)
-            self.assertAlmostEqual(chat.began, files.when(f"{day}T18:00:00Z"),
+            self.assertAlmostEqual(chat.began, files.when(f"{day}T11:00:00Z"),
                                    delta=1)
 
     def test_the_answer_that_was_replaced_is_said_and_not_taken(self):
@@ -103,9 +103,10 @@ class TestChatGPT(Case):
                  {"content_type": "audio_transcription", "text": "Hello"},
                  "and this"]
         (chat,), _ = self.read([chatgpt(node("a", None, [], "user", "", content={
-            "content_type": "multimodal_text", "parts": parts}),
+            "content_type": "multimodal_text", "parts": parts},
+            metadata={"attachments": [{"name": "a.pdf"}, {"id": "x"}]}),
             current_node="a")])
-        self.assertEqual(chat.turns[0].text, "Hello\n\nand this")
+        self.assertEqual(chat.turns[0].text, "Hello\n\nand this\n\n[a.pdf]")
 
     def test_without_a_current_node_the_newest_end_is_taken(self):
         rows = [node("a", None, ["b", "c"], "user", "Q"),
