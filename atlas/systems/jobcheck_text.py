@@ -26,6 +26,8 @@ from ..errors import AtlasError
 
 #: No post is longer than this, and a file that is holds something else.
 LARGEST = 4 << 20
+#: Nor are there so many signs in one, or in one of its sentences.
+MOST, LONGEST = 200_000, 2_000
 
 
 class Hidden(NamedTuple):
@@ -184,6 +186,9 @@ def of_text(text: str, name: str = "the text") -> Post:
     text, more = seen(text)
     lines = [" ".join(line.split()) for line in text.split("\n")]
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    if len(text) > MOST:
+        raise AtlasError(f"{name} has {len(text):,} signs of text, which no "
+                         f"post has")
     return Post(name, text, found + more, links=links)
 
 
@@ -268,7 +273,9 @@ def sentences(text: str) -> list[str]:
     text = re.sub(r"(?<=[^\n]{50})(?<![.!?:;])\n(?=[^\s\-*\u2022\d])", " ",
                   text)
     parts = re.split(r"(?<=[.!?\u3002])\s+(?=[\"'(\[]?[^\sa-z])|\n+", text)
-    return [p.strip() for p in parts if p and p.strip()]
+    # one that never ends is cut, or a search in it would not end
+    return [p[n:n + LONGEST].strip() for p in parts if p and p.strip()
+            for n in range(0, len(p), LONGEST) if p[n:n + LONGEST].strip()]
 
 
 def to_ai(text: str) -> list[str]:

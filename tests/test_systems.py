@@ -19,9 +19,9 @@ from atlas.errors import UnknownSystem
 
 
 class TestTheRegistry(unittest.TestCase):
-    def test_twenty_two_systems_run(self):
+    def test_twenty_three_systems_run(self):
         """A hard count and a hard list, so growth is a deliberate edit."""
-        self.assertEqual(len(systems.runnable()), 22)
+        self.assertEqual(len(systems.runnable()), 23)
         self.assertEqual(systems.slugs(), (
              "aegis",
              "agent-engineering-concepts",
@@ -40,6 +40,7 @@ class TestTheRegistry(unittest.TestCase):
              "personal-memory-exocortex-protocol",
              "project-nexus",
              "real-time-agent-source-allocation-pipeline",
+             "reddit-remote-skills",
              "scalable-economy-ai-agent",
              "sovereign-agent",
              "spim-agent-hub",

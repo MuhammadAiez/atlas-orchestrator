@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "cd80d149cd236fe0a5c70374714e4b79d5fc779a"
+  "commit": "b866e6693965f594e2501c4451951a370d7038b9"
  },
  "systems": [
   {
@@ -2051,7 +2051,7 @@
      "date": "2026-09-09"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/reddit_remote_skills.py"
   },
   {
    "slug": "scalable-economy-ai-agent",

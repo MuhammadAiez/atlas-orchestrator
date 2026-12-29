@@ -63,7 +63,7 @@ _WHATSAPP = r"(?:v?v?w*h?ha+t+a?t?s?[\W_]{0,3}s?[\W_]{0,2}a+p+p?|wass?ap+|" \
             r"wha[\W_]?tsapp)"
 _CHATS = rf"(?:{_WHATSAPP}|telegram|kakao ?talk|wechat|viber|line id|" \
          r"google hangouts?|hangouts?)"
-_NUMBER = r"\d[\d,.' ]*\d ?(?:k|K|lakhs?|LPA|L\b)?|\d ?(?:k|K|lakhs?|LPA)?"
+_NUMBER = r"\d[\d,.' ]{0,12}\d ?(?:k|K|lakhs?|LPA|L\b)?|\d ?(?:k|K|lakhs?|LPA)?"
 AMOUNT = rf"(?:{_COIN} ?(?:{_NUMBER})\+?|(?:{_NUMBER})\+? ?{_COIN}(?!\w))"
 _PER = r"(?:(?:/|per |an? |each |every |p\.? ?)(?P<per>hour|hr|h|day|week|wk|" \
        r"month|mo|year|yr|annum|a)\b|(?P<per2>hourly|daily|weekly|monthly|" \
@@ -101,7 +101,7 @@ _FEE = r"(?:registration|processing|training|onboarding|activation|joining|" \
        r"software|licen[cs]e|membership|administration|admin|laptop|document)"
 _PAYS = r"(?:pay|paying|submit|remit|transfer|deposit|send|top[- ]?up|" \
         r"recharge|invest|purchase|buy)"
-_WAGE = r"(?![\d,.]*\d)(?! ?[-\u2013] ?\d)(?! ?(?:/|per\b|an?\b|each\b|every\b|hourly|daily|weekly|monthly|" \
+_WAGE = r"(?![\d,.]{0,12}\d)(?! ?[-\u2013] ?\d)(?! ?(?:/|per\b|an?\b|each\b|every\b|hourly|daily|weekly|monthly|" \
         r"yearly|annual))"
 
 _RULES: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
@@ -113,7 +113,8 @@ _RULES: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
          rf"{AMOUNT}{_WAGE}.{{0,30}}\b{_FEE}(?: \w+)? (?:fees?|deposit|"
          rf"charges?|kit|cost)\b",
          rf"\b(?:registration|activation|joining|starter kit|deposit)\b "
-         rf"{AMOUNT}{_WAGE}",
+         rf"{AMOUNT}{_WAGE}|{AMOUNT}{_WAGE}.{{0,12}}\b(?:for|as) .{{0,12}}\b(?:"
+         rf"activation|registration|joining|verification)\b",
          rf"(?<!we )(?<!we will )(?<!to )\b{_PAYS}\b (?:only |just |a |an |"
          rf"the |us |your )?{AMOUNT}{_WAGE}(?! ?(?:in salary|base))",
          rf"\b(?:must|need(?:s)? to|have to|required to|please|kindly|then)"
@@ -182,7 +183,8 @@ _RULES: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
          r"\b(?:app|product|merchant|data|hotel) optimi[sz]ation\b.{0,120}\b"
          r"(?:part[- ]time|feedback|paid|earn|commission|tasks?)",
          r"\b(?:combination|combined|lucky|merged) orders?\b|\bnegative "
-         r"balance\b.{0,40}\b(?:clear|top|recharge|withdraw)",
+         r"balance\b.{0,40}\b(?:clear|top|recharge|withdraw)|\bclear\b.{0,20}"
+         r"\bnegative balance\b",
          r"\b(?:clear|top[- ]?up|recharge).{0,40}\bbefore (?:you can )?with"
          r"draw",
          r"\bdownload apps\b.{0,60}\b(?:paid|earn)",
@@ -244,7 +246,7 @@ _RULES: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
     (LOOK, "a free address", "The address is one that anybody can have",
      "A company writes from its own domain. Look the company up yourself and "
      "ask there whether it knows the job.", (
-         r"\b[\w.+-]+@(?:gmail|googlemail|yahoo|ymail|outlook|hotmail|live|"
+         r"(?<![\w.+-])[\w.+-]{1,64}@(?:gmail|googlemail|yahoo|ymail|outlook|hotmail|live|"
          r"aol|proton(?:mail)?|icloud|mail|gmx|zoho|yandex|rediffmail)\."
          r"(?:com|co\.\w\w|net|org|de|fr|in|me|ru)\b",
      )),
@@ -292,12 +294,12 @@ _RULES: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
      "Ask what the work is, and why nobody who can do it does it for that.", (
          rf"\b(?:earn|make|get|receive|income|salary|pay|payment|wages?)(?:ing)?s?"
          rf"\b"
-         rf".{{0,22}}(?:{AMOUNT}|\d[\d,.-]*).{{0,8}}(?:/ ?|\ba |\bper |\bevery |"
+         rf".{{0,22}}(?:{AMOUNT}|\d[\d,.-]{0,12}).{{0,8}}(?:/ ?|\ba |\bper |\bevery |"
          rf"\bin a )day\b",
          rf"\bearn(?:ing)?s? (?:up to |over |upto |an? extra |extra |between |"
          rf"an average of )?{AMOUNT}(?!.{{0,12}}\b(?:hour|hr|year|month|annum))",
          r"\b(?:daily|per day) (?:income|salary|wages?|pay|earnings?)\b"
-         rf"|(?:{AMOUNT}|\d[\d,.]*) ?(?:/|per |a )day\b.{{0,60}}\b(?:easy|"
+         rf"|(?:{AMOUNT}|\d[\d,.]{0,12}) ?(?:/|per |a )day\b.{{0,60}}\b(?:easy|"
          r"easily|home|phone|online)",
          rf"\b(?:extra|additional) (?:salary|income) of\b|{AMOUNT} ?(?:/|per |a )"
          rf"day\b.{{0,20}}\bpaid\b",
@@ -553,7 +555,7 @@ FACTS: tuple[tuple[str, Callable[[str], str]], ...] = (
     ("how to apply", lambda t: _first(
         r"\b((?:apply|send|submit|email|e-mail|dm|contact)\b[^\n]{0,30}(?:@|"
         r"https?:|www\.|link|resume|cv|portfolio|page|website|below|here|"
-        r"directly|online)[^\s,;]*)|([\w.+-]+@[\w-]+\.[\w.]+)", t)),
+        r"directly|online)[^\s,;]*)|(?<![\w.+-])([\w.+-]{1,64}@[\w-]{1,64}\.[\w.]{2,64})", t)),
 )
 
 #: What to ask for what is not said.
@@ -585,8 +587,10 @@ _MUST = tuple(re.compile(p, re.I) for p in (
 
 
 def check(post: Post) -> Checked:
+    # what a post says of itself, it says near its beginning
+    start = post.text[:20_000]
     facts = {name: said for name, find in FACTS
-             if (said := find(post.text)) and not to_ai(said)}
+             if (said := find(start)) and not to_ai(said)}
     asked, hidden = [], list(post.hidden)
     for sentence in sentences(post.text):
         if any(p.search(sentence) for p in _MUST) and not to_ai(sentence):
