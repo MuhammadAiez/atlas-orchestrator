@@ -117,7 +117,7 @@ class TestTheCommand(Case):
         self.assertIn("not read: conversations.json", said)
         code, said = self.run_it("import", "--keep", str(self.root / "no"))
         self.assertEqual(code, 2)
-        self.assertRegex(said, r"recollect: there is\s+no ")
+        self.assertRegex(said, r"recollect: there is\s+no\s")
 
     def test_notes_marks_and_deleting(self):
         _, said = self.run_it("note", "The", "dentist", "is", "Dr", "Berg")
