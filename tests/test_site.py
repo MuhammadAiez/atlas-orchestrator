@@ -17,7 +17,7 @@ from atlas import catalog, systems
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 PAGES = ("index.html", "agentgate.html", "sqlguard.html", "critpath.html",
-         "wellcheck.html")
+         "wellcheck.html", "recollect.html")
 
 
 def builder():
@@ -110,7 +110,8 @@ class TestTheSite(unittest.TestCase):
                         self.assertTrue((ROOT / where).is_file())
                     elif where.startswith("https://"):
                         self.assertRegex(where, r"^https://(github\.com/Muhamm"
-                                                r"adAiez/|pypi\.org/project/)")
+                                                r"adAiez/|pypi\.org/project/|"
+                                                r"arxiv\.org/abs/)")
                     else:
                         self.assertTrue((DOCS / (where or name)).is_file())
                     if part:
@@ -129,6 +130,20 @@ class TestTheSite(unittest.TestCase):
                 DOCS / "site" / name).is_file(), name)
         for word in ("http:", "https:", "@import", "fetch(", "import("):
             self.assertFalse(word in script or word in style, word)
+
+    def test_each_question_has_the_card_that_recollect_found(self):
+        cards = re.findall(r'<article class="card" id="found(\d)">\s*<h3>(.*?)'
+                           r"</h3>", self.front.text)
+        self.assertEqual([title for _, title in cards], [
+            "Lofoten itinerary", "Sourdough starter not rising",
+            "Leaving the job at the harbour", "Knee pain after running",
+            "Script to rename holiday photos"])
+        self.assertEqual(self.front.text.count('name="card"'), len(cards))
+        style = (DOCS / "site" / "style.css").read_text(encoding="utf-8")
+        for number, _ in cards:
+            self.assertIn(f"#card{number}:checked) #found{number}", style)
+        self.assertIn("<mark>[redacted]</mark>", self.front.text)
+        self.assertNotIn("sk-", self.front.text)
 
     def test_the_pages_are_well_made(self):
         for name, page in self.pages.items():

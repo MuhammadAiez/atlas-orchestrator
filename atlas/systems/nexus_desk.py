@@ -503,6 +503,7 @@ class Desk:
 
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         """Somebody hung up, or speaks no TLS: nobody has to know."""

@@ -8,15 +8,19 @@ Here the client is slow on purpose, so it shows every time and on any system.
 
 from __future__ import annotations
 
+import ast
 import importlib
 import pkgutil
 import socket
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from socketserver import StreamRequestHandler
 from unittest import mock
 
 import atlas
+from atlas.systems import digital_housing_enterprise_agent_system as housing
 from atlas.systems import dockerized_rag_records_agent as rag
 from atlas.systems import real_time_agent_source_allocation_pipeline as ap
 
@@ -73,7 +77,58 @@ def slowly(handler: type, verb: str) -> tuple[bytes, bytes]:
         thread.join(timeout=5)
 
 
+#: What Python has to make a server with. Each lets five callers wait.
+BARE = {"TCPServer", "ThreadingTCPServer", "HTTPServer",
+        "ThreadingHTTPServer"}
+
+
 class TestServers(unittest.TestCase):
+    def test_a_crowd_can_wait_at_every_server(self):
+        """Twenty-seven processes once called at the same moment. The bus was
+        busy, five could wait, and one gave up after twenty seconds."""
+        def name(node: ast.expr) -> str:
+            return getattr(node, "attr", getattr(node, "id", ""))
+        found = 0
+        for path in sorted(Path(atlas.__file__).parent.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                with self.subTest(path.name, line=getattr(node, "lineno", 0)):
+                    if isinstance(node, ast.Call):
+                        self.assertNotIn(name(node.func), BARE)
+                    if isinstance(node, ast.ClassDef) \
+                            and BARE & set(map(name, node.bases)):
+                        found += 1
+                        sizes = [n.value.value for n in node.body
+                                 if isinstance(n, ast.Assign)
+                                 and name(n.targets[0])
+                                 == "request_queue_size"]
+                        self.assertTrue(sizes and sizes[0] >= 64, node.name)
+        self.assertGreaterEqual(found, 14)
+
+    def test_the_housing_bus_answers_all_who_waited(self):
+        """The callers come first, and the server only then."""
+        class Late(housing._TcpServer):
+            def serve_forever(self, *args, **more):
+                self.go.wait(10)
+                super().serve_forever(*args, **more)
+        Late.go = threading.Event()
+
+        class Greets(StreamRequestHandler):
+            def handle(self) -> None:
+                self.wfile.write(b"INFO")
+        server = Late(None, Greets)
+        lines = []
+        try:
+            for _ in range(27):
+                lines.append(socket.create_connection(server.address, 5))
+            Late.go.set()
+            self.assertEqual({line.recv(4) for line in lines}, {b"INFO"})
+        finally:
+            Late.go.set()
+            for line in lines:
+                line.close()
+            server.stop()
+
     def test_none_answers_before_it_has_read(self):
         found = handlers()
         self.assertGreaterEqual(len(found), 9)

@@ -384,6 +384,9 @@ class Sandbox:
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.communicate()
+                    if watch.tripped:       # it was stopped, and is slow to go
+                        return {"error": f"it used more than "
+                                         f"{self.megabytes} MB"}
                     return {"error": f"it was still running after "
                                      f"{self.seconds:g} s"}
         if watch.tripped:

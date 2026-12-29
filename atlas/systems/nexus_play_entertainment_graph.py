@@ -871,6 +871,7 @@ class Ledger:
 
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64
 
     def __init__(self, owner: Any, handler: type) -> None:
         self.owner = owner

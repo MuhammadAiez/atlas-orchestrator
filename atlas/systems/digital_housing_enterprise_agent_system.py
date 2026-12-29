@@ -213,6 +213,9 @@ class PermanentLog:
 
 class _TcpServer(socketserver.ThreadingTCPServer):
     daemon_threads = True
+    # Twenty-seven processes call at once as they start. In a queue of five,
+    # which is the default, some are never answered.
+    request_queue_size = 64
     allow_reuse_address = False
 
     def __init__(self, owner: Any, handler: type) -> None:
@@ -730,6 +733,7 @@ class SocietyNetwork:
 
 class _HttpServer(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64
 
 
 class _ObjectHandler(BaseHTTPRequestHandler):

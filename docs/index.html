@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Atlas: four free tools that check before it is too late</title>
-<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. Free, open source, and nothing leaves your computer.">
+<title>Atlas: five free tools for you and your AI</title>
+<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. recollect finds what you once told an AI. Free, open source, and nothing leaves your computer.">
 <link rel="canonical" href="https://muhammadaiez.github.io/atlas-orchestrator/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://muhammadaiez.github.io/atlas-orchestrator/">
 <meta property="og:title" content="Nothing passes unchecked.">
-<meta property="og:description" content="Four free tools that check what your AI app does, what it asks your database, what your project plan promises, and whether a home has been quiet for too long.">
+<meta property="og:description" content="Four free tools that check before it is too late, and a fifth that finds what you once told ChatGPT, Claude or DeepSeek.">
 <meta property="og:image" content="https://muhammadaiez.github.io/atlas-orchestrator/site/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -31,6 +31,7 @@
 <a href="#sqlguard">sqlguard</a>
 <a href="#critpath">critpath</a>
 <a href="#wellcheck">wellcheck</a>
+<a href="#recollect">recollect</a>
 <a href="#library">Library</a>
 <a href="https://github.com/MuhammadAiez/atlas-orchestrator">GitHub</a>
 </nav>
@@ -40,7 +41,7 @@
 <section class="hero">
 <div class="say">
 <h1>Nothing passes unchecked.</h1>
-<p>Four free tools that check before it is too late: what your AI app does, what it asks your database, what your project plan promises, and whether somebody who lives alone is well.</p>
+<p>Four free tools that check before it is too late: what your AI app does, what it asks your database, what your project plan promises, and whether somebody who lives alone is well. A fifth remembers what you told your AIs.</p>
 <div class="get"><code>pipx install atlas-governed</code><button type="button" class="copy" data-copy="pipx install atlas-governed" hidden>Copy</button></div>
 <p class="fine">Needs Python 3.10 or newer, and nothing else. No account and no cloud.</p>
 </div>
@@ -223,6 +224,66 @@
 </div>
 </section>
 
+<section class="tool buff" id="recollect">
+<div class="about">
+<h2>recollect</h2>
+<p class="lead">You have told ChatGPT, Claude and DeepSeek a great deal, and each keeps it to itself. recollect reads the files in which they give you your own chats, keeps them on your computer, and finds things in them.</p>
+<ul>
+<li>One search over all of them, and over your notes.</li>
+<li>Claude Code, Claude Desktop and Cursor can ask it, so a new app does not start from nothing.</li>
+<li>Passwords and keys that you once pasted are left out, and you are told where they were.</li>
+<li>Text ends after 90 days unless you say that it stays. What you mark private is never shown to an app.</li>
+</ul>
+<pre><code>recollect sample</code></pre>
+<p class="more"><a href="recollect.html">Read the guide to recollect</a></p>
+</div>
+<form class="exhibit drawer" autocomplete="off">
+<fieldset>
+<legend>Ada asks about a year of her chats:</legend>
+<div class="slips">
+<input type="radio" name="card" id="card1" checked><label for="card1">Which nights is the cabin ours?</label>
+<input type="radio" name="card" id="card2"><label for="card2">How did I save my sourdough?</label>
+<input type="radio" name="card" id="card3"><label for="card3">What did I promise myself about work?</label>
+<input type="radio" name="card" id="card4"><label for="card4">What stopped the knee pain?</label>
+<input type="radio" name="card" id="card5"><label for="card5">Where did I use my cloud key?</label>
+</div>
+</fieldset>
+<div class="cards" role="status">
+<article class="card" id="found1">
+<h3>Lofoten itinerary</h3>
+<p class="from">Claude, 15 March 2026</p>
+<dl><dt>Ada</dt><dd>Booked the <b>red</b> <b>cabin</b> in Reine for four nights, 8 to 12 July.</dd></dl>
+<p class="typed"><code>recollect find red cabin</code></p>
+</article>
+<article class="card" id="found2">
+<h3>Sourdough starter not rising</h3>
+<p class="from">ChatGPT, 11 January 2026</p>
+<dl><dt>Ada</dt><dd>The <b>oven</b> <b>light</b> worked, it doubled in six hours. I will keep the ratio at 1:2:2 from now on.</dd><dt>AI</dt><dd>At 17 degrees it is slow. Put it somewhere at 24 to 26 degrees, such as the <b>oven</b> with only the <b>light</b> on, and feed it twice a day.</dd></dl>
+<p class="typed"><code>recollect find sourdough oven light</code></p>
+</article>
+<article class="card" id="found3">
+<h3>Leaving the job at the harbour</h3>
+<p class="from">DeepSeek, 21 February 2026</p>
+<dl><dt>Ada</dt><dd>I am thinking of leaving my job at the harbour office. I <b>promised</b> <b>myself</b> never to work past six again, and it is every week now.</dd></dl>
+<p class="typed"><code>recollect find promised myself</code></p>
+</article>
+<article class="card" id="found4">
+<h3>Knee pain after running</h3>
+<p class="from">DeepSeek, 19 September 2026</p>
+<dl><dt>Ada</dt><dd>My left <b>knee</b> hurts on the outside after about five kilometres. It began when I changed my <b>shoes</b>.</dd><dt>Ada</dt><dd>The old <b>shoes</b> fixed it.</dd></dl>
+<p class="typed"><code>recollect find knee shoes</code></p>
+</article>
+<article class="card" id="found5">
+<h3>Script to rename holiday photos</h3>
+<p class="from">DeepSeek, 18 April 2026</p>
+<dl><dt>Ada</dt><dd>Write a Python script that names photos by the date they were taken. My <b>cloud</b> <b>key</b> is <mark>[redacted]</mark>, use it for the upload.</dd><dt>AI</dt><dd>Here is a script that reads DateTimeOriginal with Pillow and renames each file. Do not put the <b>key</b> into the script: read it from the environment.</dd></dl>
+<p class="typed"><code>recollect find cloud key</code></p>
+</article>
+</div>
+<p class="fine">A made-up year with three AIs. Each card is what recollect found first.</p>
+</form>
+</section>
+
 <section class="limits">
 <h2>What they cannot do</h2>
 <div class="three">
@@ -230,13 +291,14 @@
 <p><b>sqlguard</b> finds personal data by its form and by the names of columns. A name written in a column of notes is not found, so hide such a table.</p>
 <p><b>critpath</b> has not been tried with files that Microsoft Project or Primavera saved themselves. If you have one, <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">tell us how it went</a>.</p>
 <p><b>wellcheck</b> notices after hours, and an alarm button at once. It is no medical device. With two people or a large dog at home, it cannot tell who moves.</p>
+<p><b>recollect</b> finds words, and no synonyms: who asks for a car does not find a vehicle. What an AI app reads in it goes to the company behind that app.</p>
 </div>
 </section>
 
 <section class="library" id="library">
 <div class="about">
 <h2>The library behind them</h2>
-<p class="lead">The tools grew out of 40 designs for systems of AI agents, each with rules it should keep. 21 of them run today, and 168 of 265 rules are kept by code. A test runs each system and checks that the code was really used. The rest are listed as what they are: designs.</p>
+<p class="lead">The tools grew out of 40 designs for systems of AI agents, each with rules it should keep. 22 of them run today, and 174 of 265 rules are kept by code. A test runs each system and checks that the code was really used. The rest are listed as what they are: designs.</p>
 </div>
 <ol class="systems">
 <li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/aegis.md">AEGIS</a> <span>16 of 16 rules kept</span></li>
@@ -253,6 +315,7 @@
 <li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/nexus-personal-automation-system.md">Nexus Personal Automation System</a> <span>8 of 8 rules kept</span></li>
 <li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/nexus-play-entertainment-graph.md">Nexus Play Entertainment Graph</a> <span>8 of 8 rules kept</span></li>
 <li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/omni-agent-harness.md">Omni Agent Harness</a> <span>8 of 8 rules kept</span></li>
+<li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/personal-memory-exocortex-protocol.md">Personal Memory Exocortex Protocol</a> <span>6 of 6 rules kept</span></li>
 <li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/project-nexus.md">Project Nexus</a> <span>6 of 7 rules kept</span></li>
 <li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/real-time-agent-source-allocation-pipeline.md">Real-Time Agent Source Allocation Pipeline</a> <span>8 of 8 rules kept</span></li>
 <li><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/scalable-economy-ai-agent.md">Scalable Economy AI Agent</a> <span>4 of 4 rules kept</span></li>
@@ -272,7 +335,6 @@
 <li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/creativekey-key-management-system.md">CreativeKey Key Management System</a> <span>a design</span></li>
 <li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/multi-agent-financial-trading-system.md">Multi-Agent Financial Trading System</a> <span>a design</span></li>
 <li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/number-of-running-agents.md">Number of Running Agents</a> <span>a design</span></li>
-<li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/personal-memory-exocortex-protocol.md">Personal Memory Exocortex Protocol</a> <span>a design</span></li>
 <li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/phone-orchestra-under-laptop-command.md">Phone Orchestra Under Laptop Command</a> <span>a design</span></li>
 <li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/reddit-remote-skills.md">Reddit Remote Skills</a> <span>a design</span></li>
 <li class=design><a href="https://github.com/MuhammadAiez/agent-atlas/blob/main/agents/sovereign-kernel-skills-agent.md">Sovereign Kernel Skills Agent</a> <span>a design</span></li>

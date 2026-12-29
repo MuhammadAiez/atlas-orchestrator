@@ -246,11 +246,15 @@ class MindHandler(BaseHTTPRequestHandler):
         pass
 
 
+class _HttpServer(HTTPServer):
+    request_queue_size = 64
+
+
 class MindServer:
     """A real socket, so closing it is a real outage."""
 
     def __init__(self) -> None:
-        self.httpd = HTTPServer(("127.0.0.1", 0), MindHandler)
+        self.httpd = _HttpServer(("127.0.0.1", 0), MindHandler)
         self.port = self.httpd.server_address[1]
         self.thread = threading.Thread(target=self.httpd.serve_forever,
                                        kwargs={"poll_interval": 0.01}, daemon=True)

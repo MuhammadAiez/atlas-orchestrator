@@ -223,6 +223,7 @@ class McpServer:
         self.instructions = instructions
         self.tools: dict[str, Tool] = {}
         self.ready = False
+        self.client = ""        # what the app at the other end calls itself
 
     def tool(self, name: str | None = None, description: str | None = None,
              ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
@@ -251,6 +252,9 @@ class McpServer:
             return None
         if method == "initialize":
             wanted = params.get("protocolVersion")
+            about = params.get("clientInfo")
+            if isinstance(about, dict):
+                self.client = str(about.get("name") or "")[:80]
             result: dict[str, Any] = {
                 "protocolVersion": (wanted if wanted in PROTOCOLS
                                     else PROTOCOLS[0]),

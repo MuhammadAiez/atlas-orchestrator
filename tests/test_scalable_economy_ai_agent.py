@@ -230,6 +230,17 @@ class TestRuleOneTheSandbox(_Folder):
             self.assertEqual(self.error("while True:\n    pass"),
                              "it used more than 512 MB")
 
+    def test_a_process_that_is_slow_to_go_is_not_called_slow(self):
+        """macOS once took its time to end what had been stopped for its
+        memory, and the time was blamed."""
+        class Tripped(se.MemoryWatch):
+            def _look(self):
+                self.tripped = True         # and it goes on for a while
+        with mock.patch.object(se, "MemoryWatch", Tripped):
+            self.assertEqual(
+                se.Sandbox(seconds=1.0).run("while True:\n    pass", SMALL),
+                {"error": "it used more than 512 MB"})
+
     def test_neither_key_nor_host_variable_is_inside(self):
         with mock.patch.dict(os.environ, {se.KEY_NAME: "sesame",
                                           "HOST_MARK": "x"}):

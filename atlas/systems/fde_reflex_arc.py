@@ -193,6 +193,10 @@ class HubStore:
             self.db.close()
 
 
+class _HttpServer(HTTPServer):
+    request_queue_size = 64
+
+
 class HubController:
     """POST /events ingests; POST /remote-action is the Spoke's endpoint.
 
@@ -226,7 +230,7 @@ class HubController:
             def log_message(self, *args):  # silence
                 return
 
-        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.server = _HttpServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}/events"
         self.thread = threading.Thread(
             target=self.server.serve_forever, kwargs={"poll_interval": 0.01},

@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "e206a71061f687b21b0f7664d6fc4b49c5976b8a"
+  "commit": "cd80d149cd236fe0a5c70374714e4b79d5fc779a"
  },
  "systems": [
   {
@@ -1812,7 +1812,7 @@
      "date": "2026-06-01"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/personal_memory_exocortex_protocol.py"
   },
   {
    "slug": "phone-orchestra-under-laptop-command",

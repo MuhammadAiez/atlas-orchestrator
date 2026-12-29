@@ -443,6 +443,7 @@ class ImapServer:
         class Tcp(socketserver.ThreadingTCPServer):
             daemon_threads = True
             allow_reuse_address = True
+            request_queue_size = 64
 
         self.tcp = Tcp(("127.0.0.1", 0), _Session)
         self.tcp.owner = self               # type: ignore[attr-defined]
