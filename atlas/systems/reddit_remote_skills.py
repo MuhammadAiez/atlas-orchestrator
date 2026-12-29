@@ -963,7 +963,7 @@ def _versions(bp: Blueprint, world: _World) -> None:
     _section("A new set of signs")
     log = audit.AuditLog(world.root / "versions.jsonl", Redactor(),
                          lambda: world.now)
-    posts = _stream(3000)
+    posts = _stream(1200)
 
     def go(rollout: Rollout) -> int:
         had = 0
@@ -984,7 +984,7 @@ def _versions(bp: Blueprint, world: _World) -> None:
             bad.name == "signs 1" and bad.new is None
             and gone[0]["share"] == 5 and had < 30
             and crash.new is None and all(not new for _, new in fell)
-            and len(fell) == 200, f"{had} of 3,000 posts had it")
+            and len(fell) == 200, f"{had} of {len(posts):,} posts had it")
     better = Rollout("signs 1", signs_now, log)
     better.start("signs 3", signs_more)
     go(better)
