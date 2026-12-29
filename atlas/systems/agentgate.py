@@ -86,7 +86,8 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 from .. import yaml
 from ..blueprint import Blueprint
 from ..budget import Budget
-from ..console import RULE, use_utf8_stdout
+from ..console import (GONE, RULE, done, reader_left,
+                       use_utf8_stdout)
 from ..errors import AtlasError
 from ..mcp import INHERITED, McpClient
 from ..model import Risk, Step
@@ -436,8 +437,10 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.verb:
         try:
-            return command(args, os.environ)
+            return done(command(args, os.environ))
         except (AtlasError, OSError, ValueError) as exc:
+            if reader_left(exc):
+                return GONE
             print(f"agentgate: {exc}", file=sys.stderr)
             return 2
     use_utf8_stdout()

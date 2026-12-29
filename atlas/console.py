@@ -19,12 +19,16 @@ not be silently emptied of its content.
 """
 from __future__ import annotations
 
+import errno
+import os
 import sys
 from typing import IO, Any
 
 #: A horizontal rule in characters every encoding has. The box-drawing glyph
 #: that used to be here is the one that broke the Windows job first.
 RULE = "=" * 72
+#: What a command returns when its reader has left: 128 + SIGPIPE.
+GONE = 141
 
 
 def use_utf8_stdout(stream: IO[Any] | None = None) -> bool:
@@ -44,6 +48,38 @@ def use_utf8_stdout(stream: IO[Any] | None = None) -> bool:
         reconfigure(encoding="utf-8")
     except (ValueError, OSError, AttributeError):
         return False
+    return True
+
+
+def done(code: int) -> int:
+    """The exit code, once everything is written. A reader that has left is
+    found out here, and not when the interpreter ends."""
+    sys.stdout.flush()
+    return code
+
+
+def reader_left(exc: BaseException) -> bool:
+    """Whether this is only that nobody reads any more, as after ``| head``.
+
+    A command then ends with ``GONE`` and no word. POSIX reports it as
+    BrokenPipeError; Windows reports EINVAL, which other faults raise too, so
+    it counts only if stdout itself can no longer be written.
+    """
+    if not isinstance(exc, BrokenPipeError):
+        if not isinstance(exc, OSError) or exc.errno != errno.EINVAL:
+            return False
+        try:
+            sys.stdout.write("\n")
+            sys.stdout.flush()
+            return False
+        except OSError:
+            pass
+    # Point stdout at devnull, or the interpreter's last flush raises the
+    # same error again as a traceback.
+    try:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except (AttributeError, OSError, ValueError):
+        pass
     return True
 
 

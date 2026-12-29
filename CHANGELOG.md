@@ -32,12 +32,27 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.22.0
+## Unreleased — will be 0.23.0
 
 - systems running: 22 of 40
 - governance rules enforced: 174 of 265
 
-Stage 35 (this change) — The Personal Memory Exocortex runs, the twenty-second
+After 0.22.0 (this change) — 0.22.0 is published, uploaded on 2026-12-29,
+and installing it from PyPI reports 22 systems and 174 rules, the figures
+Stage 35 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.23.0, and C3 holds.
+Trying the installed `recollect` showed that it said "Broken pipe" after
+`| head`. So did the other four tools of the website, where `atlas` itself had
+learned to keep quiet long ago. One function in `atlas/console.py` now does it
+for all six. 2151 tests.
+
+## 0.22.0 — 2026-12-29
+
+- systems running: 22 of 40
+- governance rules enforced: 174 of 265
+
+Stage 35 (`ef8aa69` to `2979262`, merged in `0c23860`) — The Personal Memory Exocortex runs, the twenty-second
 system, with all six of its rules enforced. Its personal half is a program of
 its own: `recollect` reads the files in which ChatGPT, Claude and DeepSeek give
 people their own chats, keeps them on that person's computer, and finds things
