@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the twenty-one with code behind them, and - more usefully - says for
+This holds the twenty-two with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 21,
-    #  'rules_catalogued': 265, 'rules_enforced': 168, 'rules_declared_unmet': 11}
+    # {'systems_catalogued': 40, 'systems_runnable': 22,
+    #  'rules_catalogued': 265, 'rules_enforced': 174, 'rules_declared_unmet': 11}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 168 are enforced in code - over a half. A platform that reported "40
+designed and 174 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2468,12 +2468,88 @@ _CARE_COMPANION = RunnableSystem(
 )
 
 
+_EXOCORTEX = RunnableSystem(
+    slug="personal-memory-exocortex-protocol",
+    module="atlas.systems.personal_memory_exocortex_protocol",
+    summary="Memory as a state that something new can surprise. Five agents "
+            "take in a morning's feeds, say what is new, try ten thousand "
+            "ways for the best three, and propose what is more than 85% sure, "
+            "once a day, to the one person who decides. recollect does the "
+            "remembering, for what anybody ever told ChatGPT, Claude or "
+            "DeepSeek.",
+    substitutions=("feeds, a made-up morning, for Zillow, Google Maps, county "
+                   "records, news, forums and the others",
+                   "the share of each word in a week for embeddings",
+                   "paths, ten thousand ways a price could go, for a language "
+                   "model as a simulator",
+                   "Broker, which writes an offer down, for one who sends it",
+                   "a made-up market, in which it is known what came of "
+                   "earlier odds"),
+    not_implemented=("a model that reads the memory for its owner's biases: "
+                     "the state says what is new and what is gone, and what "
+                     "that means is for its owner to say",
+                     "feeds and orders that are real: nobody should buy a "
+                     "flat on this"),
+    rules=(
+        Mechanism(
+            'The Executor only acts on opportunities that exceed an 85% '
+            'confidence threshold.',
+            'Exocortex.execute passes over what is not above SURE. The '
+            'confidence is not what the paths say but what Calibration makes '
+            'of it: how often earlier odds of that size came true, less what '
+            'may have been luck',
+            evidence=("Calibration.worth", "Exocortex.simulate",
+                      "Exocortex.execute")),
+        Mechanism(
+            'The Executor also checks opportunities against a risk budget '
+            'before alerting.',
+            'Exocortex.at_risk adds up what the week has proposed and nobody '
+            'turned down. Exocortex.execute makes no alert that would go over '
+            'the budget. What can be lost is counted as if the trend were '
+            'luck',
+            evidence=("Exocortex.at_risk", "Exocortex.execute")),
+        Mechanism(
+            'A human reviews the pipeline output once daily, with '
+            'auto-execute only if the user explicitly enables it.',
+            "Atlas's gate asks Exocortex.approved before Exocortex.act may "
+            'run. Exocortex.review takes the answers from the owner, once a '
+            'day, and what was not answered on its day is void. '
+            'Exocortex.switch is off until the owner turns it on',
+            evidence=("Exocortex.approved", "Exocortex.review",
+                      "Exocortex.switch", "Exocortex.act")),
+        Mechanism(
+            'Alerts are sent as a prioritized message with a pre-filled '
+            'action package rather than executed silently.',
+            'Exocortex.execute has no way to a Broker. It leaves alerts in '
+            'the order of how sure they are, each with the offer filled in '
+            'and with words that Exocortex._words makes of it',
+            evidence=("Exocortex.execute", "Exocortex._words")),
+        Mechanism(
+            'Raw memory text is discarded after 90 days unless tagged '
+            '#permanent, a data-retention rule.',
+            'Store.sweep deletes each text that came in 90 days ago and is '
+            'not marked, and Store._wipe takes it out of the index and of '
+            'the file. Of each week the words that it was mostly about stay',
+            evidence=("Store.sweep", "Store._erase", "Store._wipe",
+                      "Store._slice")),
+        Mechanism(
+            'Ingestor output carries data-quality flags and confidence '
+            'scores so downstream agents can filter.',
+            'Exocortex.ingest says of each event what is wrong with it and '
+            'how far to trust it. Exocortex.encode and Exocortex.scan leave '
+            'out what is below USABLE',
+            evidence=("Exocortex.ingest", "Exocortex.encode",
+                      "Exocortex.scan")),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
              _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING, _PROJECT_NEXUS,
-             _CARE_COMPANION)
+             _CARE_COMPANION, _EXOCORTEX)
 
 
 @lru_cache(maxsize=1)
