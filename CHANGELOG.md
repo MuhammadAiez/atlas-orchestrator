@@ -34,10 +34,28 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.23.0
 
-- systems running: 22 of 40
-- governance rules enforced: 174 of 265
+- systems running: 23 of 40
+- governance rules enforced: 182 of 265
 
-After 0.22.0 (this change) — 0.22.0 is published, uploaded on 2026-12-29,
+Stage 36 (this change) — Reddit Remote Skills runs, the twenty-third system,
+with all eight of its rules enforced. The part that judges a post is a program
+of its own: `jobcheck` reads a job post or a recruiter's message from any site,
+says what is wrong with it in its own words, what it leaves out and what to ask,
+and finds what a page hides from the eye. Reddit lets no program in without its
+approval, so people save the posts themselves.
+[docs/jobcheck.md](docs/jobcheck.md) is its guide, and the website has a page for
+it.
+Of 125 real scam messages that had no part in making it, it finds signs in 62%,
+and of 170 fake adverts on a job site in 7%. `scripts/measure_jobcheck.py` does
+it again. It also shows why others report more: a program that learns finds 79%
+of the fakes while copies stand on both sides, and 34% when they do not.
+Building it found that fifty thousand digits in a row kept a search busy for
+ever, and that `{0,12}` in a formatted string is no longer a count, so that two
+signs had stopped working without a word.
+2207 tests. C3 reopened as designed: 0.22.0 runs twenty-two systems, and
+the tree runs twenty-three until 0.23.0 ships it.
+
+After 0.22.0 (`d9774c4`) — 0.22.0 is published, uploaded on 2026-12-29,
 and installing it from PyPI reports 22 systems and 174 rules, the figures
 Stage 35 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to

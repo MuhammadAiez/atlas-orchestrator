@@ -6,7 +6,7 @@ For AgentGate it makes a home for somebody with two servers, runs the real
 commands there, and draws what they print. The servers' answers are written
 down here, so that nothing is downloaded or started. For sqlguard it makes a
 shop's database, for critpath a made-up building, for wellcheck a home, and for
-recollect a year of somebody's chats.
+recollect a year of somebody's chats, and for jobcheck some posts.
 ``tests/test_guide.py``
 draws them again and fails if a picture is not what the program says now.
 """
@@ -38,6 +38,7 @@ from atlas.systems import agentgate_audit as audit  # noqa: E402
 from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
 from atlas.systems import critpath, critpath_show  # noqa: E402
+from atlas.systems import jobcheck, jobcheck_show  # noqa: E402
 from atlas.systems import recollect, recollect_show  # noqa: E402
 from atlas.systems import wellcheck, wellcheck_show  # noqa: E402
 from atlas.systems.agentgate_policy import Policy  # noqa: E402
@@ -270,6 +271,25 @@ def remembered() -> dict[str, tuple[str, str]]:
             "review": ("recollect review", run("review", says=("yes", "no")))}
 
 
+def judged() -> dict[str, tuple[str, str]]:
+    """What jobcheck says of its made-up posts."""
+    with tempfile.TemporaryDirectory() as folder:
+        jobcheck_show.write_sample(Path(folder))
+
+        def run(*words: str) -> str:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                jobcheck.main(list(words))
+            return out.getvalue().strip("\n")
+        return {
+            "check": ("jobcheck check message.txt", run(
+                "check", f"{folder}/message.txt").partition(
+                    "\n\n  [look] You are chosen")[0] + "\n\n  ..."),
+            "compare": ("jobcheck compare posts/", run("compare", folder)),
+            "ask": ("jobcheck ask designer.txt", run(
+                "ask", f"{folder}/designer.txt"))}
+
+
 def rhythm() -> Rhythm:
     """What is usual in that home."""
     clock = Clock(timezone.utc)
@@ -369,7 +389,7 @@ def drawn() -> dict[str, str]:
     return {f"{folder}/{name}.svg": picture(*words) for folder, found in (
         ("agentgate", said()), ("sqlguard", asked()),
         ("critpath", texts), ("wellcheck", {"check": check}),
-        ("recollect", remembered()))
+        ("recollect", remembered()), ("jobcheck", judged()))
         for name, words in found.items()} | charts(
             page, "critpath/odds", "critpath/tasks") | charts(
             day, "wellcheck/day") | {

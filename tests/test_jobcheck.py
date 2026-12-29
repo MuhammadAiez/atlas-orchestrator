@@ -17,6 +17,7 @@ from unittest import mock
 from atlas.errors import AtlasError
 from atlas.mcp import McpServer
 from atlas.systems import jobcheck
+from atlas.systems import jobcheck_signs as signs_module
 from atlas.systems.jobcheck_show import SAMPLE
 from atlas.systems.jobcheck_signs import check, pay_of
 from atlas.systems.jobcheck_text import (Hidden, load, of_page, of_text, seen,
@@ -208,6 +209,16 @@ class TestTheSigns(unittest.TestCase):
                 self.assertIn(name, [s.name for s in found.signs])
                 self.assertEqual(found.verdict, "careful")
 
+    def test_no_form_was_spoilt_by_being_put_together(self):
+        """``{0,9}`` in a formatted string turns into ``(0, 9)``, which is
+        still a form and finds nothing."""
+        for _, name, _, _, forms in signs_module._COMPILED:
+            for form in forms:
+                self.assertNotRegex(form.pattern, r"\(\d+, \d+\)", name)
+        for text in ("The payment is up to 5000 per day.",
+                     "Get 3,000/ day", "4000 a day, easily, at home"):
+            self.assertEqual(names(text), ["much for little"], text)
+
     def test_who_says_that_they_do_not_is_believed(self):
         for text in ("We never ask for a registration fee of any amount.",
                      "The company does NOT charge a training fee of $50.",
@@ -282,6 +293,7 @@ class TestTheFacts(unittest.TestCase):
             return check(of_text(text)).facts.get("employer", "")
         self.assertEqual(employer("Company: Blue Ferry Ltd.\nRemote"),
                          "Blue Ferry Ltd")
+        self.assertEqual(employer("Employer: north & west"), "north & west")
         self.assertEqual(employer("Tidewater Labs is a small company."),
                          "Tidewater Labs")
         self.assertEqual(employer("You work with Python and at home."), "")

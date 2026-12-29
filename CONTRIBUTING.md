@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Twenty-two systems run. Eighteen do not.
+Twenty-three systems run. Seventeen do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 18 to take on, ranked
+atlas catalog --next          # which of the 17 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 22 that run, and how much of their governance holds
+atlas systems                 # the 23 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the eighteen by how much governance they
+`atlas catalog --next` ranks the seventeen by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-eighteen state no governance rules at all, and it says which, because
+seventeen state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,18 +46,17 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The twenty-two existing implementations run from 504
+The work is everything else. The twenty-three existing implementations run from 504
 to 2,322 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-the Personal Memory Exocortex Protocol, the scaffold was 133 lines: it placed
-six governance rules verbatim, six tool stubs and five capability mappings.
-The module came to 780 lines, with 144 more in its tests. Its made-up market
-is 170 more. `recollect` is 498, with 374 for reading exports, 420 for what
-it keeps and finds, 86 for the state and 199 for the sample. All six rules are
-enforced, and the scaffold could not have known what they take. "An 85%
-confidence threshold" is kept by any number called confidence, unless somebody
-checks how often it was right. "Discarded" is not what a database does when it
-deletes.
+Reddit Remote Skills, the scaffold was 93 lines: it placed
+eight governance rules verbatim, no tool stubs and one capability mapping.
+The module came to 1,065 lines, with 226 more in its tests. The engineer's pacing
+is 168 more. `jobcheck` is 397, with 284 for reading a post safely, 609 for the
+signs and 64 for the sample. All eight rules are enforced, and the scaffold
+could not have known what they take. "Prompt injection must be prevented" cannot
+be promised of a list of phrases, so the model behind it is one that obeys every
+order, and still gets nothing done.
 Deciding what an underspecified rule asks for, and saying so, is part of the
 work it leaves to you. The ratio is the honest measure of what
 a scaffold does: it transcribes the claim and leaves every mechanism to be
@@ -289,9 +288,9 @@ this file, and the table and headline in agent-atlas. For nine stages the
 claim was a word rather than a number: that the larger part was not enforced.
 It stopped being true at 133 of the 265 rules, and the seventeenth system
 passed that. Most of the catalogued governance is enforced now, by a margin of
-eighty-three rules. `tests/test_fraction_claims.py` checks that word and the
+ninety-nine rules. `tests/test_fraction_claims.py` checks that word and the
 fraction words in the prose against the real share, so each has to be true,
-or hedged in the right direction. 174 of 265 are enforced today, which is
+or hedged in the right direction. 182 of 265 are enforced today, which is
 over a half.
 
 ### Naming agents

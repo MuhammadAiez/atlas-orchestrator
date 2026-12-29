@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 480" width="672" height="480" role="img" aria-label="What jobcheck check message.txt prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="672" height="480" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ jobcheck check message.txt</text>
+<text class="t" x="20" y="96">message.txt: STOP. Do not go on with this.</text>
+<text class="t" x="20" y="134">  [stop] You are asked to pay</text>
+<text class="t" x="20" y="153">         "To activate your work account please pay a refundable deposit of $35</text>
+<text class="t" x="20" y="172">         first."</text>
+<text class="t" x="20" y="191">         An honest employer pays you, and never the other way round, whatever</text>
+<text class="t" x="20" y="210">         the fee is called and even if it is to be given back.</text>
+<text class="t" x="20" y="248">  [stop] It is paid clicking</text>
+<text class="t" x="20" y="267">         "You only need your phone: rate hotels on our platform, 40 minutes a</text>
+<text class="t" x="20" y="286">         day, and earn $80 - $250 per day."</text>
+<text class="t" x="20" y="305">         At first small sums come in. Then there is a loss that only your own</text>
+<text class="t" x="20" y="324">         money can clear, and nothing of it is ever paid out.</text>
+<text class="t" x="20" y="362">  [look] It goes on in a messenger</text>
+<text class="t" x="20" y="381">         "Write to me on Telegram: @laura_hr_official"</text>
+<text class="t" x="20" y="400">         There nobody checks who is writing. Ask for a call, and for an address</text>
+<text class="t" x="20" y="419">         at the company.</text>
+<text class="t" x="20" y="457">  ...</text>
+</svg>

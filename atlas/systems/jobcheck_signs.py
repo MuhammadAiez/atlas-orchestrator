@@ -294,12 +294,12 @@ _RULES: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
      "Ask what the work is, and why nobody who can do it does it for that.", (
          rf"\b(?:earn|make|get|receive|income|salary|pay|payment|wages?)(?:ing)?s?"
          rf"\b"
-         rf".{{0,22}}(?:{AMOUNT}|\d[\d,.-]{0,12}).{{0,8}}(?:/ ?|\ba |\bper |\bevery |"
+         rf".{{0,22}}(?:{AMOUNT}|\d[\d,.-]{{0,12}}).{{0,8}}(?:/ ?|\ba |\bper |\bevery |"
          rf"\bin a )day\b",
          rf"\bearn(?:ing)?s? (?:up to |over |upto |an? extra |extra |between |"
          rf"an average of )?{AMOUNT}(?!.{{0,12}}\b(?:hour|hr|year|month|annum))",
          r"\b(?:daily|per day) (?:income|salary|wages?|pay|earnings?)\b"
-         rf"|(?:{AMOUNT}|\d[\d,.]{0,12}) ?(?:/|per |a )day\b.{{0,60}}\b(?:easy|"
+         rf"|(?:{AMOUNT}|\d[\d,.]{{0,12}}) ?(?:/|per |a )day\b.{{0,60}}\b(?:easy|"
          r"easily|home|phone|online)",
          rf"\b(?:extra|additional) (?:salary|income) of\b|{AMOUNT} ?(?:/|per |a )"
          rf"day\b.{{0,20}}\bpaid\b",

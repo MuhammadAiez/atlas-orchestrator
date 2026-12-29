@@ -17,7 +17,7 @@ from atlas import catalog, systems
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 PAGES = ("index.html", "agentgate.html", "sqlguard.html", "critpath.html",
-         "wellcheck.html", "recollect.html")
+         "wellcheck.html", "recollect.html", "jobcheck.html")
 
 
 def builder():
@@ -111,7 +111,8 @@ class TestTheSite(unittest.TestCase):
                     elif where.startswith("https://"):
                         self.assertRegex(where, r"^https://(github\.com/Muhamm"
                                                 r"adAiez/|pypi\.org/project/|"
-                                                r"arxiv\.org/abs/)")
+                                                r"arxiv\.org/abs/|"
+                                                r"reportfraud\.ftc\.gov$)")
                     else:
                         self.assertTrue((DOCS / (where or name)).is_file())
                     if part:
@@ -145,6 +146,19 @@ class TestTheSite(unittest.TestCase):
         self.assertIn("<mark>[redacted]</mark>", self.front.text)
         self.assertNotIn("sk-", self.front.text)
 
+    def test_each_offer_is_marked_where_jobcheck_found_something(self):
+        letters = re.findall(r'<article class="letter" id="letter(\d)">(.*?)'
+                             r"</article>", self.front.text, re.S)
+        self.assertEqual([re.findall(r'class="stamp \w+">(.*?)<', text)[0]
+                          for _, text in letters],
+                         ["Stop", "Stop", "Ask first", "No proof"])
+        self.assertGreaterEqual(letters[0][1].count("<b>"), 4)
+        self.assertIn('class="secret"', letters[1][1])
+        self.assertNotIn("<b>", letters[3][1])
+        style = (DOCS / "site" / "style.css").read_text(encoding="utf-8")
+        for number, _ in letters:
+            self.assertIn(f"#offer{number}:checked) #letter{number}", style)
+
     def test_the_pages_are_well_made(self):
         for name, page in self.pages.items():
             with self.subTest(name):
@@ -161,8 +175,9 @@ class TestTheSite(unittest.TestCase):
         for number in asked:
             self.assertIn(f"sheet{number}", self.front.ids)
             self.assertIn(f"#ask{number}:checked) #sheet{number}", style)
-        self.assertEqual((self.front.text.count('"stamp refused"'),
-                          self.front.text.count('"stamp passed"')), (4, 2))
+        desk = self.front.text.partition('id="agentgate"')[0]
+        self.assertEqual((desk.count('"stamp refused"'),
+                          desk.count('"stamp passed"')), (4, 2))
         given = self.front.text.partition("What the AI is given")[2]
         self.assertNotIn("Ada Park", given.partition("</table>")[0])
 
@@ -203,7 +218,7 @@ class TestTheSite(unittest.TestCase):
             text = (DOCS / f"{name}.md").read_text(encoding="utf-8")
             text = re.sub(r"!\[[^\]]*\]\([^)]+\)|^```\w*$|^\|[-|]+\|$", "",
                           text, flags=re.M)
-            text = re.sub(r"\]\([^)]+\)", "", text)
+            text = re.sub(r"\]\([^)]+\)|^\d+\. ", "", text, flags=re.M)
             words = re.findall(r"[\w@/.:-]{2,}", text)
             page = " ".join(self.pages[f"{name}.html"].words.split())
             at = 0

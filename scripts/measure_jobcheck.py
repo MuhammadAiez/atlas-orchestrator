@@ -1,6 +1,7 @@
 """How many real fake adverts jobcheck finds, and how often it cries wolf.
 
     python scripts/measure_jobcheck.py fake_job_postings.csv [--tune]
+    python scripts/measure_jobcheck.py fake_job_postings.csv --learn
     python scripts/measure_jobcheck.py train.csv val.csv test.csv [--tune]
 
 The Employment Scam Aegean Dataset holds 17,880 adverts that a job site showed
@@ -14,7 +15,10 @@ seems far better than it is. Here all adverts that are alike stand on one side,
 and each of them counts once. Half of these groups were looked at while the
 signs were written (``--tune``); what is printed without that is of the others.
 
-The second form is for messages that people received and reported, from
+With ``--learn`` a program learns from the words of one half, and is asked about
+the other: once with the copies on both sides, and once with them apart.
+
+The last form is for messages that people received and reported, from
 https://huggingface.co/datasets/rasheq/scam-shield-sms (CC BY 4.0; Agarwal and
 others, "Fishing for Smishing", 2025; Mishra and Soni, 2022; Nahapetyan and
 others, 2024; Nazario; Metsis and others, 2006). Those that a program wrote for
@@ -29,6 +33,7 @@ import argparse
 import csv
 import hashlib
 import html
+import math
 import re
 import sys
 from collections import Counter
@@ -118,10 +123,34 @@ def messages(files: list[Path], tune: bool) -> int:
     return 0
 
 
+def learned(rows: list[dict[str, Any]], first: list[bool]) -> float:
+    """What part of the fakes in the second half a naive Bayes finds, if it
+    may suspect 3 honest adverts in 100."""
+    words = [frozenset(re.findall(r"[a-z]{3,}", " ".join(
+        row[p] for p in PARTS).lower())) for row in rows]
+    fakes = [row["fraudulent"] == "1" for row in rows]
+    counts: dict[bool, Counter[str]] = {True: Counter(), False: Counter()}
+    size: Counter[bool] = Counter()
+    for found, fake, mine in zip(words, fakes, first):
+        if mine:
+            counts[fake].update(found)
+            size[fake] += 1
+    weight = {w: math.log((counts[True][w] + .1) / (size[True] + .2))
+              - math.log((counts[False][w] + .1) / (size[False] + .2))
+              for w in counts[True] | counts[False]}
+    marks_: dict[bool, list[float]] = {True: [], False: []}
+    for found, fake, mine in zip(words, fakes, first):
+        if not mine:
+            marks_[fake].append(sum(weight.get(w, 0.0) for w in found))
+    line = sorted(marks_[False], reverse=True)[len(marks_[False]) * 3 // 100]
+    return sum(m > line for m in marks_[True]) / len(marks_[True])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path, nargs="+")
     parser.add_argument("--tune", action="store_true")
+    parser.add_argument("--learn", action="store_true")
     parser.add_argument("--show", metavar="SIGN", help="print honest adverts "
                         "of the first half in which this was found")
     args = parser.parse_args()
@@ -131,6 +160,18 @@ def main() -> int:
             return messages(args.file, args.tune)
     with open(args.file[0], encoding="utf-8", newline="") as handle:
         rows: list[dict[str, Any]] = list(csv.DictReader(handle))
+    if args.learn:
+        with Pool() as pool:
+            alike = groups(pool.map(marks, rows, 200))
+
+        def half(name: str) -> bool:
+            return int(hashlib.sha256(name.encode()).hexdigest(), 16) % 2 == 0
+        for name, first in (
+                ("copies on both sides", [half(r["job_id"]) for r in rows]),
+                ("copies kept apart", [half(rows[g]["job_id"])
+                                       for g in alike])):
+            print(f"{name:24}{learned(rows, first):.0%} of the fakes found")
+        return 0
     with Pool() as pool:
         said = pool.map(looked, rows, 200)
     group = groups([s[0] for s in said])

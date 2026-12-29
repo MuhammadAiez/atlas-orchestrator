@@ -3,12 +3,13 @@
 [![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Five free tools for you and your AI](https://muhammadaiez.github.io/atlas-orchestrator/)**:
+**[Six free tools for you and your AI](https://muhammadaiez.github.io/atlas-orchestrator/)**:
 [AgentGate](https://muhammadaiez.github.io/atlas-orchestrator/agentgate.html) checks what your AI apps do,
 [sqlguard](https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html) what they ask your database,
 [critpath](https://muhammadaiez.github.io/atlas-orchestrator/critpath.html) what a project plan promises,
 [wellcheck](https://muhammadaiez.github.io/atlas-orchestrator/wellcheck.html) whether somebody who lives alone
-is well, and [recollect](https://muhammadaiez.github.io/atlas-orchestrator/recollect.html) finds what you once told
+is well, and [jobcheck](https://muhammadaiez.github.io/atlas-orchestrator/jobcheck.html) whether a job offer is real.
+[recollect](https://muhammadaiez.github.io/atlas-orchestrator/recollect.html) finds what you once told
 ChatGPT, Claude or DeepSeek. All of them come with
 `pipx install atlas-governed`, and all of them are built on what follows.
 
@@ -16,7 +17,7 @@ ChatGPT, Claude or DeepSeek. All of them come with
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 174 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 562 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 182 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 592 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -156,6 +157,22 @@ recollect find red cabin
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/recollect.md)
 has how often it finds the right chat, and what it cannot do.
 
+## Ask whether a job is real
+
+`jobcheck` reads a job post or a recruiter's message from any site and says what
+is wrong with it in its own words, what it leaves out and what to ask. It finds
+text that a page hides, and orders that are meant for your AI. Claude Code,
+Claude Desktop and Cursor can use it too.
+
+```bash
+jobcheck check                                   # paste a post, then Ctrl+D
+jobcheck compare posts/                          # several, side by side
+```
+
+[Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/jobcheck.md)
+has how many real scams it finds, and how many it does not. The command ships in
+0.23.0.
+
 ## Try it against a real model
 
 One API key, no dependencies, and the model writes the plan:
@@ -218,19 +235,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-22 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+23 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the twenty-third system, the tool will tell you which one is
+If you want to add the twenty-fourth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 18 that do not run by how much governance they carry,
+It ranks the 17 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -290,7 +307,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Twenty-two of the forty have had that work done. The AURGUS control plane is the
+Twenty-three of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -338,9 +355,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.22.0 prints the
-same twenty-two; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
-ran.
+The listing below is this source tree's. An installed 0.22.0 prints
+twenty-two of these: reddit-remote-skills is the twenty-third and ships in
+0.23.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
 
 ```
   aegis
@@ -394,6 +411,9 @@ ran.
   real-time-agent-source-allocation-pipeline
     An allocation controller leases shared sources to a fleet of workload agents for sixty seconds at a time over HTTP, while a pipeline tests, builds and rolls the agents out from a versioned policy repository.
     governance: 8/8 rules enforced
+  reddit-remote-skills
+    Job posts that people saved become skills for an AI, and nothing is posted that its user has not read and approved. What a stranger wrote reaches a model without its orders, and a new set of signs goes back by itself if it is worse. jobcheck does the judging, for anybody who looks for work.
+    governance: 8/8 rules enforced
   scalable-economy-ai-agent
     Two business skills as MCP tools: a model writes analysis code that is checked and confined before it answers a question about a table, and rewrites texts whose numbers and dates must all survive.
     governance: 4/4 rules enforced
@@ -410,8 +430,8 @@ ran.
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-22 of 40 catalogued systems run.
-174 of 265 catalogued governance rules are enforced in code
+23 of 40 catalogued systems run.
+182 of 265 catalogued governance rules are enforced in code
 (11 stated by a running system's design and declared unmet).
 
 atlas systems <slug>              what holds and what does not
@@ -421,7 +441,7 @@ atlas systems <slug> --run        execute it
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 174, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 182, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1225,7 +1245,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2151 tests covering policy ordering**, the approval gate, and the rest of
+**2207 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1254,7 +1274,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All twenty-two systems, end to end.** The Hub-blackout and mind-blackout
+**All twenty-three systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1331,7 +1351,9 @@ encryption is held to its standard's own examples, and the sign-in to Node's
 certified provider where that is installed. The watch over a home is given days
 without waiting for them, and a stand-in for Home Assistant that speaks as the
 real one did, and breaks its messages off. Exports of chats are read in every form in which the
-three have written them, with branches, circles and gaps. The website is built again and
+three have written them, with branches, circles and gaps. Job posts are given
+with every trick that hides words from the eye, and with text that is made to
+keep a search busy for ever. The website is built again and
 compared, and may load nothing from anywhere else. Text made to
 slow a pattern down is redacted in the time its length takes. This project's
 own workflows are held to the supply-chain check that a release goes through.
@@ -1414,12 +1436,12 @@ atlas/
   wasm.py          # a WebAssembly sandbox
   demo.py          # the demonstration system
   cli.py           # atlas demo / catalog / systems / secrets / tools / info / audit
-  systems/         # the 22 that run, and their governance coverage
+  systems/         # the 23 that run, and their governance coverage
 examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2151 tests
+tests/             # 2207 tests
 ```
 
 ## License
