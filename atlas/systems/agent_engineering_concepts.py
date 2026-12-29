@@ -732,14 +732,17 @@ class _RedisLine(socketserver.StreamRequestHandler):
                                  if end > now else b"$-1\r\n")
 
 
+class _RedisServer(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+    request_queue_size = 64
+
+
 class RedisStandIn:
     """GET, and SET with PX, as Redis answers them."""
 
     def __init__(self) -> None:
         self.late = 0.0
-        self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0),
-                                                      _RedisLine)
-        self.server.daemon_threads = True
+        self.server = _RedisServer(("127.0.0.1", 0), _RedisLine)
         self.server.kept = {}               # type: ignore[attr-defined]
         self.server.clock = lambda: time.time() + self.late  # type: ignore
         self.url = f"redis://127.0.0.1:{self.server.server_address[1]}/"

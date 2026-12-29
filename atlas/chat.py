@@ -119,6 +119,7 @@ class _ChatHandler(BaseHTTPRequestHandler):
 
 class _HttpServer(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64
 
 
 class ChatServer:

@@ -58,8 +58,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.20.0**, which runs 20 of the forty
-catalogued systems and enforces 160 of their 265 governance rules. Every
+The latest published release is **0.21.0**, which runs 21 of the forty
+catalogued systems and enforces 168 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -137,8 +137,7 @@ wellcheck check history.csv --door front_door    # how well it would have done
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/wellcheck.md)
-has what it did in 24 real homes, and what it cannot do. The command ships in
-0.21.0.
+has what it did in 24 real homes, and what it cannot do.
 
 ## Try it against a real model
 
@@ -322,9 +321,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.20.0 prints
-twenty of these: ai-care-companion is the twenty-first and ships in 0.21.0.
-[CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.21.0 prints the
+same twenty-one; [CHANGELOG.md](CHANGELOG.md) records what each earlier release
+ran.
 
 ```
   aegis
@@ -1202,7 +1201,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2067 tests covering policy ordering**, the approval gate, and the rest of
+**2070 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1395,7 +1394,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2067 tests
+tests/             # 2070 tests
 ```
 
 ## License

@@ -32,12 +32,29 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.21.0
+## Unreleased — will be 0.22.0
 
 - systems running: 21 of 40
 - governance rules enforced: 168 of 265
 
-Stage 34 (this change) — The AI Care Companion runs, the twenty-first system,
+After 0.21.0 (this change) — 0.21.0 is published, uploaded on 2026-12-29,
+and installing it from PyPI reports 21 systems and 168 rules, the figures
+Stage 34 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.22.0, and C3 holds.
+Two runs of the tests on `main` had each failed once. Every server here let five
+callers wait, which is Python's default, and the 27 processes of the housing
+system call at the same moment: whoever found no place gave up after twenty
+seconds. All of them now have room for 64, and a test looks at each. On macOS,
+code that was stopped for its memory was reported as too slow if the system took
+its time to end it. 2070 tests.
+
+## 0.21.0 — 2026-12-29
+
+- systems running: 21 of 40
+- governance rules enforced: 168 of 265
+
+Stage 34 (`6b261d6` to `36b3610`, merged in `253d933`) — The AI Care Companion runs, the twenty-first system,
 with all eight of its rules enforced. The watch over the home is a program of
 its own: `wellcheck` learns from the motion sensors in Home Assistant how long
 it is usually quiet at each time of day, asks the person when it is quiet for

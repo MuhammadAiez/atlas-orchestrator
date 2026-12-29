@@ -139,11 +139,15 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
 
+class _HttpServer(HTTPServer):
+    request_queue_size = 64
+
+
 class FixtureWeb:
     """A tiny web to crawl, so the demo needs no network."""
 
     def __init__(self) -> None:
-        self.server = HTTPServer(("127.0.0.1", 0), _Handler)
+        self.server = _HttpServer(("127.0.0.1", 0), _Handler)
         self.thread = threading.Thread(
             target=self.server.serve_forever, kwargs={"poll_interval": 0.01},
             daemon=True)

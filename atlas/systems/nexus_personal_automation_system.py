@@ -544,6 +544,7 @@ class _OrganHandler(BaseHTTPRequestHandler):
 
 class _HttpServer(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64
 
 
 class Organ:
