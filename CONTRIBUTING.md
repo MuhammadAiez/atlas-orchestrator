@@ -46,7 +46,7 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The twenty-one existing implementations run from 500
+The work is everything else. The twenty-one existing implementations run from 504
 to 2,322 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
 the AI Care Companion, the scaffold was 97 lines: it placed
