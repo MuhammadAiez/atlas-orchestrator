@@ -4,8 +4,8 @@ computer, and finds things in them: for you, and for the AI apps that you use
 now, so that none of them starts from nothing.
 
 Nothing is sent anywhere, and there is no account. Passwords and keys that you
-once pasted into a chat are taken out as it is read, and you are told where they
-were.
+once pasted into a chat are left out as it is read, and you are told where
+they were.
 
     recollect import chatgpt-export.zip     all chats in it; again at any time
     recollect find "that recipe with chickpeas"

@@ -58,7 +58,7 @@ class TestTheSample(Case):
             for turn, text in zip(chat.turns, said):
                 self.assertIn(text.split("{key}")[0], turn.text)
                 self.assertNotIn("Let me think", turn.text)
-            self.assertAlmostEqual(chat.began, files.when(f"{day}T11:00:00Z"),
+            self.assertAlmostEqual(chat.began, files.when(f"{day}T10:30:00Z"),
                                    delta=1)
 
     def test_the_answer_that_was_replaced_is_said_and_not_taken(self):

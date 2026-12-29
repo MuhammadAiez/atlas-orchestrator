@@ -52,8 +52,8 @@ catalogue page, and almost none of that is wiring. For the most recent,
 the Personal Memory Exocortex Protocol, the scaffold was 133 lines: it placed
 six governance rules verbatim, six tool stubs and five capability mappings.
 The module came to 780 lines, with 144 more in its tests. Its made-up market
-is 165 more. `recollect` is 496, with 374 for reading exports, 420 for what
-it keeps and finds, 86 for the state and 198 for the sample. All six rules are
+is 170 more. `recollect` is 496, with 374 for reading exports, 420 for what
+it keeps and finds, 86 for the state and 199 for the sample. All six rules are
 enforced, and the scaffold could not have known what they take. "An 85%
 confidence threshold" is kept by any number called confidence, unless somebody
 checks how often it was right. "Discarded" is not what a database does when it

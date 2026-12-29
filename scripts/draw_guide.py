@@ -259,7 +259,7 @@ def remembered() -> dict[str, tuple[str, str]]:
         read = "\n".join(run("import", "--keep", str(p)) for p in made)
         found = run("find", "red cabin")
         store = recollect.Store(memory / "memory.db", lambda: datetime(
-            2026, 11, 2, 12, tzinfo=timezone.utc).timestamp())
+            2026, 11, 2, 10, tzinfo=timezone.utc).timestamp())
         store.suggest("Ada starts at the ferry company on 1 September.",
                       "claude-code")
         store.suggest("Ada likes long answers.", "claude-code")

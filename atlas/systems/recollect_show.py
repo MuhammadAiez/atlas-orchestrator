@@ -93,7 +93,8 @@ ANSWERED_BEFORE = "Any bush tomato will do."
 
 
 def _day(text: str) -> datetime:
-    return datetime.fromisoformat(text).replace(hour=11, tzinfo=timezone.utc)
+    return datetime.fromisoformat(text).replace(hour=10, minute=30,
+                                               tzinfo=timezone.utc)
 
 
 def _chatgpt(n: int, day: str, title: str, said: list[str]) -> dict[str, Any]:

@@ -12,6 +12,7 @@ from __future__ import annotations
 import bisect
 import math
 import random
+import struct
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
@@ -55,8 +56,12 @@ def paths(prices: Sequence[float], runs: int, rng: random.Random,
     if not trend:
         mean = sum(steps) / len(steps)
         steps = [s - mean for s in steps]
-    return sorted(math.exp(sum(rng.choices(steps, k=ahead)))
-                  for _ in range(runs))
+    # all draws at once, as one number of two bytes each: a million calls to
+    # a generator take a slow machine minutes
+    many = len(steps)
+    drawn = [steps[n * many >> 16] for n in struct.unpack(
+        f"<{runs * ahead}H", rng.randbytes(2 * runs * ahead))]
+    return sorted(map(math.exp, map(sum, zip(*[iter(drawn)] * ahead))))
 
 
 def chance(ends: Sequence[float], gain: float = GAIN) -> float:
