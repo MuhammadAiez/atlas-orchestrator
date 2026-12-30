@@ -208,7 +208,9 @@ class PermanentLog:
                 if kind is None or row[2] == kind]
 
     def close(self) -> None:
-        self.db.close()
+        # closed under a thread that writes, SQLite ends the whole program
+        with self.lock:
+            self.db.close()
 
 
 class _TcpServer(socketserver.ThreadingTCPServer):

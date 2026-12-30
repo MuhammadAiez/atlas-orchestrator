@@ -216,10 +216,8 @@ class UrduCache:
                 "SELECT COUNT(*) FROM entries").fetchone()[0])
 
     def close(self) -> None:
-        try:
+        with self._lock:
             self.conn.close()
-        except Exception:  # noqa: BLE001
-            pass
 
 
 # --------------------------------------------- the General Intelligence Mind

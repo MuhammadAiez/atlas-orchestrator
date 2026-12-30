@@ -47,7 +47,7 @@ paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
 The work is everything else. The twenty-three existing implementations run from 504
-to 2,322 lines on top of a scaffold that is 105 lines for the median
+to 2,323 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
 Reddit Remote Skills, the scaffold was 93 lines: it placed
 eight governance rules verbatim, no tool stubs and one capability mapping.

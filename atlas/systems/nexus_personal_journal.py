@@ -223,7 +223,8 @@ class Journal:
                                f"nor what was meant")
 
     def close(self) -> None:
-        self.db.close()
+        with self.lock:
+            self.db.close()
 
 
 def _short(value: Any) -> str:

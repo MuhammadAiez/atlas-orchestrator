@@ -52,7 +52,7 @@ of the fakes while copies stand on both sides, and 34% when they do not.
 Building it found that fifty thousand digits in a row kept a search busy for
 ever, and that `{0,12}` in a formatted string is no longer a count, so that two
 signs had stopped working without a word.
-2207 tests. C3 reopened as designed: 0.22.0 runs twenty-two systems, and
+2209 tests. C3 reopened as designed: 0.22.0 runs twenty-two systems, and
 the tree runs twenty-three until 0.23.0 ships it.
 
 After 0.22.0 (`d9774c4`) — 0.22.0 is published, uploaded on 2026-12-29,
