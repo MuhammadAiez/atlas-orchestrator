@@ -14,6 +14,8 @@ from __future__ import annotations
 import contextlib
 import errno
 import io
+import os
+import sqlite3
 import sys
 import unittest
 
@@ -185,10 +187,6 @@ class TestTheCliEntryPointIsGuardedToo(unittest.TestCase):
         self.assertIn(URDU, output)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestAReaderThatLeavesEarly(unittest.TestCase):
     """`atlas catalog --next | head` is how the ranking gets read.
 
@@ -252,3 +250,49 @@ class TestAWindowsReaderThatLeavesEarly(unittest.TestCase):
                 with self.assertRaises(OSError) as caught:
                     cli.main(["catalog", "--next"])
         self.assertIs(caught.exception, fault)
+
+
+class TestEveryToolWhoseReaderLeaves(unittest.TestCase):
+    """The five tools of the website are piped into ``head`` as well.
+
+    A process of its own, because what little a tool prints is written only
+    when the interpreter ends, and the fault would come from there.
+    """
+
+    def test_it_ends_without_a_word(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        for words in (["agentgate", "status"],
+                      ["sqlguard", "setup", "shop.db"],
+                      ["sqlguard", "query", "shop.db", "SELECT 1"],
+                      ["critpath", "sample", "plans"],
+                      ["wellcheck", "sample"],
+                      ["recollect", "sample"],
+                      ["recollect", "--folder", "memory", "status"]):
+            for buffered in ("", "1"):
+                with tempfile.TemporaryDirectory() as folder:
+                    sqlite3.connect(Path(folder) / "shop.db").close()
+                    with self.subTest(words, unbuffered=buffered):
+                        read_end, write_end = os.pipe()
+                        os.close(read_end)
+                        try:
+                            ended = subprocess.run(
+                                [sys.executable, "-m",
+                                 f"atlas.systems.{words[0]}", *words[1:]],
+                                stdout=write_end, stderr=subprocess.PIPE,
+                                stdin=subprocess.DEVNULL, cwd=folder,
+                                timeout=120, env={
+                                    **os.environ, "PYTHONPATH": str(root),
+                                    "HOME": folder, "USERPROFILE": folder,
+                                    "PYTHONUNBUFFERED": buffered})
+                        finally:
+                            os.close(write_end)
+                        self.assertEqual((ended.returncode, ended.stderr),
+                                         (141, b""))
+
+
+if __name__ == "__main__":
+    unittest.main()

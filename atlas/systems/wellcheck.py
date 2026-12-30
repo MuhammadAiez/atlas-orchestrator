@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from .. import yaml
-from ..console import use_utf8_stdout
+from ..console import GONE, done, reader_left, use_utf8_stdout
 from ..errors import AtlasError, Refusal
 from . import wellcheck_home as at_home
 from .agentgate_audit import _locked
@@ -613,10 +613,12 @@ def main(argv: list[str] | None = None,
         found: int = {"sample": _sample, "check": _check, "setup": _setup,
                       "run": _run, "status": _status}.get(
             args.verb, _command)(args, ask)
-        return found
+        return done(found)
     except KeyboardInterrupt:
         return 130
     except (AtlasError, OSError) as error:
+        if reader_left(error):
+            return GONE
         print(f"wellcheck: {error}", file=sys.stderr)
         return 2
 

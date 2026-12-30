@@ -36,7 +36,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from ..console import use_utf8_stdout
+from ..console import GONE, done, reader_left, use_utf8_stdout
 from ..errors import AtlasError, Refusal
 from ..mcp import McpServer
 from .recollect_files import Reading, first_words
@@ -466,11 +466,11 @@ def main(argv: list[str] | None = None,
                   f"    recollect --folder {args.to / 'memory'} import "
                   f"--keep {' '.join(str(f) for f in files)}\n"
                   f"    recollect --folder {args.to / 'memory'} find sourdough")
-            return 0
+            return done(0)
         if args.verb == "setup":
             from .agentgate_setup import launcher
             print(setup(args.folder, launcher("recollect", MODULE)), end="")
-            return 0
+            return done(0)
         store = Store(args.folder / "memory.db", time.time)
         if args.verb == "serve":
             server(store).run()
@@ -479,10 +479,12 @@ def main(argv: list[str] | None = None,
         if ended:
             print(f"(After {KEPT // DAY} days the text of "
                   f"{_many(ended, 'chat')} has ended.)")
-        return _VERBS[args.verb](store, args, ask)
+        return done(_VERBS[args.verb](store, args, ask))
     except KeyboardInterrupt:
         return 130
     except (AtlasError, OSError) as error:
+        if reader_left(error):
+            return GONE
         print(textwrap.fill(f"recollect: {error}", 79,
                             break_long_words=False, break_on_hyphens=False),
               file=sys.stderr)

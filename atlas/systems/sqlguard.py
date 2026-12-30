@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Protocol, Sequence
 
-from ..console import use_utf8_stdout
+from ..console import GONE, done, reader_left, use_utf8_stdout
 from ..errors import AtlasError
 from ..mcp import McpServer
 from ..pii import Personal, column_kind
@@ -966,7 +966,7 @@ def main(argv: list[str] | None = None) -> int:
             use_utf8_stdout()
             opened(args.database, os.environ, args.hide).close()
             print(setup(args, launcher("sqlguard", MODULE)), end="")
-            return 0
+            return done(0)
         guard = made(args, os.environ)
         if args.verb == "serve":
             server(guard).run()
@@ -986,12 +986,14 @@ def main(argv: list[str] | None = None) -> int:
                 print("\t".join("" if v is None else str(v) for v in row))
             if "note" in told:
                 print(f"({told['note']})")
-        return 0
+        return done(0)
     except QueryRefused as exc:
         print(textwrap.fill(f"Refused, {exc.kind}: {exc.reason}", 79),
               file=sys.stderr)
         return 1
     except (AtlasError, OSError) as exc:
+        if reader_left(exc):
+            return GONE
         print(f"sqlguard: {exc}", file=sys.stderr)
         return 2
 

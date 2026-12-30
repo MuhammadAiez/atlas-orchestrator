@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .. import yaml
-from ..console import use_utf8_stdout
+from ..console import GONE, done, reader_left, use_utf8_stdout
 from ..errors import AtlasError, Refusal
 from ..mcp import McpServer
 from . import critpath_files as files
@@ -812,8 +812,10 @@ def main(argv: list[str] | None = None,
     if args.verb != "serve":
         use_utf8_stdout()
     try:
-        return _VERBS[args.verb](args, ask)
+        return done(_VERBS[args.verb](args, ask))
     except (AtlasError, OSError) as exc:
+        if reader_left(exc):
+            return GONE
         print(textwrap.fill(f"critpath: {exc}", 79, break_long_words=False,
                             break_on_hyphens=False), file=sys.stderr)
         return 1 if isinstance(exc, Refusal) else 2

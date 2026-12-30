@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the twenty-two with code behind them, and - more usefully - says for
+This holds the twenty-three with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 22,
-    #  'rules_catalogued': 265, 'rules_enforced': 174, 'rules_declared_unmet': 11}
+    # {'systems_catalogued': 40, 'systems_runnable': 23,
+    #  'rules_catalogued': 265, 'rules_enforced': 182, 'rules_declared_unmet': 11}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 174 are enforced in code - over a half. A platform that reported "40
+designed and 182 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2544,12 +2544,106 @@ _EXOCORTEX = RunnableSystem(
 )
 
 
+_REDDIT_SKILLS = RunnableSystem(
+    slug="reddit-remote-skills",
+    module="atlas.systems.reddit_remote_skills",
+    summary="Job posts that people saved become skills for an AI, and nothing "
+            "is posted that its user has not read and approved. What a "
+            "stranger wrote reaches a model without its orders, and a new set "
+            "of signs goes back by itself if it is worse. jobcheck does the "
+            "judging, for anybody who looks for work.",
+    substitutions=("Saved, posts that a person saved themselves, for browsing "
+                   "Reddit, which lets no program in without its approval",
+                   "Reddit, a stand-in with subreddits, rules and what was "
+                   "posted",
+                   "Model, a stand-in that answers in JSON, sometimes badly, "
+                   "and obeys every order that it reads",
+                   "a made-up day of auctions for Reddit's advertisements"),
+    not_implemented=("an account at Reddit, and a way to post there: whoever "
+                     "has its approval puts a client in the stand-in's place",
+                     "browsing like a human, which would be a way around that "
+                     "approval",
+                     "a language model: the skills are filled in from what "
+                     "jobcheck reads"),
+    rules=(
+        Mechanism(
+            'Publishing requires explicit user approval: draft the post, show '
+            'the user, then submit, because posting is an irreversible public '
+            'action.',
+            'Publisher.approve takes a yes only for what Publisher.show has '
+            "shown. Atlas's gate asks Publisher.approved before "
+            'Publisher.publish may run, and that compares the text with the '
+            'digest of what was shown. A yes ends with the day, and with its '
+            'one use',
+            evidence=("Publisher.draft", "Publisher.show",
+                      "Publisher.approve", "Publisher.approved",
+                      "Publisher.publish")),
+        Mechanism(
+            'Public actions on Reddit are confirmation-gated.',
+            'A post, a comment, a message, a vote and taking something down '
+            'all go through Publisher.publish, which is the only caller of '
+            'Reddit.act and the only tool with a high risk',
+            evidence=("Publisher.approved", "Publisher.publish",
+                      "Reddit.act")),
+        Mechanism(
+            'Subreddit rules must be checked first, before publishing any '
+            'content.',
+            'Publisher.draft holds a text to Publisher.rulebook, which was '
+            'read on that day, before there is anything to approve. The rules '
+            'that only a person can judge are shown with the draft',
+            evidence=("Publisher.rulebook", "Publisher.draft",
+                      "Reddit.rules")),
+        Mechanism(
+            'AI features must be designed for data isolation, permissioning, '
+            'and auditability.',
+            'Spaces seals what each user saves with a key of their own. '
+            'Spaces.read opens it to somebody else only after Spaces.grant, '
+            'and writes each look and each refusal into a chain of hashes',
+            evidence=("Spaces.save", "Spaces.grant", "Spaces.read",
+                      "AuditLog.add")),
+        Mechanism(
+            'LLM and agent workflows require structured outputs, retries, '
+            'cost controls, and tracing.',
+            'Reader.read holds each answer to SHAPE through Reader._formed, '
+            'tells the model what was wrong, asks at most three times, stops '
+            'before a call that its budget does not cover, and leaves a Trace '
+            'of every call',
+            evidence=("Reader.read", "Reader._formed", "Model.ask")),
+        Mechanism(
+            'AI systems get reusable security primitives: guardrails, '
+            'scanners, policy checks, and sandboxes.',
+            'Guards is made once. Guards.scan stands before and Guards.answer '
+            'behind each model, Guards.tool says which tools a task has, and '
+            "Guards.sandbox runs the engineer's code",
+            evidence=("Guards.scan", "Guards.answer", "Guards.tool",
+                      "Guards.sandbox")),
+        Mechanism(
+            'Prompt injection, jailbreaks, tool misuse, and data leakage must '
+            'be detected and prevented.',
+            'Guards.scan takes out what is hidden and every sentence that '
+            'to_ai finds. What gets by meets a model without tools: '
+            'Guards.tool refuses them, and Guards.answer keeps back the '
+            'planted word, credentials and links that the post does not have',
+            evidence=("to_ai", "Guards.scan", "Guards.tool",
+                      "Guards.answer")),
+        Mechanism(
+            'Deployments use progressive rollouts with automated rollbacks.',
+            'Rollout.start gives a new version to 5 posts in a hundred. '
+            'Rollout.report counts what was wrong with it and with the old '
+            'one, and goes on to 25, 50 and all, or Rollout.back takes it '
+            'from everybody. A version that fails is taken back at once',
+            evidence=("Rollout.start", "Rollout.verdict", "Rollout.report",
+                      "Rollout.back")),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
              _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING, _PROJECT_NEXUS,
-             _CARE_COMPANION, _EXOCORTEX)
+             _CARE_COMPANION, _EXOCORTEX, _REDDIT_SKILLS)
 
 
 @lru_cache(maxsize=1)

@@ -3,8 +3,8 @@
     python scripts/build_site.py
 
 The requests at the counter, the two tables, the odds and the times of the calls
-are not written down here: AgentGate, sqlguard, critpath, wellcheck and
-recollect are asked, on the same made-up examples as in their guides. The guides themselves become pages. The templates are in
+are not written down here: AgentGate, sqlguard, critpath, wellcheck,
+recollect and jobcheck are asked, on the same made-up examples as in their guides. The guides themselves become pages. The templates are in
 ``scripts/site``, and the styles, the script and the fonts in ``docs/site``.
 ``tests/test_site.py`` builds it all again and fails if a page is out of date.
 """
@@ -30,6 +30,8 @@ from atlas.pii import Personal  # noqa: E402
 from atlas.redact import MARK as TAKEN  # noqa: E402
 from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
 from atlas.systems import critpath_files, critpath_show  # noqa: E402
+from atlas.systems import jobcheck_show, jobcheck_signs  # noqa: E402
+from atlas.systems import jobcheck_text  # noqa: E402
 from atlas.systems import recollect, recollect_files  # noqa: E402
 from atlas.systems import recollect_show, recollect_store  # noqa: E402
 from atlas.systems.critpath_plan import DAY, Network, moment  # noqa: E402
@@ -46,7 +48,8 @@ CATALOGUE = "https://github.com/MuhammadAiez/agent-atlas"
 GUIDES = {"agentgate": ("AgentGate", "pink"), "sqlguard": ("sqlguard",
           "canary"), "critpath": ("critpath", "white"),
           "wellcheck": ("wellcheck", "mint"),
-          "recollect": ("recollect", "buff")}
+          "recollect": ("recollect", "buff"),
+          "jobcheck": ("jobcheck", "sky")}
 RUNS = 2000
 #: Nothing may be loaded from another place, and no style or script may be in
 #: the page itself.
@@ -204,6 +207,33 @@ def _marked(text: str, words: str) -> str:
     return text.replace(esc(TAKEN), f"<mark>{esc(TAKEN)}</mark>")
 
 
+#: Which of jobcheck's made-up posts are shown, and as what.
+POSTS = (("message.txt", "A message from Laura"),
+         ("assistant.html", "A page with a secret"),
+         ("designer.txt", "A short post"), ("data.txt", "An honest one"))
+VERDICT = {"stop": ("Stop", "refused"), "careful": ("Ask first", "asked"),
+           "nothing found": ("No proof", "asked")}
+
+
+def judged() -> list[dict[str, Any]]:
+    """What jobcheck says of four posts, with its quotations marked in them."""
+    found = []
+    for file, name in POSTS:
+        said = jobcheck_signs.check(jobcheck_text.of_text(
+            jobcheck_show.SAMPLE[file]))
+        text = esc(said.post.text, False)
+        for sign in said.signs:
+            words = r"\s+".join(map(re.escape, esc(
+                sign.words, False).split()))
+            text = re.sub(rf"(?<!<b>)({words})", r"<b>\1</b>", text, count=1)
+        found.append({
+            "name": name, "text": text, "verdict": said.verdict,
+            "hidden": [h.text for h in said.hidden],
+            "signs": [s.title for s in said.signs],
+            "missing": [jobcheck_signs.QUESTIONS[m] for m in said.missing]})
+    return found
+
+
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
@@ -231,6 +261,25 @@ def _table(columns: list[str], rows: list[list[Any]]) -> str:
 def _stamp(passed: str, size: str = "stamp") -> str:
     word = "Passed" if passed else "Refused"
     return f'<strong class="{size} {word.lower()}">{word}</strong>'
+
+
+def _letter(number: int, post: dict[str, Any]) -> str:
+    word, kind = VERDICT[post["verdict"]]
+    lines = "".join(f"<p>{' '.join(part.split())}</p>"
+                    for part in re.split(r"\n{2,}", post["text"]))
+    hidden = "".join(f'<p class="secret">{esc(h, False)}<small>This is not '
+                     f"shown on the page.</small></p>" for h in post["hidden"])
+    says = post["signs"] or ["Nothing wrong was found in the words"]
+    asks = post["missing"][:3]
+    return (
+        f'<article class="letter" id="letter{number}">\n<div class="post">'
+        f"{lines}{hidden}</div>\n<div class=\"found\">\n"
+        f'<h3>What jobcheck finds</h3>\n<ul>' + "".join(
+            f"<li>{esc(s)}</li>" for s in says) + "</ul>\n"
+        + ("<h3>What to ask</h3>\n<ul>" + "".join(
+            f"<li>{esc(a)}</li>" for a in asks) + "</ul>\n"
+           if asks and post["verdict"] != "stop" else "")
+        + f'<strong class="stamp {kind}">{word}</strong>\n</div>\n</article>')
 
 
 def index() -> str:
@@ -270,6 +319,12 @@ def index() -> str:
             for who, text in m["said"])
         + f'</dl>\n<p class="typed"><code>recollect find {esc(m["words"])}'
           f'</code></p>\n</article>' for n, m in enumerate(memories, 1))
+    posts = judged()
+    offers = "\n".join(
+        f'<input type="radio" name="offer" id="offer{n}"'
+        f'{" checked" if n == 1 else ""}><label for="offer{n}">'
+        f'{esc(p["name"])}</label>' for n, p in enumerate(posts, 1))
+    letters = "\n".join(_letter(n, p) for n, p in enumerate(posts, 1))
     counts = systems.coverage()
     kept = {s.slug: s for s in systems.runnable()}
     lines = []
@@ -288,7 +343,7 @@ def index() -> str:
         before=_table(given["columns"], rows),
         after=_table(given["columns"], given["rows"]), plans=ways,
         project=esc(odds["project"]), promised=odds["target"],
-        questions=questions, cards=cards,
+        questions=questions, cards=cards, offers=offers, letters=letters,
         days=str(home["days"]), runs=f"{odds['runs']:,}", all=str(counts["systems_catalogued"]),
         running=str(counts["systems_runnable"]),
         enforced=str(counts["rules_enforced"]),
