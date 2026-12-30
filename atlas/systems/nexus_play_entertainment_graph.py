@@ -269,7 +269,8 @@ class EventLog:
         return None
 
     def close(self) -> None:
-        self.db.close()
+        with self.lock:
+            self.db.close()
 
 
 class EventBus:

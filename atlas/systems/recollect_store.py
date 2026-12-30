@@ -126,8 +126,7 @@ class Store:
         elif os.name == "posix" and path.stat().st_mode & 0o077:
             raise AtlasError(f"others can read {path}: chmod 600 it")
         self.redactor = Redactor()
-        self.db = sqlite3.connect(path, timeout=20, isolation_level=None,
-                                  check_same_thread=False)
+        self.db = sqlite3.connect(path, timeout=20, isolation_level=None)
         try:
             self.db.execute("PRAGMA secure_delete = ON")
             # or a copy of it would go through the folder for such files

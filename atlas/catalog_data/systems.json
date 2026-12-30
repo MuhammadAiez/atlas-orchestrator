@@ -2,7 +2,7 @@
  "schema": 1,
  "source": {
   "repository": "MuhammadAiez/agent-atlas",
-  "commit": "b866e6693965f594e2501c4451951a370d7038b9"
+  "commit": "4da37c92b6e4b932bd3cce56fabe52eb8109a703"
  },
  "systems": [
   {
@@ -1873,7 +1873,7 @@
      "date": "2026-05-03"
     }
    ],
-   "implementation": null
+   "implementation": "https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/atlas/systems/phone_orchestra_under_laptop_command.py"
   },
   {
    "slug": "project-nexus",

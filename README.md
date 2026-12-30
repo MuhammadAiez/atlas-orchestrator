@@ -3,21 +3,23 @@
 [![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Six free tools for you and your AI](https://muhammadaiez.github.io/atlas-orchestrator/)**:
+**[Seven free tools for you and your AI](https://muhammadaiez.github.io/atlas-orchestrator/)**:
 [AgentGate](https://muhammadaiez.github.io/atlas-orchestrator/agentgate.html) checks what your AI apps do,
 [sqlguard](https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html) what they ask your database,
 [critpath](https://muhammadaiez.github.io/atlas-orchestrator/critpath.html) what a project plan promises,
 [wellcheck](https://muhammadaiez.github.io/atlas-orchestrator/wellcheck.html) whether somebody who lives alone
 is well, and [jobcheck](https://muhammadaiez.github.io/atlas-orchestrator/jobcheck.html) whether a job offer is real.
 [recollect](https://muhammadaiez.github.io/atlas-orchestrator/recollect.html) finds what you once told
-ChatGPT, Claude or DeepSeek. All of them come with
+ChatGPT, Claude or DeepSeek, and with
+[orchestra](https://muhammadaiez.github.io/atlas-orchestrator/orchestra.html) your old phones help your computer.
+All of them come with
 `pipx install atlas-governed`, and all of them are built on what follows.
 
 **A governed agent orchestrator. Zero dependencies. L0/L1/L2 hierarchy, a policy gate on every action, and an audit trail you can query.**
 
 Most agent frameworks let you wire agents together. Atlas also answers the question that comes after: *who allowed that to happen, and where is it written down?*
 
-It also answers it about itself. 182 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 592 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
+It also answers it about itself. 187 of the 265 governance rules in its catalogue are enforced, and that is not a sentence someone typed in a README: a rule counts as enforced only when a profiler has watched the code it names run. Run `atlas systems` and the figure is recomputed in front of you; the test suite re-measures all 615 citations behind it on every run. The unflattering half is in [SPECIFICATION.md](SPECIFICATION.md), checked by the same tests.
 
 ```python
 from atlas import Atlas, Step
@@ -60,8 +62,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.22.0**, which runs 22 of the forty
-catalogued systems and enforces 174 of their 265 governance rules. Every
+The latest published release is **0.23.0**, which runs 23 of the forty
+catalogued systems and enforces 182 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -170,8 +172,23 @@ jobcheck compare posts/                          # several, side by side
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/jobcheck.md)
-has how many real scams it finds, and how many it does not. The command ships in
-0.23.0.
+has how many real scams it finds, and how many it does not.
+
+## Let old phones help
+
+`orchestra` shows a code. Each phone that scans it helps from its browser, with
+nothing installed: together they make a folder of photos smaller, run a function
+of yours over a long list, and say a sentence in the room where they are. It
+learns how fast each phone is, checks what comes back, and does all of a sentence
+or nothing.
+
+```bash
+orchestra shrink Pictures/                       # smaller copies, by all phones
+orchestra play Pictures/ --conductor             # say what to do
+```
+
+[Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/orchestra.md)
+has what it gains, and what has not been tried yet. The command ships in 0.24.0.
 
 ## Try it against a real model
 
@@ -235,19 +252,19 @@ if you would rather read the wiring than run a model.
 
 ## Where this stands, and what finished means
 
-23 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
+24 of the 40 catalogued systems run. [SPECIFICATION.md](SPECIFICATION.md) is
 the project's verdict on itself: what is built, what that is worth, and the
 five conditions that would make it finished. Every figure in it is checked
 by the test suite, including the ones that are unflattering.
 
-If you want to add the twenty-fourth system, the tool will tell you which one is
+If you want to add the twenty-fifth system, the tool will tell you which one is
 worth taking on rather than leaving you to guess:
 
 ```bash
 atlas catalog --next
 ```
 
-It ranks the 17 that do not run by how much governance they carry,
+It ranks the 16 that do not run by how much governance they carry,
 discounted for tooling that would have to be invented first. Then
 `atlas catalog <slug> --registration` writes the entry to paste in, with
 the rules quoted verbatim from the catalogue. [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -307,7 +324,7 @@ unenforced. Turning *"data must pass validation before it is pushed"* into a
 postcondition is the work; a generator that emitted config and called it
 governance would be producing theatre.
 
-Twenty-three of the forty have had that work done. The AURGUS control plane is the
+Twenty-four of the forty have had that work done. The AURGUS control plane is the
 clearest measure of what the generator is and is not for. It placed 1,327 characters of rule text verbatim in two files, and a
 test confirms not one character changed on the way in - hand-transcription is
 where a rule quietly becomes a paraphrase. It also mapped twelve agents to
@@ -355,9 +372,10 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.22.0 prints
-twenty-two of these: reddit-remote-skills is the twenty-third and ships in
-0.23.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.23.0 prints
+twenty-three of these: phone-orchestra-under-laptop-command is the twenty-fourth
+and ships in 0.24.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier
+release ran.
 
 ```
   aegis
@@ -405,6 +423,9 @@ twenty-two of these: reddit-remote-skills is the twenty-third and ships in
   personal-memory-exocortex-protocol
     Memory as a state that something new can surprise. Five agents take in a morning's feeds, say what is new, try ten thousand ways for the best three, and propose what is more than 85% sure, once a day, to the one person who decides. recollect does the remembering, for what anybody ever told ChatGPT, Claude or DeepSeek.
     governance: 6/6 rules enforced
+  phone-orchestra-under-laptop-command
+    Old phones help a laptop with its work, and one spoken sentence is enough to begin. Each gets what it is fast enough for, what comes back is checked, and a wrong answer is done again by another. orchestra is the part for everybody: a phone scans a code, and its browser is the helper.
+    governance: 5/5 rules enforced
   project-nexus
     A construction plan read every day, played out against how earlier projects went, with ways to win time that a manager approves at a desk behind a second factor. critpath does the reading and the odds, for any plan of yours.
     governance: 6/7 rules enforced
@@ -430,8 +451,8 @@ twenty-two of these: reddit-remote-skills is the twenty-third and ships in
     An L0 orchestrator, five named domain supervisors, an error monitor and four self-healing workers.
     governance: 4/4 rules enforced
 
-23 of 40 catalogued systems run.
-182 of 265 catalogued governance rules are enforced in code
+24 of 40 catalogued systems run.
+187 of 265 catalogued governance rules are enforced in code
 (11 stated by a running system's design and declared unmet).
 
 atlas systems <slug>              what holds and what does not
@@ -441,7 +462,7 @@ atlas systems <slug> --run        execute it
 
 Those are the numbers this project is actually about. A catalogue can report
 40 systems and 265 governance rules; a runtime has to report how many of them
-it keeps. Right now that is 182, and `atlas systems <slug>` prints them rule by
+it keeps. Right now that is 187, and `atlas systems <slug>` prints them rule by
 rule, with the mechanism that enforces each one - or nothing, where nothing
 does:
 
@@ -1245,7 +1266,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2207 tests covering policy ordering**, the approval gate, and the rest of
+**2282 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1274,7 +1295,7 @@ an assignment to a constructor keyword that nothing would read.
 job, and the LLM planner over a real HTTP endpoint, including a replay of a
 recorded live reply.
 
-**All twenty-three systems, end to end.** The Hub-blackout and mind-blackout
+**All twenty-four systems, end to end.** The Hub-blackout and mind-blackout
 measurements, each taken with the socket actually closed. The AURGUS
 control plane's five candidates, each refused by a different mechanism. The
 SPIM hub's 23 catalogued agent names checked against the ten roles they
@@ -1353,7 +1374,9 @@ without waiting for them, and a stand-in for Home Assistant that speaks as the
 real one did, and breaks its messages off. Exports of chats are read in every form in which the
 three have written them, with branches, circles and gaps. Job posts are given
 with every trick that hides words from the eye, and with text that is made to
-keep a search busy for ever. The website is built again and
+keep a search busy for ever. Phones that lie, answer nonsense, go dark or do not
+know the secret are sent to the orchestra, and its codes are compared with those
+that another program makes. The website is built again and
 compared, and may load nothing from anywhere else. Text made to
 slow a pattern down is redacted in the time its length takes. This project's
 own workflows are held to the supply-chain check that a release goes through.
@@ -1436,12 +1459,12 @@ atlas/
   wasm.py          # a WebAssembly sandbox
   demo.py          # the demonstration system
   cli.py           # atlas demo / catalog / systems / secrets / tools / info / audit
-  systems/         # the 23 that run, and their governance coverage
+  systems/         # the 24 that run, and their governance coverage
 examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2207 tests
+tests/             # 2282 tests
 ```
 
 ## License

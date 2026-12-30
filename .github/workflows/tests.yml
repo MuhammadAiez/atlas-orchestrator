@@ -37,7 +37,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Run unit tests
-        run: python -m unittest discover -s tests -t . -v
+        # With faulthandler a crash inside of SQLite or Python says where it was.
+        # Without, one on Windows ended the run without a word.
+        run: python -X faulthandler -m unittest discover -s tests -t . -v
 
       - name: Smoke test the CLI demo
         run: python -m atlas demo --workspace ci-demo

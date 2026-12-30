@@ -3,8 +3,9 @@
     python scripts/build_site.py
 
 The requests at the counter, the two tables, the odds and the times of the calls
-are not written down here: AgentGate, sqlguard, critpath, wellcheck,
-recollect and jobcheck are asked, on the same made-up examples as in their guides. The guides themselves become pages. The templates are in
+are not written down here: AgentGate, sqlguard, critpath, wellcheck, recollect,
+jobcheck and orchestra are asked, on the same made-up examples as in their
+guides. The guides themselves become pages. The templates are in
 ``scripts/site``, and the styles, the script and the fonts in ``docs/site``.
 ``tests/test_site.py`` builds it all again and fails if a page is out of date.
 """
@@ -32,6 +33,7 @@ from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
 from atlas.systems import critpath_files, critpath_show  # noqa: E402
 from atlas.systems import jobcheck_show, jobcheck_signs  # noqa: E402
 from atlas.systems import jobcheck_text  # noqa: E402
+from atlas.systems import orchestra_boss, orchestra_plan  # noqa: E402
 from atlas.systems import recollect, recollect_files  # noqa: E402
 from atlas.systems import recollect_show, recollect_store  # noqa: E402
 from atlas.systems.critpath_plan import DAY, Network, moment  # noqa: E402
@@ -49,7 +51,8 @@ GUIDES = {"agentgate": ("AgentGate", "pink"), "sqlguard": ("sqlguard",
           "canary"), "critpath": ("critpath", "white"),
           "wellcheck": ("wellcheck", "mint"),
           "recollect": ("recollect", "buff"),
-          "jobcheck": ("jobcheck", "sky")}
+          "jobcheck": ("jobcheck", "sky"),
+          "orchestra": ("orchestra", "lilac")}
 RUNS = 2000
 #: Nothing may be loaded from another place, and no style or script may be in
 #: the page itself.
@@ -234,6 +237,16 @@ def judged() -> list[dict[str, Any]]:
     return found
 
 
+def spoken(text: str) -> str:
+    """What orchestra's boss says back to a sentence."""
+    known = orchestra_plan.Known(("Holiday 2024", "Garden"), ("Kitchen",))
+    steps = orchestra_plan.understand(text, known)
+    if not steps:
+        return orchestra_plan.FAILED
+    said = orchestra_boss.words(steps, 0)
+    return f"{said[0].upper()}{said[1:]}."
+
+
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
@@ -326,6 +339,11 @@ def index() -> str:
         f'{esc(p["name"])}</label>' for n, p in enumerate(posts, 1))
     letters = "\n".join(_letter(n, p) for n, p in enumerate(posts, 1))
     counts = systems.coverage()
+    music = "\n".join(
+        f'<figure class="score" id="music{n}">{draw_guide.score(learned)[0]}'
+        "</figure>" for n, learned in enumerate((False, True), 1))
+    sentences = "\n".join(f"<dt>{esc(text)}</dt><dd>{esc(spoken(text))}</dd>"
+                          for text in draw_guide.SENTENCES)
     kept = {s.slug: s for s in systems.runnable()}
     lines = []
     for one in sorted(catalog.systems(), key=lambda s: (
@@ -344,6 +362,7 @@ def index() -> str:
         after=_table(given["columns"], given["rows"]), plans=ways,
         project=esc(odds["project"]), promised=odds["target"],
         questions=questions, cards=cards, offers=offers, letters=letters,
+        music=music, sentences=sentences,
         days=str(home["days"]), runs=f"{odds['runs']:,}", all=str(counts["systems_catalogued"]),
         running=str(counts["systems_runnable"]),
         enforced=str(counts["rules_enforced"]),

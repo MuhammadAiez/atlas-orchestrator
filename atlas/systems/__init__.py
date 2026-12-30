@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the twenty-three with code behind them, and - more usefully - says for
+This holds the twenty-four with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 23,
-    #  'rules_catalogued': 265, 'rules_enforced': 182, 'rules_declared_unmet': 11}
+    # {'systems_catalogued': 40, 'systems_runnable': 24,
+    #  'rules_catalogued': 265, 'rules_enforced': 187, 'rules_declared_unmet': 11}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 182 are enforced in code - over a half. A platform that reported "40
+designed and 187 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2638,12 +2638,90 @@ _REDDIT_SKILLS = RunnableSystem(
 )
 
 
+_PHONE_ORCHESTRA = RunnableSystem(
+    slug="phone-orchestra-under-laptop-command",
+    module="atlas.systems.phone_orchestra_under_laptop_command",
+    summary="Old phones help a laptop with its work, and one spoken sentence "
+            "is enough to begin. Each gets what it is fast enough for, what "
+            "comes back is checked, and a wrong answer is done again by "
+            "another. orchestra is the part for everybody: a phone scans a "
+            "code, and its browser is the helper.",
+    substitutions=("a page in the phone's browser, for Termux, ADB, Celery "
+                   "and Redis",
+                   "Phone, a program that talks to the hall as the page does, "
+                   "and that can be slow, silent, broken or a liar",
+                   "Babbler, a stand-in for llama.cpp's server with a model "
+                   "that has learned nothing",
+                   "the phone's own dictation and voice, for Whisper and "
+                   "pyttsx3"),
+    not_implemented=("randomness from radioactivity, 59 agents on one phone "
+                     "and the neural network integrated device, which the "
+                     "catalogue calls narrative",
+                     "one language model split over ten phones: the network "
+                     "between them would make it slower than on one",
+                     "scraping and text recognition, for which a browser has "
+                     "no engine"),
+    rules=(
+        Mechanism(
+            "Every command and code entry point funnels through the single "
+            "'boss' holding AI, because the owner has only voice to deal with "
+            "the orchestra.",
+            "Boss.hear is the only way in, from the laptop and from a phone "
+            "with the owner's code. Only Boss.go gives the hall a job, and "
+            "Atlas's gate asks Orchestra.approved for the owner's yes before "
+            "code runs or anything is deleted",
+            evidence=("Boss.hear", "Boss.go", "Boss.act",
+                      "Orchestra.approved", "Hall.start")),
+        Mechanism(
+            "The planner prompt forces strict JSON-only output ('You output "
+            "only JSON. No extra text.'), and a parse failure triggers a "
+            "spoken 'Plan parsing failed. Please rephrase.' instead of "
+            "executing.",
+            'plan_prompt says so in those words. read_plan '
+            'takes JSON with nothing around it and in the one form, whoever '
+            'wrote it, or Boss._hear answers with that sentence and does '
+            'nothing',
+            evidence=("plan_prompt", "read_plan",
+                      "Boss._hear")),
+        Mechanism(
+            'llama.cpp grammar-based sampling is used to reliably constrain '
+            'the model to valid JSON commands.',
+            'Form.gbnf writes the form of a plan as a grammar for llama.cpp, '
+            'with the folders and phones that there are, and Local.plan sends '
+            'it with each question. constrained does the '
+            'same for any other model, sign by sign',
+            evidence=("plan_form", "Form.gbnf",
+                      "Local.plan", "constrained")),
+        Mechanism(
+            'Dispatch is a simple round-robin that is intended to be replaced '
+            'by a battery-, load-, and role-aware scheduler trained on phone '
+            'performance logs.',
+            'Learned.pick has replaced Turns.pick, which stays to compare. It '
+            'counts what each phone still has to do and how fast it was, from '
+            'train_on_log. Player.rests keeps a low battery out, and '
+            'Player.may a phone without the role',
+            evidence=("Learned.pick", "Turns.pick", "train_on_log",
+                      "Player.rests", "Player.may")),
+        Mechanism(
+            'A supervising intelligence is specified to rectify errors in '
+            'real time so the orchestra emits better output.',
+            'Hall.bring keeps nothing unchecked and gives what is wrong to '
+            'another phone. Lines._keep has the first portion of each phone '
+            'done twice, lets a third decide, and Lines._out has all that a '
+            'wrong phone did done again. Learned._late gives away what does '
+            'not come back',
+            evidence=("Hall.bring", "Hall._back", "Lines._check",
+                      "Lines._keep", "Lines._out", "Learned._late")),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
              _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING, _PROJECT_NEXUS,
-             _CARE_COMPANION, _EXOCORTEX, _REDDIT_SKILLS)
+             _CARE_COMPANION, _EXOCORTEX, _REDDIT_SKILLS, _PHONE_ORCHESTRA)
 
 
 @lru_cache(maxsize=1)

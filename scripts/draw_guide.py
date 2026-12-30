@@ -6,7 +6,8 @@ For AgentGate it makes a home for somebody with two servers, runs the real
 commands there, and draws what they print. The servers' answers are written
 down here, so that nothing is downloaded or started. For sqlguard it makes a
 shop's database, for critpath a made-up building, for wellcheck a home, and for
-recollect a year of somebody's chats, and for jobcheck some posts.
+recollect a year of somebody's chats, and for jobcheck some posts, and for
+orchestra a folder, sentences and four phones on a clock that is only counted.
 ``tests/test_guide.py``
 draws them again and fails if a picture is not what the program says now.
 """
@@ -18,6 +19,7 @@ import html
 import io
 import json
 import os
+import random
 import re
 import sqlite3
 import sys
@@ -39,6 +41,10 @@ from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
 from atlas.systems import critpath, critpath_show  # noqa: E402
 from atlas.systems import jobcheck, jobcheck_show  # noqa: E402
+from atlas.systems import orchestra  # noqa: E402
+from atlas.systems.orchestra_share import Learned, Turns  # noqa: E402
+from atlas.systems.phone_orchestra_under_laptop_command import (  # noqa: E402
+    played)
 from atlas.systems import recollect, recollect_show  # noqa: E402
 from atlas.systems import wellcheck, wellcheck_show  # noqa: E402
 from atlas.systems.agentgate_policy import Policy  # noqa: E402
@@ -290,6 +296,95 @@ def judged() -> dict[str, tuple[str, str]]:
                 "ask", f"{folder}/designer.txt"))}
 
 
+#: The phones of the score, and the seconds that each needs for a megapixel.
+PLAYERS = (("New phone", .25), ("Kitchen phone", .5), ("Old tablet", .9),
+           ("Very old phone", 2.2))
+SENTENCES = (
+    "Make the holiday photos smaller for email",
+    "In twenty minutes tell the kitchen to take the pills",
+    "Shrink the garden photos and then say that they are ready",
+    "Shrink the garden photos and delete the originals")
+
+
+def understood() -> dict[str, tuple[str, str]]:
+    """What orchestra makes of some sentences."""
+    with tempfile.TemporaryDirectory() as folder:
+        orchestra.sample(Path(folder))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            for text in SENTENCES:
+                print(f'"{text}"')
+                orchestra.main(["plan", f"{folder}/photos", text, "--phones",
+                                "Kitchen"])
+                print()
+        return {"plan": ('orchestra plan photos/ "..."',
+                         out.getvalue().strip("\n"))}
+
+
+def score(learned: bool) -> tuple[str, float]:
+    """24 photos on four phones, as a score, and when it ends. Both ways are
+    drawn on one scale."""
+    luck = random.Random(5)
+    sizes = [luck.choice((8, 12, 12, 16)) for _ in range(24)]
+    paces = [pace for _, pace in PLAYERS]
+    known = {f"p{n}": {"x": pace} for n, pace in enumerate(paces)}
+    ends = played(Turns(), paces, sizes, 5)[0]
+    notes: list[tuple[int, float, float]] = []
+    end = played(Learned() if learned else Turns(), paces, sizes, 5,
+                 known if learned else None, notes)[0]
+    wide, left, high = 360, 6, 54
+    scale = (wide - 2 * left) / ends
+    rows = []
+    for n, (name, _) in enumerate(PLAYERS):
+        y = n * high + 6
+        rows += [f'<path d="M{left} {y + 18 + 5 * k}H{wide - left}" '
+                 'stroke="#141a3c" stroke-opacity=".28" stroke-width=".7"/>'
+                 for k in range(5)]
+        rows += [f'<rect x="{left + a * scale + .6:.1f}" y="{y + 20}" '
+                 f'width="{max(1.5, (b - a) * scale - 1.2):.1f}" height="16" '
+                 f'rx="2"/>' for who, a, b in sorted(notes) if who == n]
+    foot = len(PLAYERS) * high + 2
+    x = left + end * scale
+    side = ("end", x - 6) if x > wide / 2 else ("start", x + 6)
+    rows.append(
+        f'<path d="M{x:.1f} 4V{foot + 16}" stroke="#c0142c" '
+        f'stroke-width="2.5"/>\n<text class="e" x="{side[1]:.1f}" '
+        f'y="{foot + 15}" text-anchor="{side[0]}">Done after {end:.0f} '
+        "seconds</text>")
+    rows += [f'<text class="n" x="{left}" y="{n * high + 17}">{name}</text>'
+             for n, (name, _) in enumerate(PLAYERS)]
+    words = "by what each can do" if learned else "one after the other"
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} '
+        f'{foot + 22}" role="img" aria-label="24 photos shared '
+        f'{words}: done after {end:.0f} seconds">\n' + "\n".join(rows)
+        + "\n</svg>", end)
+
+
+def scores() -> str:
+    """Both of them in one picture, for the guide."""
+    parts, y = [], 0
+    for learned, title in ((False, "One after the other"),
+                           (True, "By what each can do")):
+        text = score(learned)[0]
+        high = int(re.search(r'viewBox="0 0 \d+ (\d+)"', text)[1])
+        parts.append(f'<text class="h" x="6" y="{y + 20}">{title}</text>\n'
+                     f'<g transform="translate(0 {y + 32})">'
+                     + text.partition(">")[2].replace("</svg>", "</g>"))
+        y += high + 48
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -10 388 '
+        f'{y + 10}" width="776" height="{2 * y + 20}" role="img" '
+        'aria-label="24 photos on four phones, shared in two ways">\n'
+        "<style>text{font:11px system-ui,-apple-system,'Segoe UI',"
+        "sans-serif;fill:#141a3c}.h{font-weight:700;font-size:15px}"
+        ".e{font-weight:700;font-size:13px;fill:#c0142c}"
+        ".n{paint-order:stroke;stroke:#fbfbf7;stroke-width:4px}rect{fill:#1f2f9e}"
+        "</style>\n"
+        f'<path d="M-14 -10h388v{y + 10}h-388z" fill="#fbfbf7"/>\n'
+        + "\n".join(parts) + "\n</svg>\n")
+
+
 def rhythm() -> Rhythm:
     """What is usual in that home."""
     clock = Clock(timezone.utc)
@@ -389,11 +484,13 @@ def drawn() -> dict[str, str]:
     return {f"{folder}/{name}.svg": picture(*words) for folder, found in (
         ("agentgate", said()), ("sqlguard", asked()),
         ("critpath", texts), ("wellcheck", {"check": check}),
-        ("recollect", remembered()), ("jobcheck", judged()))
+        ("recollect", remembered()), ("jobcheck", judged()),
+        ("orchestra", understood()))
         for name, words in found.items()} | charts(
             page, "critpath/odds", "critpath/tasks") | charts(
             day, "wellcheck/day") | {
-            "wellcheck/calls.svg": messages(told())}
+            "wellcheck/calls.svg": messages(told()),
+            "orchestra/score.svg": scores()}
 
 
 if __name__ == "__main__":

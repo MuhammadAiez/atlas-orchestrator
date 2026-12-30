@@ -32,12 +32,45 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.23.0
+## Unreleased — will be 0.24.0
+
+- systems running: 24 of 40
+- governance rules enforced: 187 of 265
+
+Stage 37 (this change) — Phone Orchestra Under Laptop Command runs, the
+twenty-fourth system, with all five of its rules enforced. The part for everybody
+is a program of its own: `orchestra` shows a code, and each phone that scans it
+helps from its browser. They make photos smaller, run a function over a list and
+say a sentence. [docs/orchestra.md](docs/orchestra.md) is its guide, and the
+website has a page for it.
+Four real browsers of unequal speed made 40 photos smaller in 2.5 seconds, and in
+6.8 taking turns. Of 40 sentences that had no part in making it, it understood 22
+alone, and 33 with a small model held to a grammar. `scripts/measure_orchestra.py`
+does it again. No real old phone was at hand.
+Building it found that a grammar makes a model's answer well formed and no truer:
+a model of half a billion parameters turned the weather into a reminder. So what
+a model understood is always said back. A "stop" that came a moment after the
+work had ended took a reminder to take pills with it. Now that takes two.
+2282 tests. C3 reopened as designed: 0.23.0 runs twenty-three systems, and
+the tree runs twenty-four until 0.24.0 ships it.
+
+After 0.23.0 (`f171826` and `ea73ffb`) — 0.23.0 is published, uploaded on 2026-12-30,
+and installing it from PyPI reports 23 systems and 182 rules, the figures
+Stage 36 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.24.0, and C3 holds.
+A test run on Windows had ended in the middle of a test, without a word. SQLite
+ends the whole program if a database is closed while another thread writes to it,
+and four systems closed theirs without waiting. They wait now. A test looks at
+every database that threads share, and the runs on GitHub say where a crash was.
+2209 tests.
+
+## 0.23.0 — 2026-12-30
 
 - systems running: 23 of 40
 - governance rules enforced: 182 of 265
 
-Stage 36 (this change) — Reddit Remote Skills runs, the twenty-third system,
+Stage 36 (`0b919f2` to `fe0a1a3`, merged in `c0a95ee`) — Reddit Remote Skills runs, the twenty-third system,
 with all eight of its rules enforced. The part that judges a post is a program
 of its own: `jobcheck` reads a job post or a recruiter's message from any site,
 says what is wrong with it in its own words, what it leaves out and what to ask,

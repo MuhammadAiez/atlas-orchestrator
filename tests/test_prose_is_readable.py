@@ -53,7 +53,7 @@ DOCUMENTS = ("CHANGELOG.md", "CONTRIBUTING.md", "README.md",
              "RELEASING.md", "SPECIFICATION.md", "docs/agentgate.md",
              "docs/critpath.md", "docs/sqlguard.md",
              "docs/wellcheck.md", "docs/recollect.md",
-             "docs/jobcheck.md")
+             "docs/jobcheck.md", "docs/orchestra.md")
 
 
 def _strip_code(markdown: str) -> str:
