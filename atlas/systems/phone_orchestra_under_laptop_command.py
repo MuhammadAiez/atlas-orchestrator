@@ -156,6 +156,11 @@ class Phone:
                 self.gone.wait(.05)         # the hall is closed, or busy
 
 
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 64
+
+
 class Babbler:
     """A server that answers as llama.cpp's does. Its model takes any sign at
     all, so that whatever is right about an answer is the grammar's doing."""
@@ -178,7 +183,7 @@ class Babbler:
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.httpd = _Server(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
         threading.Thread(target=self.httpd.serve_forever,
                          kwargs={"poll_interval": .05}, daemon=True).start()
@@ -216,9 +221,11 @@ class Unheld(Local):
 
 def played(way: Way, paces: Sequence[float], sizes: Sequence[float],
            seed: int, known: dict[str, dict[str, float]] | None = None,
+           score: list[tuple[int, float, float]] | None = None,
            ) -> tuple[float, list[tuple[str, str, float, float]]]:
     """When the last piece is done, with a tenth of chance in each time, and
-    the log of it. Nobody waits: the time is only added up."""
+    the log of it. Nobody waits: the time is only added up. In ``score`` is
+    written who was at work from when to when."""
     luck = random.Random(seed)
     players = [Player(f"p{n}", f"p{n}", pace=dict((known or {}).get(
         f"p{n}", {}))) for n in range(len(paces))]
@@ -245,6 +252,8 @@ def played(way: Way, paces: Sequence[float], sizes: Sequence[float],
             now += 1                        # who is idle looks again
             continue
         now, n, piece, took = ends.pop(0)
+        if score is not None:
+            score.append((n, now - took, now))
         players[n].learn("x", piece.size, took)
         log.append((f"p{n}", "x", piece.size, took))
         if piece in running:

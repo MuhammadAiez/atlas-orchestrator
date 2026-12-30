@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 648 328" width="648" height="328" role="img" aria-label="What orchestra plan photos/ &quot;...&quot; prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="648" height="328" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ orchestra plan photos/ "..."</text>
+<text class="t" x="20" y="96">"Make the holiday photos smaller for email"</text>
+<text class="t" x="20" y="115">{"do": "photos", "folder": "Holiday 2024", "longest": 1200, "type": "jpeg"}</text>
+<text class="t" x="20" y="153">"In twenty minutes tell the kitchen to take the pills"</text>
+<text class="t" x="20" y="172">{"do": "remind", "minutes": 20, "to": "Kitchen", "text": "Take the pills"}</text>
+<text class="t" x="20" y="210">"Shrink the garden photos and then say that they are ready"</text>
+<text class="t" x="20" y="229">{"do": "photos", "folder": "Garden", "longest": 1600, "type": "jpeg"}</text>
+<text class="t" x="20" y="248">{"do": "say", "to": "", "text": "They are ready"}</text>
+<text class="t" x="20" y="286">"Shrink the garden photos and delete the originals"</text>
+<text class="t" x="20" y="305">Plan parsing failed. Please rephrase.</text>
+</svg>

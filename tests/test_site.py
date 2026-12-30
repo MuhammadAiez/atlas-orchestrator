@@ -17,7 +17,8 @@ from atlas import catalog, systems
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 PAGES = ("index.html", "agentgate.html", "sqlguard.html", "critpath.html",
-         "wellcheck.html", "recollect.html", "jobcheck.html")
+         "wellcheck.html", "recollect.html", "jobcheck.html",
+         "orchestra.html")
 
 
 def builder():
@@ -158,6 +159,22 @@ class TestTheSite(unittest.TestCase):
         style = (DOCS / "site" / "style.css").read_text(encoding="utf-8")
         for number, _ in letters:
             self.assertIn(f"#offer{number}:checked) #letter{number}", style)
+
+    def test_the_score_shows_both_ways_and_what_a_sentence_means(self):
+        ends = [int(n) for n in re.findall(r">Done after (\d+) seconds<",
+                                           self.front.text)]
+        self.assertEqual(len(ends), 2)
+        self.assertLess(ends[1] * 3, ends[0])
+        style = (DOCS / "site" / "style.css").read_text(encoding="utf-8")
+        for number, part in enumerate(re.findall(
+                r'<figure class="score" id="music\d">(.*?)</figure>',
+                self.front.text, re.S), 1):
+            # a note for each photo; one begun twice would have two
+            self.assertGreaterEqual(part.count("<rect"), 24)
+            self.assertIn(f"#way{number}:checked) #music{number}", style)
+        heard = self.front.text.partition('<dl class="heard">')[2]
+        self.assertEqual(heard.partition("</dl>")[0].count("<dt>"), 4)
+        self.assertIn("originals</dt><dd>Plan parsing failed.", heard)
 
     def test_the_pages_are_well_made(self):
         for name, page in self.pages.items():

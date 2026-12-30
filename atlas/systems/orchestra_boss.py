@@ -33,6 +33,30 @@ def _s(count: int, word: str) -> str:
     return f"{count:,} {word}{'' if count == 1 else 's'}"
 
 
+def words(steps: list[Step], made: int) -> str:
+    """The plan as it is said back. ``made`` is how many files could be taken
+    back."""
+    said = []
+    for step in steps:
+        do, to = step["do"], step.get("to") or "every phone"
+        if do == "photos":
+            said.append(f"make the photos in {step['folder']} smaller, "
+                        f"{step['longest']:,} pixels at most, as copies")
+        elif do == "say":
+            said.append(f"say on {to}: {step['text']}")
+        elif do == "remind":
+            said.append(f"in {_s(step['minutes'], 'minute')} say on {to}: "
+                        f"{step['text']}")
+        elif do == "run":
+            said.append(f"run {step['program']} over {step['list']}")
+        else:
+            said.append({"status": "tell how far it is",
+                         "stop": "stop the work"}.get(do) or
+                        f"delete the {_s(made, 'file')} that the last work "
+                        "made")
+    return "; then ".join(said)
+
+
 @dataclass
 class House:
     """What there is on this computer to work on."""
@@ -188,25 +212,7 @@ class Boss:
         return self._begin(steps)
 
     def words(self, steps: list[Step]) -> str:
-        """The plan as it is said back."""
-        said = []
-        for step in steps:
-            to = step.get("to") or "every phone"
-            said.append({
-                "photos": lambda s: f"make the photos in {s['folder']} "
-                                    f"smaller, {s['longest']:,} pixels at "
-                                    "most, as copies",
-                "say": lambda s: f"say on {to}: {s['text']}",
-                "remind": lambda s: f"in {_s(s['minutes'], 'minute')} say on "
-                                    f"{to}: {s['text']}",
-                "run": lambda s: f"run {s['program']} over {s['list']}",
-                "status": lambda s: "tell how far it is",
-                "stop": lambda s: "stop the work",
-                "undo": lambda s: "delete the "
-                                  f"{_s(len(self.made.files), 'file')} that "
-                                  "the last work made",
-            }[step["do"]](step))
-        return "; then ".join(said)
+        return words(steps, len(self.made.files))
 
     # -- doing it ---------------------------------------------------------
 
@@ -431,4 +437,4 @@ def _mb(size: int) -> str:
     return f"{size / 1e6:,.1f} MB" if size < 1e8 else f"{size / 1e6:,.0f} MB"
 
 
-__all__ = ["Boss", "House", "Later", "Made"]
+__all__ = ["Boss", "House", "Later", "Made", "words"]

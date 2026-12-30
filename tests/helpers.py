@@ -42,7 +42,10 @@ NUMBER_WORDS = {number_word(n): n for n in range(100)}
 
 
 def word_number(text: str) -> int:
-    """"Twenty-one" -> 21, in any case. A KeyError names a non-number."""
+    """"Twenty-one" -> 21, in any case, and "109" is itself. A KeyError names
+    a non-number."""
+    if text.isdigit():
+        return int(text)
     return NUMBER_WORDS[text.lower()]
 
 

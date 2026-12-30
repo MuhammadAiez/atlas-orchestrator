@@ -97,7 +97,7 @@ class Hall:
         self.tick = 1.0
         self.closed = False
         self.httpd = _Server((host, port), _Handler)
-        self.httpd.hall = self
+        self.httpd.owner = self
         self.port = self.httpd.server_address[1]
         self.host = host
         self.thread = threading.Thread(
@@ -407,7 +407,7 @@ class _Server(ThreadingHTTPServer):
     #: would find one or the other.
     allow_reuse_address = os.name != "nt"
     request_queue_size = 64
-    hall: Hall
+    owner: Hall
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         pass                                # a phone went out of the Wi-Fi
@@ -422,6 +422,7 @@ class _Handler(BaseHTTPRequestHandler):
     server: _Server
     protocol_version = "HTTP/1.1"
     timeout = 60
+    unread = 0
 
     def log_message(self, format: str, *args: Any) -> None:
         pass
@@ -444,12 +445,16 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(value).encode())
 
     def _refused(self, exc: Exception, status: int = 403) -> None:
-        # what was not read of the body would be taken for the next request
+        # Who is answered before all was read hears a line that broke, and no
+        # answer. So the rest is read, and thrown away.
         self.close_connection = True
+        while self.unread > 0 and (part := self.rfile.read(
+                min(self.unread, 1 << 16))):
+            self.unread -= len(part)
         self._json({"error": str(exc)}, status)
 
     def _hall(self) -> Hall:
-        hall = self.server.hall
+        hall = self.server.owner
         if not hall.known_as(self.headers.get("Host", "")):
             raise Refusal("this is another address than the one of the hall")
         return hall
@@ -479,10 +484,12 @@ class _Handler(BaseHTTPRequestHandler):
             self._refused(exc)
 
     def do_POST(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler's name
+        size = self.headers.get("Content-Length", "")
+        self.unread = int(size) if re.fullmatch(r"\d{1,9}", size) else 0
         try:
             hall = self._hall()
-            size = self.headers.get("Content-Length", "")
             if not size.isdigit() or int(size) > LARGEST:
+                self.unread = min(self.unread, LARGEST)
                 raise Refusal("that is too large")
             if self.path == "/join":
                 self._json(hall.join(self._given(int(size))))
@@ -490,7 +497,7 @@ class _Handler(BaseHTTPRequestHandler):
             player = hall.who(self.headers.get("X-Key", ""))
             if found := re.fullmatch(r"/piece/([\w-]{1,40})", self.path):
                 about = json.loads(self.headers.get("X-About") or "{}")
-                data = self.rfile.read(int(size))
+                data = self._body(int(size))
                 if not isinstance(about, dict) or len(data) != int(size):
                     raise ValueError
                 hall.bring(player, found[1], data, about)
@@ -508,16 +515,21 @@ class _Handler(BaseHTTPRequestHandler):
                     raise Refusal("this phone plays, and does not conduct")
                 self._json({"answer": hall.hear(text, player.name)})
             else:
-                self._refused(Refusal("there is no such page"), 404)
+                self._refused(AtlasError("there is no such page"), 404)
         except Refusal as exc:
             self._refused(exc)
         except (ValueError, TypeError, RecursionError):
             self._refused(AtlasError("that was not understood"), 400)
 
+    def _body(self, size: int) -> bytes:
+        data = self.rfile.read(size)
+        self.unread = 0
+        return data
+
     def _given(self, size: int) -> dict[str, Any]:
         if size > 10_000:
             raise Refusal("that is too large")
-        value = json.loads(self.rfile.read(size) or b"{}")
+        value = json.loads(self._body(size) or b"{}")
         if not isinstance(value, dict):
             raise ValueError
         return value

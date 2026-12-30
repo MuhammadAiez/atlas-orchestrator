@@ -8,7 +8,7 @@ font-weight:200 800;font-display:swap}
 font-weight:200 800;font-display:swap}
 
 :root{--carbon:#1f2f9e;--carbon-deep:#16227a;--ink:#141a3c;--soft:#4c5276;
---white:#fbfbf7;--canary:#fbe57c;--mint:#bfe3cd;--buff:#f6c98b;--sky:#c4dcf7;--pink:#f8c1cf;--red:#c0142c;--pass:#1f2f9e;
+--white:#fbfbf7;--canary:#fbe57c;--mint:#bfe3cd;--buff:#f6c98b;--sky:#c4dcf7;--lilac:#dccff0;--pink:#f8c1cf;--red:#c0142c;--pass:#1f2f9e;
 --rule:#141a3c2e;--sheet:var(--white);
 --edge:clamp(20px,5vw,72px);--wide:1240px}
 *{box-sizing:border-box}
@@ -110,6 +110,7 @@ calc((100vw - var(--wide))/2 + var(--edge)))}
 .mint{background:var(--mint);--sheet:var(--mint)}
 .buff{background:var(--buff);--sheet:var(--buff)}
 .sky{background:var(--sky);--sheet:var(--sky)}
+.lilac{background:var(--lilac);--sheet:var(--lilac)}
 .white{background:var(--white)}
 .tool{display:grid;gap:44px clamp(36px,6vw,96px);align-items:start;
 grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
@@ -223,11 +224,31 @@ line-height:1.45}
 .typed{font-size:15px;color:var(--soft)}
 .drawer .fine{margin-top:16px}
 
+/* ---- a score: each phone is a line, each photo a note ------------------ */
+.scores{margin-top:26px;background:var(--white);
+padding:clamp(14px,2.4vw,28px)}
+.score{display:none}
+.score svg{display:block;width:100%;height:auto}
+.score text{font:11px Atkinson,Verdana,sans-serif;fill:var(--ink)}
+.score .n{paint-order:stroke;stroke:var(--white);stroke-width:4px}
+.score .e{font:800 17px Archivo,"Arial Narrow",sans-serif;font-stretch:68%;
+fill:var(--red)}
+.score rect{fill:var(--carbon)}
+.concert:has(#way1:checked) #music1,.concert:has(#way2:checked) #music2
+{display:block}
+@supports not selector(:has(*)){.score{display:block;margin-bottom:18px}}
+.concert h3{font:800 24px/1 Archivo,"Arial Narrow",sans-serif;
+font-stretch:68%;margin:34px 0 0}
+.heard dt{margin-top:16px;font-weight:700}
+.heard dt::before{content:"\201C"}.heard dt::after{content:"\201D"}
+.heard dd{margin:2px 0 0;padding-bottom:12px;
+border-bottom:1px solid var(--rule)}
+
 /* ---- offers, with a red pencil --------------------------------------- */
-.offers .slips label:hover{background:#141a3c12}
-.offers .slips input:checked+label{background:var(--ink);color:var(--white);
+.offers .slips label:hover,.concert .slips label:hover{background:#141a3c12}
+.offers .slips input:checked+label,.concert .slips input:checked+label{background:var(--ink);color:var(--white);
 border-color:var(--ink)}
-.offers .slips input:focus-visible+label{outline-color:var(--ink)}
+.offers .slips input:focus-visible+label,.concert .slips input:focus-visible+label{outline-color:var(--ink)}
 .letters{margin-top:26px}
 .letter{display:none;background:var(--white)}
 .offers:has(#offer1:checked) #letter1,.offers:has(#offer2:checked) #letter2,

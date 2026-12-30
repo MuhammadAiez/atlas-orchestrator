@@ -171,6 +171,16 @@ class TestTheDoor(HallCase):
         self.assertEqual(guest.ask("POST", "/state", b"x" * 10_001)[0], 403)
         self.assertEqual(guest.get("/")[0], 200)
 
+    def test_a_large_photo_that_is_refused_hears_why(self):
+        guest = Visitor(self.hall)
+        for path, key in (("/piece/r0", guest.key), ("/piece/r0", "x"),
+                          ("/nowhere", guest.key)):
+            guest.key = key
+            status, said = guest.ask("POST", path, b"x" * 3_000_000)
+            with self.subTest(path, key=key[:1]):
+                self.assertIn(status, (403, 404))
+                self.assertIn(b"error", said)
+
     def test_names_are_cleaned_and_differ(self):
         names = [Visitor(self.hall, n).said["name"] for n in (
             "Kitchen", "kitchen", "<b>Attic</b>", "")]

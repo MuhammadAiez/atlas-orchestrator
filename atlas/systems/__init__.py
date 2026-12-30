@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the twenty-three with code behind them, and - more usefully - says for
+This holds the twenty-four with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 23,
-    #  'rules_catalogued': 265, 'rules_enforced': 182, 'rules_declared_unmet': 11}
+    # {'systems_catalogued': 40, 'systems_runnable': 24,
+    #  'rules_catalogued': 265, 'rules_enforced': 187, 'rules_declared_unmet': 11}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 182 are enforced in code - over a half. A platform that reported "40
+designed and 187 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {policy}
-<title>Atlas: six free tools for you and your AI</title>
-<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. recollect finds what you once told an AI. jobcheck says what is wrong with a job offer. Free, open source, and nothing leaves your computer.">
+<title>Atlas: seven free tools for you and your AI</title>
+<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. recollect finds what you once told an AI. jobcheck says what is wrong with a job offer. orchestra lets old phones help. Free, open source, and nothing leaves your computer.">
 <link rel="canonical" href="{home}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{home}">
 <meta property="og:title" content="Nothing passes unchecked.">
-<meta property="og:description" content="Five free tools that check before it is too late, a job offer among them, and a sixth that finds what you once told ChatGPT, Claude or DeepSeek.">
+<meta property="og:description" content="Five free tools that check before it is too late, a job offer among them, a sixth that finds what you once told ChatGPT, Claude or DeepSeek, and a seventh that puts your old phones to work.">
 <meta property="og:image" content="{home}site/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -33,6 +33,7 @@
 <a href="#wellcheck">wellcheck</a>
 <a href="#recollect">recollect</a>
 <a href="#jobcheck">jobcheck</a>
+<a href="#orchestra">orchestra</a>
 <a href="#library">Library</a>
 <a href="{github}">GitHub</a>
 </nav>
@@ -42,7 +43,7 @@
 <section class="hero">
 <div class="say">
 <h1>Nothing passes unchecked.</h1>
-<p>Five free tools that check before it is too late: what your AI app does, what it asks your database, what your project plan promises, whether somebody who lives alone is well, and whether a job is real. A sixth remembers what you told your AIs.</p>
+<p>Five free tools that check before it is too late: what your AI app does, what it asks your database, what your project plan promises, whether somebody who lives alone is well, and whether a job is real. A sixth remembers what you told your AIs, and with a seventh your old phones help.</p>
 <div class="get"><code>pipx install atlas-governed</code><button type="button" class="copy" data-copy="pipx install atlas-governed" hidden>Copy</button></div>
 <p class="fine">Needs Python 3.10 or newer, and nothing else. No account and no cloud.</p>
 </div>
@@ -213,6 +214,37 @@
 </form>
 </section>
 
+<section class="tool lilac" id="orchestra">
+<div class="about">
+<h2>orchestra</h2>
+<p class="lead">Old phones in a drawer? They scan a code, and their browsers help your computer: they make photos smaller together, run a small program over a list, and say a sentence in the room where they are.</p>
+<ul>
+<li>It learns how fast each phone is, so that nobody waits for the slowest.</li>
+<li>It says back what it understood before it runs a program or takes something back.</li>
+<li>What a phone brings back is checked, and a wrong answer is done again by another.</li>
+<li>Nothing is installed on a phone, and nothing leaves your home.</li>
+</ul>
+<pre><code>orchestra shrink Pictures/</code></pre>
+<p class="more"><a href="orchestra.html">Read the guide to orchestra</a></p>
+</div>
+<form class="exhibit concert" autocomplete="off">
+<fieldset>
+<legend>24 photos, four phones. Who plays what?</legend>
+<div class="slips">
+<input type="radio" name="way" id="way1" checked><label for="way1">One after the other</label>
+<input type="radio" name="way" id="way2"><label for="way2">By what each can do</label>
+</div>
+</fieldset>
+<div class="scores" role="status">
+{music}
+</div>
+<h3>What it makes of a sentence</h3>
+<dl class="heard">
+{sentences}
+</dl>
+</form>
+</section>
+
 <section class="limits">
 <h2>What they cannot do</h2>
 <div class="three">
@@ -222,6 +254,7 @@
 <p><b>wellcheck</b> notices after hours, and an alarm button at once. It is no medical device. With two people or a large dog at home, it cannot tell who moves.</p>
 <p><b>recollect</b> finds words, and no synonyms: who asks for a car does not find a vehicle. What an AI app reads in it goes to the company behind that app.</p>
 <p><b>jobcheck</b> found signs in 6 of 10 real scam messages, but in only 7 of 100 fake adverts on a job site. Most of those are copies of honest ones, and no words give them away.</p>
+<p><b>orchestra</b> has been tried in browsers that were slowed down, and not yet on real old phones. It is for your Wi-Fi at home: what goes through it is not encrypted.</p>
 </div>
 </section>
 
