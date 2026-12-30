@@ -32,12 +32,28 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.23.0
+## Unreleased — will be 0.24.0
 
 - systems running: 23 of 40
 - governance rules enforced: 182 of 265
 
-Stage 36 (this change) — Reddit Remote Skills runs, the twenty-third system,
+After 0.23.0 (this change) — 0.23.0 is published, uploaded on 2026-12-30,
+and installing it from PyPI reports 23 systems and 182 rules, the figures
+Stage 36 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.24.0, and C3 holds.
+A test run on Windows had ended in the middle of a test, without a word. SQLite
+ends the whole program if a database is closed while another thread writes to it,
+and four systems closed theirs without waiting. They wait now. A test looks at
+every database that threads share, and the runs on GitHub say where a crash was.
+2209 tests.
+
+## 0.23.0 — 2026-12-30
+
+- systems running: 23 of 40
+- governance rules enforced: 182 of 265
+
+Stage 36 (`0b919f2` to `fe0a1a3`, merged in `c0a95ee`) — Reddit Remote Skills runs, the twenty-third system,
 with all eight of its rules enforced. The part that judges a post is a program
 of its own: `jobcheck` reads a job post or a recruiter's message from any site,
 says what is wrong with it in its own words, what it leaves out and what to ask,
@@ -52,7 +68,7 @@ of the fakes while copies stand on both sides, and 34% when they do not.
 Building it found that fifty thousand digits in a row kept a search busy for
 ever, and that `{0,12}` in a formatted string is no longer a count, so that two
 signs had stopped working without a word.
-2209 tests. C3 reopened as designed: 0.22.0 runs twenty-two systems, and
+2207 tests. C3 reopened as designed: 0.22.0 runs twenty-two systems, and
 the tree runs twenty-three until 0.23.0 ships it.
 
 After 0.22.0 (`d9774c4`) — 0.22.0 is published, uploaded on 2026-12-29,

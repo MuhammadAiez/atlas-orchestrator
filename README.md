@@ -60,8 +60,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.22.0**, which runs 22 of the forty
-catalogued systems and enforces 174 of their 265 governance rules. Every
+The latest published release is **0.23.0**, which runs 23 of the forty
+catalogued systems and enforces 182 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -170,8 +170,7 @@ jobcheck compare posts/                          # several, side by side
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/jobcheck.md)
-has how many real scams it finds, and how many it does not. The command ships in
-0.23.0.
+has how many real scams it finds, and how many it does not.
 
 ## Try it against a real model
 
@@ -355,9 +354,9 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.22.0 prints
-twenty-two of these: reddit-remote-skills is the twenty-third and ships in
-0.23.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier release ran.
+The listing below is this source tree's. An installed 0.23.0 prints the
+same twenty-three; [CHANGELOG.md](CHANGELOG.md) records what each earlier
+release ran.
 
 ```
   aegis
