@@ -180,8 +180,9 @@ class Learned:
             should = by[who].takes(piece, usual) if who in by else 0.0
             if now - since > max(PATIENCE, LATE * should):
                 return piece
-            # What has taken long already will take long still.
-            left = max(should, 2 * (now - since)) - (now - since)
+            # What took longer than it should will take as long again.
+            spent = now - since
+            left = should - spent if should > spent else spent
             if piece.kind in player.pace \
                     and player.takes(piece, usual) < SOONER * left:
                 return piece

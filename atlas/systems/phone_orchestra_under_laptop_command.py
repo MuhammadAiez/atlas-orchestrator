@@ -502,11 +502,10 @@ def _back(bp: Blueprint, orchestra: Orchestra, programs: Path) -> None:
 
 def _words(bp: Blueprint, orchestra: Orchestra) -> None:
     _section("Words")
-    owner, boss = orchestra.phones[0], orchestra.boss
+    owner = orchestra.phones[0]
     kitchen = next(p for p in orchestra.phones if p.name == "Kitchen")
     print("  boss:  " + owner.order(
         "In one minute tell the kitchen to take the pills"))
-    boss.queue.append({"do": "say", "to": "", "text": "x"})
     stopped = owner.order("stop")
     print(f"  boss:  {stopped}")
     heard = _until(lambda: "Take the pills" in kitchen.spoken, 40)
@@ -514,7 +513,7 @@ def _words(bp: Blueprint, orchestra: Orchestra) -> None:
               and "Take the pills" in p.spoken]
     print("  Kitchen says: Take the pills")
     bp.hold("a reminder is spoken in its room, and a stop does not drop it",
-            heard and not others and "reminder" in stopped, "in the Kitchen")
+            heard and not others and "reminder stays" in stopped, "in the Kitchen")
 
 
 def _strict(bp: Blueprint, orchestra: Orchestra) -> None:

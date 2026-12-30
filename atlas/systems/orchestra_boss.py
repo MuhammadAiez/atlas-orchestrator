@@ -121,6 +121,7 @@ class Boss:
         self.do: Callable[[Step], str] = self.act
         self.log: list[tuple[str, str, str]] = []   # who, said, answered
         self.busy = False
+        self.warned = False                 # that a next stop drops reminders
         self.lock = threading.RLock()
         self.wake = threading.Condition(self.lock)
         self.closed = False
@@ -175,6 +176,8 @@ class Boss:
                 steps = understand(text, known, self.model)
         except Unclear as exc:
             return str(exc)
+        if [s["do"] for s in steps] != ["stop"]:
+            self.warned = False
         # Whoever made it, it is written down as JSON and read again strictly.
         steps = read_plan(json.dumps({"steps": steps}), known.form())
         if not steps:
@@ -235,22 +238,26 @@ class Boss:
 
     def stop(self) -> str:
         """End the work. Reminders are not work: they go only with a second
-        "stop", since somebody may count on one."""
+        "stop" right after the first, since somebody may count on one."""
         with self.lock:
             waiting, left = len(self.queue), len(self.later)
             self.queue.clear()
             self.yes.clear()
-            if self.hall.stop_work() or waiting:
-                return "Stopped." + (
-                    f" {_s(waiting, 'order')} that waited "
+            busy = self.hall.stop_work() or waiting
+            if self.warned and not busy:
+                self.later.clear()
+                self.warned = False
+                return f"{_s(left, 'reminder')} dropped."
+            self.warned = left > 0
+        said = "Stopped." if busy else "Nothing was running."
+        if waiting:
+            said += f" {_s(waiting, 'order')} that waited " \
                     f"{'is' if waiting == 1 else 'are'} dropped, too."
-                    if waiting else "") + (
-                    f" {_s(left, 'reminder')} "
-                    f"{'stays' if left == 1 else 'stay'}. Say stop again to "
-                    "drop that, too." if left else "")
-            self.later.clear()
-        return f"{_s(left, 'reminder')} dropped." if left \
-            else "Nothing was running."
+        if left:
+            said += f" {_s(left, 'reminder')} " \
+                    f"{'stays' if left == 1 else 'stay'}. Say stop again to " \
+                    "drop that, too."
+        return said
 
     def status(self) -> str:
         with self.hall.lock:

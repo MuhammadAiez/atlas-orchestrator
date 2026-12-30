@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
 import re
 import secrets
 import socket
@@ -402,6 +403,9 @@ def home_address() -> str:
 
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+    #: On Windows this would let two programs have one port, and each phone
+    #: would find one or the other.
+    allow_reuse_address = os.name != "nt"
     request_queue_size = 64
     hall: Hall
 

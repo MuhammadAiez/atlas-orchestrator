@@ -219,7 +219,8 @@ def _run(part: str, known: Known) -> Step | None:
 def _short(part: str) -> Step | None:
     for do, form in (
             ("undo", r"(?:undo|take)(?: (?:that|it|this|the last (?:one|thing)))"
-                     r"?(?: back)?|undo.*|delete the small (?:photos|pictures|"
+                     r"?(?: back)?|undo(?: (?:everything|all|the|last|work|order|photos|"
+                     r"small|copies))*|delete the small (?:photos|pictures|"
                      r"ones|copies)"),
             ("stop", r"(?:stop|halt|cancel|enough|pause|quit)(?: (?:that|it|this|"
                      r"everything|the (?:work|phones)|working|now))*"),
