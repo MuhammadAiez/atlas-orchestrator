@@ -4,23 +4,23 @@ The most useful thing you can do here is **adopt a catalogued system**.
 
 [agent-atlas](https://github.com/MuhammadAiez/agent-atlas) holds 40 agent
 systems and 265 governance rules that were designed and never executed.
-Twenty-four systems run. Sixteen do not.
+Twenty-five systems run. Fifteen do not.
 
 ```bash
 pip install atlas-governed
-atlas catalog --next          # which of the 16 to take on, ranked
+atlas catalog --next          # which of the 15 to take on, ranked
 atlas catalog --with-tools    # the 20 with named tools
-atlas systems                 # the 24 that run, and how much of their governance holds
+atlas systems                 # the 25 that run, and how much of their governance holds
 ```
 
 ## Adopting a system
 
-`atlas catalog --next` ranks the sixteen by how much governance they
+`atlas catalog --next` ranks the fifteen by how much governance they
 carry, discounted for tooling that would have to be invented first and for
 maturity the catalogue is unsure of. Take the top one for the largest
 contribution, or something further down for a smaller first one - the list
 is ordered so that choice is yours to make informed. Three of the
-sixteen state no governance rules at all, and it says which, because
+fifteen state no governance rules at all, and it says which, because
 adopting one of those raises the system count while adjudicating nothing.
 
 Having picked:
@@ -46,17 +46,16 @@ directions, and hand-transcription is where a rule quietly becomes a
 paraphrase. It deliberately pre-fills no mechanism, because generating one
 would be generating a claim nobody implemented.
 
-The work is everything else. The twenty-four existing implementations run from 504
+The work is everything else. The twenty-five existing implementations run from 504
 to 2,323 lines on top of a scaffold that is 105 lines for the median
 catalogue page, and almost none of that is wiring. For the most recent,
-Phone Orchestra Under Laptop Command, the scaffold was 165 lines: it placed
-five governance rules verbatim, eleven tool stubs and three capability mappings.
-The module came to 649 lines, with 96 more in its tests. `orchestra` is 370, with
-535 for the hall, 440 for the boss, 416 for the sentences, 241 for the
-grammar, 199 for who gets what, 261 for the work, 318 for the page and 236 for
-the code to scan. All five rules are enforced, and none of the eleven stubs is
-left: a browser does what they were for. "A supervising intelligence rectifies
-errors" had to become a list of errors, and then a phone for each of them.
+Multi-Agent Financial Trading System, the scaffold was 92 lines: it placed
+six governance rules verbatim, no tool stubs and four capability mappings.
+The module came to 1,069 lines, with 185 more in its tests. `luckcheck` is 324, with
+260 for reading prices, 361 for the rules, 491 for the test and 319 for what
+is shown. All six rules are enforced, and none of them asks the question that
+matters: whether the trading is better than doing nothing. A page can be kept to
+the letter and still leave that out.
 Deciding what an underspecified rule asks for, and saying so, is part of the
 work it leaves to you. The ratio is the honest measure of what
 a scaffold does: it transcribes the claim and leaves every mechanism to be
@@ -288,9 +287,9 @@ this file, and the table and headline in agent-atlas. For nine stages the
 claim was a word rather than a number: that the larger part was not enforced.
 It stopped being true at 133 of the 265 rules, and the seventeenth system
 passed that. Most of the catalogued governance is enforced now, by a margin of
-109 rules. `tests/test_fraction_claims.py` checks that word and the
+121 rules. `tests/test_fraction_claims.py` checks that word and the
 fraction words in the prose against the real share, so each has to be true,
-or hedged in the right direction. 187 of 265 are enforced today, which is
+or hedged in the right direction. 193 of 265 are enforced today, which is
 over a half.
 
 ### Naming agents

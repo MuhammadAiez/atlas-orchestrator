@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 656 385" width="656" height="385" role="img" aria-label="What luckcheck check harbour.csv --hold &quot;price &gt; average(200)&quot; prints">
+<style>text{font:13.3px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:pre;fill:#d6dde6}.c{fill:#fff;font-weight:700}.b{fill:#ffb38a}.g{fill:#8fdcae}</style>
+<rect width="656" height="385" rx="10" fill="#1b2230"/>
+<circle cx="24" cy="20" r="5.5" fill="#ff5f57"/><circle cx="42" cy="20" r="5.5" fill="#febc2e"/><circle cx="60" cy="20" r="5.5" fill="#28c840"/>
+<text class="c" x="20" y="58">$ luckcheck check harbour.csv --hold "price &gt; average(200)"</text>
+<text class="t" x="20" y="96">NO. It earned less than simply holding, and its timing was no better than</text>
+<text class="t" x="20" y="115">chance.</text>
+<text class="t" x="20" y="153">                                the idea       holding</text>
+<text class="t" x="20" y="172">  10,000 became                   15,400        16,189</text>
+<text class="t" x="20" y="191">  a year                           +3.9%         +4.4%</text>
+<text class="t" x="20" y="210">  worst fall                        -36%          -48%</text>
+<text class="t" x="20" y="229">  time in the market                 55%          100%</text>
+<text class="t" x="20" y="267">34 trades from 2014-10-09 to 2025-12-31. Each buying and each selling cost</text>
+<text class="t" x="20" y="286">0.10%, and was filled at the close of the day after.</text>
+<text class="t" x="20" y="305">Luck: the same trades on other days, which know nothing, did as well in 30 in</text>
+<text class="t" x="20" y="324">100 cases.</text>
+<text class="t" x="20" y="343">First half of the time: times 1.29, holding 0.97. Second half: times 1.20,</text>
+<text class="t" x="20" y="362">holding 1.67.</text>
+</svg>

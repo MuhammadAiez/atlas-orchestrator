@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {policy}
-<title>Atlas: seven free tools for you and your AI</title>
-<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. recollect finds what you once told an AI. jobcheck says what is wrong with a job offer. orchestra lets old phones help. Free, open source, and nothing leaves your computer.">
+<title>Atlas: eight free tools for you and your AI</title>
+<meta name="description" content="AgentGate checks what your AI app does. sqlguard checks what it asks your database. critpath checks what your project plan promises. recollect finds what you once told an AI. jobcheck says what is wrong with a job offer. orchestra lets old phones help. luckcheck tells skill from luck. Free, open source, and nothing leaves your computer.">
 <link rel="canonical" href="{home}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{home}">
 <meta property="og:title" content="Nothing passes unchecked.">
-<meta property="og:description" content="Five free tools that check before it is too late, a job offer among them, a sixth that finds what you once told ChatGPT, Claude or DeepSeek, and a seventh that puts your old phones to work.">
+<meta property="og:description" content="Six free tools that check before it is too late, a job offer and a trading idea among them, a seventh that finds what you once told ChatGPT, Claude or DeepSeek, and an eighth that puts your old phones to work.">
 <meta property="og:image" content="{home}site/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -34,6 +34,7 @@
 <a href="#recollect">recollect</a>
 <a href="#jobcheck">jobcheck</a>
 <a href="#orchestra">orchestra</a>
+<a href="#luckcheck">luckcheck</a>
 <a href="#library">Library</a>
 <a href="{github}">GitHub</a>
 </nav>
@@ -43,7 +44,7 @@
 <section class="hero">
 <div class="say">
 <h1>Nothing passes unchecked.</h1>
-<p>Five free tools that check before it is too late: what your AI app does, what it asks your database, what your project plan promises, whether somebody who lives alone is well, and whether a job is real. A sixth remembers what you told your AIs, and with a seventh your old phones help.</p>
+<p>Six free tools that check before it is too late: what your AI app does, what it asks your database, what your project plan promises, whether somebody who lives alone is well, whether a job is real, and whether a trading idea is more than luck. A seventh remembers what you told your AIs, and with an eighth your old phones help.</p>
 <div class="get"><code>pipx install atlas-governed</code><button type="button" class="copy" data-copy="pipx install atlas-governed" hidden>Copy</button></div>
 <p class="fine">Needs Python 3.10 or newer, and nothing else. No account and no cloud.</p>
 </div>
@@ -245,6 +246,33 @@
 </form>
 </section>
 
+<section class="tool news" id="luckcheck">
+<div class="about">
+<h2>luckcheck</h2>
+<p class="lead">A rule that would have made you rich? luckcheck tries it on old prices and asks what the video left out: would doing nothing have earned more, and would trades that know nothing have done as well?</p>
+<ul>
+<li>It counts fees, and fills an order one day after the rule decided.</li>
+<li>A rule cannot know the future here, not even by mistake.</li>
+<li>If you tried sixteen and show the best, it counts all sixteen. It counts for your AI, too.</li>
+<li>It finds lists of trades that nobody can have made.</li>
+</ul>
+<pre><code>luckcheck trades prices.csv guru.csv</code></pre>
+<p class="more"><a href="luckcheck.html">Read the guide to luckcheck</a></p>
+</div>
+<form class="exhibit bets" autocomplete="off">
+<fieldset>
+<legend>10,000 to begin with. Which idea is any good?</legend>
+<div class="slips">
+{bets}
+</div>
+</fieldset>
+<div class="tickets" role="status">
+{tickets}
+</div>
+<p class="fine key"><i class="k1"></i>the idea <i class="k2"></i>holding <i class="k3"></i>nine of ten timings that know nothing. The prices are made up.</p>
+</form>
+</section>
+
 <section class="limits">
 <h2>What they cannot do</h2>
 <div class="three">
@@ -255,6 +283,7 @@
 <p><b>recollect</b> finds words, and no synonyms: who asks for a car does not find a vehicle. What an AI app reads in it goes to the company behind that app.</p>
 <p><b>jobcheck</b> found signs in 6 of 10 real scam messages, but in only 7 of 100 fake adverts on a job site. Most of those are copies of honest ones, and no words give them away.</p>
 <p><b>orchestra</b> has been tried in browsers that were slowed down, and not yet on real old phones. It is for your Wi-Fi at home: what goes through it is not encrypted.</p>
+<p><b>luckcheck</b> is no advice. It can say that an idea was not better than luck, and never that one will earn money. Small skill it often misses: with few trades nobody can tell.</p>
 </div>
 </section>
 

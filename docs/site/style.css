@@ -8,7 +8,7 @@ font-weight:200 800;font-display:swap}
 font-weight:200 800;font-display:swap}
 
 :root{--carbon:#1f2f9e;--carbon-deep:#16227a;--ink:#141a3c;--soft:#4c5276;
---white:#fbfbf7;--canary:#fbe57c;--mint:#bfe3cd;--buff:#f6c98b;--sky:#c4dcf7;--lilac:#dccff0;--pink:#f8c1cf;--red:#c0142c;--pass:#1f2f9e;
+--white:#fbfbf7;--canary:#fbe57c;--mint:#bfe3cd;--buff:#f6c98b;--sky:#c4dcf7;--lilac:#dccff0;--news:#dfdacb;--pink:#f8c1cf;--red:#c0142c;--pass:#1f2f9e;
 --rule:#141a3c2e;--sheet:var(--white);
 --edge:clamp(20px,5vw,72px);--wide:1240px}
 *{box-sizing:border-box}
@@ -111,6 +111,7 @@ calc((100vw - var(--wide))/2 + var(--edge)))}
 .buff{background:var(--buff);--sheet:var(--buff)}
 .sky{background:var(--sky);--sheet:var(--sky)}
 .lilac{background:var(--lilac);--sheet:var(--lilac)}
+.news{background:var(--news);--sheet:var(--news)}
 .white{background:var(--white)}
 .tool{display:grid;gap:44px clamp(36px,6vw,96px);align-items:start;
 grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
@@ -244,11 +245,32 @@ font-stretch:68%;margin:34px 0 0}
 .heard dd{margin:2px 0 0;padding-bottom:12px;
 border-bottom:1px solid var(--rule)}
 
+/* ---- ideas, before a cloud of others that know nothing ---------------- */
+.tickets{margin-top:26px}
+.ticket{display:none;position:relative;background:var(--white);
+padding:clamp(12px,2vw,24px)}
+.ticket svg{display:block;width:100%;height:auto}
+.ticket text{font:12px Atkinson,Verdana,sans-serif;fill:var(--ink)}
+.ticket dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;
+margin-top:16px;padding-bottom:84px}
+.ticket dt{color:var(--soft)}.ticket dd{margin:0;font-weight:700}
+.ticket .stamp{font-size:clamp(32px,4vw,48px);bottom:18px}
+.bets:has(#bet1:checked) #ticket1,.bets:has(#bet2:checked) #ticket2,
+.bets:has(#bet3:checked) #ticket3,.bets:has(#bet4:checked) #ticket4
+{display:block}
+@supports not selector(:has(*)){.ticket{display:block;margin-bottom:18px}}
+.key{margin-top:14px}
+.key i{display:inline-block;width:22px;height:4px;margin:0 6px 3px 0;
+background:var(--red)}
+.key i+i,.key .k2{background:var(--ink);margin-left:14px}
+.key .k3{background:#c9cfe2;height:12px;margin-bottom:-1px;margin-left:14px;
+border:1px solid var(--soft)}
+
 /* ---- offers, with a red pencil --------------------------------------- */
-.offers .slips label:hover,.concert .slips label:hover{background:#141a3c12}
-.offers .slips input:checked+label,.concert .slips input:checked+label{background:var(--ink);color:var(--white);
+.offers .slips label:hover,.concert .slips label:hover,.bets .slips label:hover{background:#141a3c12}
+.offers .slips input:checked+label,.concert .slips input:checked+label,.bets .slips input:checked+label{background:var(--ink);color:var(--white);
 border-color:var(--ink)}
-.offers .slips input:focus-visible+label,.concert .slips input:focus-visible+label{outline-color:var(--ink)}
+.offers .slips input:focus-visible+label,.concert .slips input:focus-visible+label,.bets .slips input:focus-visible+label{outline-color:var(--ink)}
 .letters{margin-top:26px}
 .letter{display:none;background:var(--white)}
 .offers:has(#offer1:checked) #letter1,.offers:has(#offer2:checked) #letter2,

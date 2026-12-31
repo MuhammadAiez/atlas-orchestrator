@@ -1,21 +1,21 @@
 """The catalogued systems that actually run.
 
 ``atlas.catalog`` holds all 40 designs.
-This holds the twenty-four with code behind them, and - more usefully - says for
+This holds the twenty-five with code behind them, and - more usefully - says for
 each of their governance rules whether a mechanism enforces it or whether it
 is merely written down:
 
     from atlas import systems
 
     systems.coverage()
-    # {'systems_catalogued': 40, 'systems_runnable': 24,
-    #  'rules_catalogued': 265, 'rules_enforced': 187, 'rules_declared_unmet': 11}
+    # {'systems_catalogued': 40, 'systems_runnable': 25,
+    #  'rules_catalogued': 265, 'rules_enforced': 193, 'rules_declared_unmet': 11}
 
     for rule in systems.get("fde-reflex-arc").rules:
         print("+" if rule.implemented else "-", rule.rule)
 
 The second figure is the one to read. 265 governance rules were
-designed and 187 are enforced in code - over a half. A platform that reported "40
+designed and 193 are enforced in code - over a half. A platform that reported "40
 systems, 265 rules" would be describing a catalogue and calling it a runtime.
 
 These figures are checked against ``coverage()`` by the suite. This docstring
@@ -2716,12 +2716,83 @@ _PHONE_ORCHESTRA = RunnableSystem(
 )
 
 
+_TRADING = RunnableSystem(
+    slug="multi-agent-financial-trading-system",
+    module="atlas.systems.multi_agent_financial_trading_system",
+    summary="Four agents watch four made-up markets, learn as they go, elect a "
+            "leader and trade with made-up money. Then luckcheck tests what "
+            "they earned, and does not call it skill. luckcheck is the part "
+            "for everybody: would a trading idea have beaten simply holding, "
+            "or was it luck?",
+    substitutions=("Feed, four made-up markets with the faults of real feeds, "
+                   "for streams from an exchange",
+                   "Topics, for Redis or ZeroMQ, with the same three calls",
+                   "Dashboard, an ASGI application that FastAPI can carry, "
+                   "and that serve carries without it"),
+    not_implemented=("real money, and a broker's API to it",
+                     "the Gumroad product: the whole of it is free"),
+    rules=(
+        Mechanism(
+            'A spam controller sanitises incoming market data by removing '
+            'outliers and invalid ticks before agents act on it.',
+            'BaseAgent.see takes a tick only from SpamController.clean, which '
+            'refuses what is no price, late, from another market or far from '
+            'the usual change. Three in a row at a new level are believed, so '
+            'that a real jump is not lost',
+            evidence=("SpamController.clean", "SpamController._wrong",
+                      "BaseAgent.see")),
+        Mechanism(
+            'Self-governance routine adjusts risk and position sizing when '
+            'Sharpe ratio exceeds 0.5 and balance is above 1000.',
+            'BaseAgent.govern runs after each price. It raises the part of '
+            'the money at risk only if both are so, lowers it otherwise, and '
+            'BaseAgent.want takes no more than that. Mesh.fill refuses to buy '
+            'at 1000 or less',
+            evidence=("BaseAgent.govern", "BaseAgent.want",
+                      "SlidingMetrics.sharpe", "Mesh.fill")),
+        Mechanism(
+            'Agents elect local leaders by peer performance, and elected '
+            'leaders coordinate group strategies.',
+            'BaseAgent.vote is for the best of the others who were heard '
+            'lately. BaseAgent.count makes a leader of who has more than '
+            'half, for one term. BaseAgent.lead says how much each may risk, '
+            'and BaseAgent.follow takes that from nobody else',
+            evidence=("BaseAgent.vote", "BaseAgent.count", "BaseAgent.lead",
+                      "BaseAgent.follow", "Mesh.elect")),
+        Mechanism(
+            "Self-awareness routine publishes each agent's balance, MAE, "
+            'Sharpe ratio, and leader flag to the metrics topic for '
+            'monitoring.',
+            'BaseAgent.aware says these four and the time on the topic '
+            'metrics through Topics.publish, every ten ticks and after each '
+            'election',
+            evidence=("BaseAgent.aware", "Topics.publish",
+                      "SlidingMetrics.mae", "BaseAgent.leads")),
+        Mechanism(
+            'A monitoring and control layer exposes real-time metrics through '
+            'a FastAPI dashboard.',
+            'Dashboard is an ASGI application, so FastAPI mounts it as it is. '
+            'Dashboard.answer gives what the agents said last, and pauses or '
+            'resumes one for who has the word',
+            evidence=("Dashboard.answer", "serve")),
+        Mechanism(
+            'Simulated capital is bounded by a configured initial balance of '
+            '10000 USD with a 0.001 commission.',
+            'Account cannot begin with more, or trade for less. Account.order '
+            'takes the commission from each trade and refuses one that would '
+            'spend what is not there or sell what it has not',
+            evidence=("Account.order", "Account.worth", "Mesh.fill")),
+    ),
+)
+
+
 _REGISTRY = (_FDE, _HUB, _URDU_ALGO, _URDU_LEARNING, _AURGUS,
              _SPIM_AGENT_HUB, _OMNI_AGENT_HARNESS, _AEGIS, _FINANCIAL_STACK,
              _SOURCE_ALLOCATION, _RAG_RECORDS, _SOVEREIGN, _NEXUS_PLAY,
              _DIGITAL_HOUSING, _SCALABLE_ECONOMY, _C_FINANCE,
              _NEXUS_PERSONAL, _AGENTGATE, _AGENT_ENGINEERING, _PROJECT_NEXUS,
-             _CARE_COMPANION, _EXOCORTEX, _REDDIT_SKILLS, _PHONE_ORCHESTRA)
+             _CARE_COMPANION, _EXOCORTEX, _REDDIT_SKILLS, _PHONE_ORCHESTRA,
+             _TRADING)
 
 
 @lru_cache(maxsize=1)
