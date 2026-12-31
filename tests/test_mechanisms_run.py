@@ -72,7 +72,7 @@ import unittest
 import atlas
 from atlas import systems
 
-from . import helpers
+from . import helpers, together
 
 #: Names entered by every system's run, so naming one says nothing about
 #: which rule is kept. These are the harness: the blueprint ledger, the
@@ -297,20 +297,29 @@ def setUpModule() -> None:
     global INDEX, NAMES
     INDEX = _index_code_objects()
     NAMES = frozenset(INDEX.values())
-    for system in systems.runnable():
-        buffer = io.StringIO()
-        with helpers.temp_workspace() as workspace:
-            with contextlib.redirect_stdout(buffer), \
-                    contextlib.redirect_stderr(buffer), \
-                    _Trace(INDEX) as trace:
-                code = system.run(["--workspace", str(workspace)])
+    for slug, (code, said, entered, below) in together.together(
+            _traced, [s.slug for s in systems.runnable()]).items():
         if code != 0:                           # pragma: no cover - a red suite
             raise AssertionError(
-                f"{system.slug} exited {code}; its evidence cannot be "
-                f"checked against a run that failed:\n"
-                f"{buffer.getvalue()[-2000:]}")
-        ENTERED[system.slug] = frozenset(trace.entered)
-        IN_CHILDREN[system.slug] = frozenset(trace.children.seen)
+                f"{slug} exited {code}; its evidence cannot be checked "
+                f"against a run that failed:\n{said}")
+        ENTERED[slug], IN_CHILDREN[slug] = entered, below
+
+
+def _traced(slug: str) -> tuple[int, str, frozenset[str], frozenset[str]]:
+    """One system in a process that runs a few of them: how it ended, what it
+    said last, what it entered, and what of that in processes of its own."""
+    global INDEX
+    INDEX = INDEX or _index_code_objects()
+    buffer = io.StringIO()
+    system = systems.get(slug)                  # outside of what is traced
+    with helpers.temp_workspace() as workspace:
+        with contextlib.redirect_stdout(buffer), \
+                contextlib.redirect_stderr(buffer), \
+                _Trace(INDEX) as trace:
+            code = system.run(["--workspace", str(workspace)])
+    return code, buffer.getvalue()[-2000:], frozenset(trace.entered), \
+        frozenset(trace.children.seen)
 
 
 def unsupported(slug: str, evidence: tuple[str, ...]) -> tuple[str, ...]:

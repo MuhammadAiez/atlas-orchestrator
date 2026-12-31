@@ -20,6 +20,7 @@ import sys
 import unittest
 
 from atlas import console
+from tests import together
 from tests.helpers import temp_workspace
 
 URDU = "اردو"          # ارد و, built from code points
@@ -141,11 +142,12 @@ class TestTheSystemsSurviveACp1252Stdout(unittest.TestCase):
         """Including the two that are pure ASCII, so a third cannot slip in."""
         from atlas import systems
 
-        for system in systems.runnable():
-            with self.subTest(system.slug):
-                module = __import__(system.module, fromlist=["main"])
-                code, _ = self.run_with_cp1252_stdout(module.main)
+        ended = together.said()
+        self.assertEqual(len(ended), len(systems.runnable()))
+        for slug, (code, text, _) in ended.items():
+            with self.subTest(slug):
                 self.assertEqual(code, 0)
+                self.assertGreater(len(text), 500)
 
 
 class TestTheCliEntryPointIsGuardedToo(unittest.TestCase):
