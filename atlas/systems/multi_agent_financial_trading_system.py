@@ -660,7 +660,7 @@ class Dashboard:
                 agent = self.mesh.agents[asked["agent"]]
                 agent.paused = {"pause": True, "resume": False}[
                     asked["action"]]
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, TypeError, RecursionError):
                 return said(400, {"error": "say an agent, and pause or "
                                            "resume"})
             return said(200, {"agent": agent.name, "paused": agent.paused})
