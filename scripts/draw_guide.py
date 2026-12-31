@@ -8,6 +8,7 @@ down here, so that nothing is downloaded or started. For sqlguard it makes a
 shop's database, for critpath a made-up building, for wellcheck a home, and for
 recollect a year of somebody's chats, and for jobcheck some posts, and for
 orchestra a folder, sentences and four phones on a clock that is only counted.
+luckcheck is given made-up prices.
 ``tests/test_guide.py``
 draws them again and fails if a picture is not what the program says now.
 """
@@ -41,7 +42,10 @@ from atlas.systems import agentgate_cli as cli  # noqa: E402
 from atlas.systems import agentgate_setup as setup  # noqa: E402
 from atlas.systems import critpath, critpath_show  # noqa: E402
 from atlas.systems import jobcheck, jobcheck_show  # noqa: E402
+from atlas.systems import luckcheck, luckcheck_show  # noqa: E402
 from atlas.systems import orchestra  # noqa: E402
+from atlas.systems import luckcheck_prices, luckcheck_rules  # noqa: E402
+from atlas.systems import luckcheck_test  # noqa: E402
 from atlas.systems.orchestra_share import Learned, Turns  # noqa: E402
 from atlas.systems.phone_orchestra_under_laptop_command import (  # noqa: E402
     played)
@@ -296,6 +300,48 @@ def judged() -> dict[str, tuple[str, str]]:
                 "ask", f"{folder}/designer.txt"))}
 
 
+def lucky() -> dict[str, tuple[str, str]]:
+    """What luckcheck says of three ideas on made-up prices."""
+    with tempfile.TemporaryDirectory() as folder:
+        luckcheck_show.write_sample(Path(folder))
+
+        def run(verb: str, *said: str) -> str:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                luckcheck.main([verb, f"{folder}/harbour.csv", *said])
+            return out.getvalue().strip("\n")
+        return {
+            "check": ('luckcheck check harbour.csv --hold "price > '
+                      'average(200)"', run("check", "--hold",
+                                           "price > average(200)")),
+            "vary": ("luckcheck check harbour.csv --hold \"average(a) > "
+                     "average(b)\" --vary ...", run(
+                         "check", "--hold", "average(a) > average(b)",
+                         "--vary", "a=5,10,20,50", "--vary",
+                         "b=60,100,150,200")),
+            "guru": ("luckcheck trades harbour.csv guru.csv", run(
+                "trades", f"{folder}/guru.csv"))}
+
+
+def ideas() -> list[tuple[str, luckcheck_test.Result]]:
+    """Four ideas, by the name that they have on the website."""
+    with tempfile.TemporaryDirectory() as folder:
+        luckcheck_show.write_sample(Path(folder))
+        harbour, tides = (luckcheck_prices.load(Path(folder) / f"{n}.csv")
+                          for n in ("harbour", "tides"))
+        guru = luckcheck.orders((Path(folder) / "guru.csv").read_text())
+    rule, terms = luckcheck_rules.rule, luckcheck_test.Terms()
+    return [
+        ("The 200-day average", luckcheck_test.check(
+            harbour, terms, rule("price > average(200)"))),
+        ("The best of 16 averages", luckcheck_test.check(
+            harbour, terms, rule("average(a) > average(b)"), vary={
+                "a": [5, 10, 20, 50], "b": [60, 100, 150, 200]})),
+        ("A trend that is there", luckcheck_test.check(
+            tides, terms, rule("price > average(50)"))),
+        ("A guru's list", luckcheck_test.replay(harbour, guru, terms)[0])]
+
+
 #: The phones of the score, and the seconds that each needs for a megapixel.
 PLAYERS = (("New phone", .25), ("Kitchen phone", .5), ("Old tablet", .9),
            ("Very old phone", 2.2))
@@ -485,12 +531,13 @@ def drawn() -> dict[str, str]:
         ("agentgate", said()), ("sqlguard", asked()),
         ("critpath", texts), ("wellcheck", {"check": check}),
         ("recollect", remembered()), ("jobcheck", judged()),
-        ("orchestra", understood()))
+        ("orchestra", understood()), ("luckcheck", lucky()))
         for name, words in found.items()} | charts(
             page, "critpath/odds", "critpath/tasks") | charts(
             day, "wellcheck/day") | {
             "wellcheck/calls.svg": messages(told()),
-            "orchestra/score.svg": scores()}
+            "orchestra/score.svg": scores(),
+            "luckcheck/picture.svg": luckcheck_show.page(ideas()[0][1])}
 
 
 if __name__ == "__main__":

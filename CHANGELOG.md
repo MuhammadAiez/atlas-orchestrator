@@ -34,10 +34,28 @@ without a bump fails the suite.
 
 ## Unreleased — will be 0.25.0
 
-- systems running: 24 of 40
-- governance rules enforced: 187 of 265
+- systems running: 25 of 40
+- governance rules enforced: 193 of 265
 
-After 0.24.0 (this change) — 0.24.0 is published, uploaded on 2026-12-31,
+Stage 38 (this change) — Multi-Agent Financial Trading System runs, the
+twenty-fifth system, with all six of its rules enforced. Four agents trade on
+made-up markets with made-up money. The part for everybody is a program of its
+own: `luckcheck` tests a trading idea on old prices, against simply holding and
+against trades that know nothing. [docs/luckcheck.md](docs/luckcheck.md) is its
+guide, and the website has a page for it.
+On 114 shares with their days shuffled, it called 3.9% of the trials more than
+luck, where up to 5% are to be expected. The best of 16 averages fooled it in 1.8%
+of them, and fools who keeps quiet about the other 15 in 15.8%. Ten famous rules
+on the real prices were ahead of holding in 7.5%.
+`scripts/measure_luckcheck.py` does it again.
+Building it found that an agent that had fallen silent was elected again, since an
+old message of its own still counted, and that two agents then believed that they
+led. The demonstration had also not shown that an order is filled at the next
+price: a fault that was planted there went unnoticed.
+2337 tests. C3 reopened as designed: 0.24.0 runs twenty-four systems, and
+the tree runs twenty-five until 0.25.0 ships it.
+
+After 0.24.0 (`1e0cd40`) — 0.24.0 is published, uploaded on 2026-12-31,
 and installing it from PyPI reports 24 systems and 187 rules, the figures
 Stage 37 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to

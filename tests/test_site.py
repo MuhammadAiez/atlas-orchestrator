@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 PAGES = ("index.html", "agentgate.html", "sqlguard.html", "critpath.html",
          "wellcheck.html", "recollect.html", "jobcheck.html",
-         "orchestra.html")
+         "orchestra.html", "luckcheck.html")
 
 
 def builder():
@@ -175,6 +175,18 @@ class TestTheSite(unittest.TestCase):
         heard = self.front.text.partition('<dl class="heard">')[2]
         self.assertEqual(heard.partition("</dl>")[0].count("<dt>"), 4)
         self.assertIn("originals</dt><dd>Plan parsing failed.", heard)
+
+    def test_each_idea_has_its_stamp_and_its_cloud(self):
+        tickets = re.findall(r'<article class="ticket" id="ticket(\d)">(.*?)'
+                             r"</article>", self.front.text, re.S)
+        self.assertEqual([re.findall(r'class="stamp \w+">(.*?)<', text)[0]
+                          for _, text in tickets],
+                         ["No", "Maybe luck", "More than luck", "Impossible"])
+        style = (DOCS / "site" / "style.css").read_text(encoding="utf-8")
+        for number, text in tickets:
+            self.assertIn(f"#bet{number}:checked) #ticket{number}", style)
+            self.assertEqual((text.count("<polyline"),
+                              text.count("<polygon")), (2, 1))
 
     def test_the_pages_are_well_made(self):
         for name, page in self.pages.items():

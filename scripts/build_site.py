@@ -4,7 +4,7 @@
 
 The requests at the counter, the two tables, the odds and the times of the calls
 are not written down here: AgentGate, sqlguard, critpath, wellcheck, recollect,
-jobcheck and orchestra are asked, on the same made-up examples as in their
+jobcheck, orchestra and luckcheck are asked, on the same made-up examples as in their
 guides. The guides themselves become pages. The templates are in
 ``scripts/site``, and the styles, the script and the fonts in ``docs/site``.
 ``tests/test_site.py`` builds it all again and fails if a page is out of date.
@@ -33,6 +33,7 @@ from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
 from atlas.systems import critpath_files, critpath_show  # noqa: E402
 from atlas.systems import jobcheck_show, jobcheck_signs  # noqa: E402
 from atlas.systems import jobcheck_text  # noqa: E402
+from atlas.systems import luckcheck_show  # noqa: E402
 from atlas.systems import orchestra_boss, orchestra_plan  # noqa: E402
 from atlas.systems import recollect, recollect_files  # noqa: E402
 from atlas.systems import recollect_show, recollect_store  # noqa: E402
@@ -52,7 +53,8 @@ GUIDES = {"agentgate": ("AgentGate", "pink"), "sqlguard": ("sqlguard",
           "wellcheck": ("wellcheck", "mint"),
           "recollect": ("recollect", "buff"),
           "jobcheck": ("jobcheck", "sky"),
-          "orchestra": ("orchestra", "lilac")}
+          "orchestra": ("orchestra", "lilac"),
+          "luckcheck": ("luckcheck", "news")}
 RUNS = 2000
 #: Nothing may be loaded from another place, and no style or script may be in
 #: the page itself.
@@ -295,6 +297,26 @@ def _letter(number: int, post: dict[str, Any]) -> str:
         + f'<strong class="stamp {kind}">{word}</strong>\n</div>\n</article>')
 
 
+#: What is stamped on an idea, and in which colour.
+LUCK = {"no": ("No", "refused"), "maybe luck": ("Maybe luck", "asked"),
+        "more than luck": ("More than luck", "passed"),
+        "not to be believed": ("Impossible", "refused")}
+
+
+def _ticket(number: int, name: str, said: Any) -> str:
+    word, kind = LUCK[said.verdict]
+    chance = said.chance
+    often = "fewer than 1 in 100" if chance < .01 else \
+        f"{chance * 100:.0f} in 100"
+    return (
+        f'<article class="ticket" id="ticket{number}">\n'
+        + luckcheck_show.drawing(said, name, 400, 290) + "\n"
+        f"<dl><dt>The idea</dt><dd>{said.idea.end:,.0f}</dd>\n"
+        f"<dt>Holding</dt><dd>{said.hold.end:,.0f}</dd>\n"
+        f"<dt>As good by luck</dt><dd>{often}</dd></dl>\n"
+        f'<strong class="stamp {kind}">{word}</strong>\n</article>')
+
+
 def index() -> str:
     gate, tools = gated()
     guard, rows, given = guarded()
@@ -342,6 +364,13 @@ def index() -> str:
     music = "\n".join(
         f'<figure class="score" id="music{n}">{draw_guide.score(learned)[0]}'
         "</figure>" for n, learned in enumerate((False, True), 1))
+    ideas = draw_guide.ideas()
+    bets = "\n".join(
+        f'<input type="radio" name="bet" id="bet{n}"'
+        f'{" checked" if n == 1 else ""}><label for="bet{n}">{esc(name)}'
+        "</label>" for n, (name, _) in enumerate(ideas, 1))
+    tickets = "\n".join(_ticket(n, name, said)
+                        for n, (name, said) in enumerate(ideas, 1))
     sentences = "\n".join(f"<dt>{esc(text)}</dt><dd>{esc(spoken(text))}</dd>"
                           for text in draw_guide.SENTENCES)
     kept = {s.slug: s for s in systems.runnable()}
@@ -363,6 +392,7 @@ def index() -> str:
         project=esc(odds["project"]), promised=odds["target"],
         questions=questions, cards=cards, offers=offers, letters=letters,
         music=music, sentences=sentences,
+        bets=bets, tickets=tickets,
         days=str(home["days"]), runs=f"{odds['runs']:,}", all=str(counts["systems_catalogued"]),
         running=str(counts["systems_runnable"]),
         enforced=str(counts["rules_enforced"]),

@@ -15,8 +15,8 @@ from unittest import mock
 
 from atlas.systems import agentgate as ag
 from atlas.systems import agentgate_setup as setup
-from atlas.systems import (critpath, jobcheck, orchestra, recollect, sqlguard,
-                           wellcheck)
+from atlas.systems import (critpath, jobcheck, luckcheck, orchestra,
+                           recollect, sqlguard, wellcheck)
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -37,7 +37,8 @@ class TestTheGuides(unittest.TestCase):
               "wellcheck": (3, wellcheck._parser),
               "recollect": (3, recollect._parser),
               "jobcheck": (3, jobcheck._parser),
-              "orchestra": (2, orchestra._parser)}
+              "orchestra": (2, orchestra._parser),
+              "luckcheck": (4, luckcheck._parser)}
 
     def text(self, name: str) -> str:
         return (DOCS / f"{name}.md").read_text(encoding="utf-8")

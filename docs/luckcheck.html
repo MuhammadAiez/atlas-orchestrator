@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>luckcheck: was it skill, or luck?</title>
+<meta name="description" content="Somebody shows you a rule that would have turned 10,000 into 40,000. A video, a friend, an AI. luckcheck tries it on old prices and answers two questions that are usually left out: would you have had more by doing nothing, and would trades that know nothing have done as well?">
+<link rel="canonical" href="https://muhammadaiez.github.io/atlas-orchestrator/luckcheck.html">
+<meta property="og:title" content="luckcheck: was it skill, or luck?">
+<meta property="og:image" content="https://muhammadaiez.github.io/atlas-orchestrator/site/share.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+</head>
+<body class="reading news">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="https://muhammadaiez.github.io/atlas-orchestrator/">Atlas</a>
+<nav aria-label="Guides">
+<a href="agentgate.html">AgentGate</a>
+<a href="sqlguard.html">sqlguard</a>
+<a href="critpath.html">critpath</a>
+<a href="wellcheck.html">wellcheck</a>
+<a href="recollect.html">recollect</a>
+<a href="jobcheck.html">jobcheck</a>
+<a href="orchestra.html">orchestra</a>
+<a href="luckcheck.html" aria-current=page>luckcheck</a>
+<a href="https://github.com/MuhammadAiez/atlas-orchestrator">GitHub</a>
+</nav>
+</header>
+<main id="main" class="guide">
+<h1 id="luckcheck-was-it-skill-or-luck">luckcheck: was it skill, or luck?</h1>
+<p>Somebody shows you a rule that would have turned 10,000 into 40,000. A video, a friend, an AI. <code>luckcheck</code> tries it on old prices and answers two questions that are usually left out: would you have had more by doing nothing, and would trades that know nothing have done as well?</p>
+<p>It is no advice. It places no orders and sends nothing anywhere. It needs a file with prices, and nothing but Python 3.10 or newer.</p>
+<h2 id="1-install-it">1. Install it</h2>
+<pre tabindex="0"><code>pipx install atlas-governed</code></pre>
+<p>To try it on made-up prices, type <code>luckcheck sample</code> first.</p>
+<h2 id="2-test-a-rule">2. Test a rule</h2>
+<p>You need a CSV file with a date and a closing price for each day. Most brokers and exchanges let you save one. If there is a choice, take adjusted prices.</p>
+<pre tabindex="0"><code>luckcheck check harbour.csv --hold "price &gt; average(200)"</code></pre>
+<p class="picture"><img src="luckcheck/check.svg" width="656" height="385" loading="lazy" alt="The rule earned less than holding, and its timing was no better than chance"></p>
+<p><code>--hold</code> is to be in the market while something is true. You can also say when to buy and when to sell:</p>
+<pre tabindex="0"><code>luckcheck check harbour.csv --buy "rsi(14) &lt; 30" --sell "rsi(14) &gt; 70"</code></pre>
+<p><code>luckcheck rules</code> lists what a rule can say. It has no word for tomorrow, so a rule cannot know the future by mistake. That is the most common fault of ideas that look wonderful.</p>
+<p>What you see is after fees, 0.1 percent of each buying and each selling unless you say <code>--fee</code>. An order is filled one day after the rule decided.</p>
+<h2 id="3-how-it-tells-luck-from-skill">3. How it tells luck from skill</h2>
+<p>It keeps the trades as they are, as many and as long, and moves them to other days. None of these knows anything. If many of them do as well, your rule did not show that it knows more.</p>
+<p>With <code>--picture</code> it draws them as a cloud:</p>
+<p class="picture"><img src="luckcheck/picture.svg" width="640" height="392" loading="lazy" alt="The rule in red ends below holding, and inside the cloud"></p>
+<h2 id="4-trying-many-is-how-people-fool-themselves">4. Trying many is how people fool themselves</h2>
+<p>Try sixteen rules, show the best, and it looks like skill. So say what you tried, and the best one is held against the best of sixteen that know nothing:</p>
+<pre tabindex="0"><code>luckcheck check harbour.csv --hold "average(a) &gt; average(b)" --vary a=5,10,20,50 --vary b=60,100,150,200</code></pre>
+<p class="picture"><img src="luckcheck/vary.svg" width="656" height="632" loading="lazy" alt="The best of sixteen looks good, until all sixteen are counted"></p>
+<p>These prices are made up. There is nothing to know in them. The best rule still earned much more than holding, until the day on which somebody would have chosen it.</p>
+<p>If you tried others before, say how many: <code>--tried 30</code>.</p>
+<h2 id="5-test-what-somebody-says-they-traded">5. Test what somebody says they traded</h2>
+<pre tabindex="0"><code>luckcheck trades harbour.csv guru.csv</code></pre>
+<p class="picture"><img src="luckcheck/guru.svg" width="672" height="594" loading="lazy" alt="A list that nobody can have traded"></p>
+<p>The list needs a date and a side, buy or sell. With prices in it, <code>luckcheck</code> also asks whether there were such prices on that day, and whether somebody always bought at the lowest. Only all or nothing can be tested, and no short selling.</p>
+<h2 id="6-let-your-ai-use-it">6. Let your AI use it</h2>
+<pre tabindex="0"><code>luckcheck setup Prices/</code></pre>
+<p>It prints one line for Claude Code, and an entry for Claude Desktop, Cursor and others that speak MCP. The app can read the price files in that folder, and no others.</p>
+<p>An AI can try fifty rules in a minute and tell you about the best. So the server counts what it tries on each file, and asks more of each further one. It counts until the app is closed.</p>
+<h2 id="how-far-you-can-trust-it">How far you can trust it</h2>
+<p>We tried it on 114 shares with up to twenty years of daily prices.</p>
+<ul>
+<li><strong>It seldom cries wolf.</strong> With the days of each share shuffled, no rule can know anything. It called 3.9 percent of 1,123 trials more than luck, where up to 5 are to be expected.</li>
+<li><strong>It is not fooled by the best of many.</strong> On shuffled days, the best of 16 averages looks like skill in 15.8 percent of the shares if one keeps quiet about the others. <code>luckcheck</code> was fooled in 1.8 percent.</li>
+<li><strong>It misses small skill.</strong> A rule that really earns 0.1 percent more on each of its days was found in 42 percent of the shares, and one with 0.2 percent in 80. With few years or few trades it finds hardly anything. "No better than chance" means that nothing was shown, and not that there is nothing.</li>
+<li><strong>Ten famous rules on the real prices</strong> were ahead of holding in 7.5 percent of the trials, and more than luck in 2. But the worst fall was smaller in 87 percent, since who is outside half of the time falls less.</li>
+<li>The best of 16 averages beat holding in 44 shares during the first two thirds of the time. Afterwards it still did in 7 of these.</li>
+<li>The 114 are companies that are large today. That makes holding look better than it was for somebody who had to choose twenty years ago.</li>
+<li>Its sums agree with those of pandas, <code>ta</code> and <code>backtesting.py</code>. <code>scripts/measure_luckcheck.py</code> in the project does the rest again.</li>
+</ul>
+<h2 id="what-it-cannot-do">What it cannot do</h2>
+<ul>
+<li><strong>Say what will happen.</strong> Also a rule that was more than luck can stop working tomorrow.</li>
+<li><strong>Find prices.</strong> It loads nothing from the internet.</li>
+<li><strong>Test within a day.</strong> It takes one price a day.</li>
+<li><strong>Know what a dividend was,</strong> unless the prices are adjusted for it.</li>
+<li><strong>Test several shares together,</strong> short selling, options or borrowed money.</li>
+<li><strong>Know what you tried</strong> and did not say.</li>
+</ul>
+</main>
+<footer>
+<p><a href="https://muhammadaiez.github.io/atlas-orchestrator/">All the tools</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/luckcheck.md">This guide on GitHub</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">Report a fault</a></p>
+</footer>
+</body>
+</html>

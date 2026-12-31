@@ -167,11 +167,12 @@ def as_data(result: Result, terms: Terms) -> dict[str, Any]:
 INK, IDEA, CLOUD = "#141a3c", "#c0142c", "#c9cfe2"
 
 
-def drawing(result: Result, title: str = "") -> str:
+def drawing(result: Result, title: str = "", wide: int = 640,
+            high: int = 360) -> str:
     """How the money went, with a cloud in which nine of ten timings are that
     know nothing. The scale is one of ratios: twice as much is as high
     everywhere."""
-    wide, high, left, top, right, foot = 640, 360, 58, 18, 12, 30
+    left, top, right, foot = 58, 18, 12, 30
     at = points(len(result.idea.money) - 1)
     lines = [[one.money[t] for t in at] for one in (result.idea, result.hold)]
     every = [v for row in [*lines, *result.band] for v in row]
@@ -200,7 +201,7 @@ def drawing(result: Result, title: str = "") -> str:
                      'fill-opacity=".75"/>')
     days = result.idea.days
     years = range(days[0].year + 1, days[-1].year + 1)
-    every_ = max(1, math.ceil(len(years) / 7))
+    every_ = max(1, math.ceil(len(years) / (wide // 90)))
     for year in years:
         if (year - years[0]) % every_ == 0:
             t = next(n for n, d in enumerate(days) if d.year >= year)
@@ -221,10 +222,11 @@ def drawing(result: Result, title: str = "") -> str:
 
 def page(result: Result) -> str:
     """The drawing as a file of its own."""
-    text = drawing(result)
-    head, _, rest = text.partition(">")
+    head, _, rest = drawing(result).partition(">")
+    head = head.replace('viewBox="0 0 640 360"',
+                        'viewBox="0 0 640 392" width="640" height="392"')
     return (
-        f'{head.replace("<svg ", "<svg width=%s height=%s " % (chr(34) + "640" + chr(34), chr(34) + "392" + chr(34))).replace("0 0 640 360", "0 0 640 392")}>\n'
+        f"{head}>\n"
         "<style>text{font:12px system-ui,-apple-system,'Segoe UI',sans-serif;"
         f"fill:{INK}}}</style>\n"
         '<rect width="640" height="392" fill="#fbfbf7"/>'
