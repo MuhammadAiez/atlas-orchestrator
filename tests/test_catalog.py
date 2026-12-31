@@ -83,10 +83,10 @@ class TestTheSnapshot(unittest.TestCase):
 class TestItDoesNotOverclaim(unittest.TestCase):
     """The catalogue is designs. The API has to keep saying so."""
 
-    def test_twenty_four_systems_are_implemented(self):
+    def test_twenty_five_systems_are_implemented(self):
         """A hard count, so growth is a deliberate edit rather than a drift."""
         implemented = catalog.implemented()
-        self.assertEqual(len(implemented), 24)
+        self.assertEqual(len(implemented), 25)
         self.assertEqual(
             [system.slug for system in implemented],
             ["aegis",
@@ -100,6 +100,7 @@ class TestItDoesNotOverclaim(unittest.TestCase):
              "fde-reflex-arc-infrastructure",
              "financial-system-stack-agi",
              "hub-of-agents-data-integrity-layer",
+             "multi-agent-financial-trading-system",
              "nexus-personal-automation-system",
              "nexus-play-entertainment-graph",
              "omni-agent-harness",
@@ -122,9 +123,9 @@ class TestItDoesNotOverclaim(unittest.TestCase):
         self.assertEqual(sorted(s.slug for s in catalog.implemented()),
                          sorted(systems.slugs()))
 
-    def test_the_other_sixteen_say_they_are_not(self):
+    def test_the_other_fifteen_say_they_are_not(self):
         unbuilt = [s for s in catalog.systems() if not s.is_implemented]
-        self.assertEqual(len(unbuilt), 16)
+        self.assertEqual(len(unbuilt), 15)
         for system in unbuilt:
             self.assertIsNone(system.implementation)
 

@@ -37,6 +37,7 @@ wellcheck = "atlas.systems.wellcheck:main"
 recollect = "atlas.systems.recollect:main"
 jobcheck = "atlas.systems.jobcheck:main"
 orchestra = "atlas.systems.orchestra:main"
+luckcheck = "atlas.systems.luckcheck:main"
 
 [project.urls]
 Homepage = "https://muhammadaiez.github.io/atlas-orchestrator/"
