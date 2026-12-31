@@ -63,8 +63,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.24.0**, which runs 24 of the forty
-catalogued systems and enforces 187 of their 265 governance rules. Every
+The latest published release is **0.25.0**, which runs 25 of the forty
+catalogued systems and enforces 193 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -204,7 +204,7 @@ luckcheck trades prices.csv trades.csv
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/luckcheck.md)
-has how often it is wrong. The command ships in 0.25.0.
+has how often it is wrong.
 
 ## Try it against a real model
 
@@ -388,9 +388,8 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.24.0 prints
-twenty-four of these: multi-agent-financial-trading-system is the twenty-fifth
-and ships in 0.25.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier
+The listing below is this source tree's. An installed 0.25.0 prints the
+same twenty-five; [CHANGELOG.md](CHANGELOG.md) records what each earlier
 release ran.
 
 ```
