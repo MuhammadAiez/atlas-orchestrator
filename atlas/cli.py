@@ -6,10 +6,11 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__
+from . import __version__, trying
 from .audit import AuditSink
 from .console import GONE, done, reader_left, use_utf8_stdout
 from .demo import build_demo, cleanup_plan, brief_plan, run_demo
+from .errors import AtlasError
 from .model import Risk
 
 
@@ -265,11 +266,34 @@ def cmd_systems(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_welcome(args: argparse.Namespace) -> int:
+    print(trying.welcome(__version__))
+    return 0
+
+
+def cmd_try(args: argparse.Namespace) -> int:
+    try:
+        for line in trying.show(args.name, args.to):
+            print(line, flush=True)
+    except AtlasError as exc:
+        print(f"atlas: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="atlas", description="Governed agent orchestration")
     parser.add_argument("--version", action="version", version=f"atlas {__version__}")
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command")
+    parser.set_defaults(func=cmd_welcome)
+
+    try_cmd = sub.add_parser(
+        "try", help="see the eight tools at work, on made-up data")
+    try_cmd.add_argument("name", nargs="?", help="one of them")
+    try_cmd.add_argument("--to", type=Path, default=Path("atlas-try"),
+                         help="the folder for the made-up data (%(default)s)")
+    try_cmd.set_defaults(func=cmd_try)
 
     demo = sub.add_parser("demo", help="run the demonstration system")
     demo.add_argument("--workspace", default=None)

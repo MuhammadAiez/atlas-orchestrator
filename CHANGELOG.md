@@ -37,7 +37,21 @@ without a bump fails the suite.
 - systems running: 25 of 40
 - governance rules enforced: 193 of 265
 
-After 0.25.0 (this change) — 0.25.0 is published, uploaded on 2026-12-31,
+Stage 39 (this change) — No new system. Two of the tools now run in the browser,
+with nothing to install: `docs/is-this-job-real.html` and `docs/was-it-luck.html`.
+The website brings Python itself along (Pyodide, 13 MB, in `docs/python`) and runs
+this project's own modules, so the answers are those of the installed programs. A
+test compares them in node. The page's rule forbids it to talk to any other
+computer, and that was tried from within.
+`atlas` alone now says what there is, and `atlas try` shows all eight tools at work
+on made-up data.
+The demonstrations of all systems run several at a time in the tests. That part
+took five minutes here, and takes a little over one.
+Building it found that a sample for AgentGate, which was to read one made-up
+folder, looked through the whole disk.
+2359 tests.
+
+After 0.25.0 (`7aff3d1`) — 0.25.0 is published, uploaded on 2026-12-31,
 and installing it from PyPI reports 25 systems and 193 rules, the figures
 Stage 38 merged. `scripts/check_published.py --install --all` asked every
 published artefact itself before this entry was written. The tree moves to

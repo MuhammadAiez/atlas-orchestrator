@@ -3,6 +3,11 @@
 [![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+**Try two of them now, with nothing to install:
+[Is this job real?](https://muhammadaiez.github.io/atlas-orchestrator/is-this-job-real.html) and
+[Was it skill or luck?](https://muhammadaiez.github.io/atlas-orchestrator/was-it-luck.html)**
+What you paste there stays in your browser.
+
 **[Eight free tools for you and your AI](https://muhammadaiez.github.io/atlas-orchestrator/)**:
 [AgentGate](https://muhammadaiez.github.io/atlas-orchestrator/agentgate.html) checks what your AI apps do,
 [sqlguard](https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html) what they ask your database,
@@ -13,8 +18,12 @@ is well, and [jobcheck](https://muhammadaiez.github.io/atlas-orchestrator/jobche
 ChatGPT, Claude or DeepSeek, and with
 [orchestra](https://muhammadaiez.github.io/atlas-orchestrator/orchestra.html) your old phones help your computer.
 [luckcheck](https://muhammadaiez.github.io/atlas-orchestrator/luckcheck.html) says whether a trading idea was more
-than luck. All of them come with
-`pipx install atlas-governed`, and all of them are built on what follows.
+than luck. All of them are built on what follows, and come together:
+
+```bash
+pipx install atlas-governed
+atlas try                                        # all eight at work, on made-up data
+```
 
 **A governed agent orchestrator. Zero dependencies. L0/L1/L2 hierarchy, a policy gate on every action, and an audit trail you can query.**
 
@@ -1284,7 +1293,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2337 tests covering policy ordering**, the approval gate, and the rest of
+**2359 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1454,6 +1463,7 @@ atlas/
   memory.py        # four tiers
   budget.py        # limits and circuit breaker
   tools.py         # registry, risk, governed calls
+  trying.py        # atlas try: the eight tools on made-up data
   bus.py           # loop-aware async queues
   agents.py        # BaseAgent, Worker, Supervisor
   planner.py       # static, callable, LLM
@@ -1483,7 +1493,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2337 tests
+tests/             # 2359 tests
 ```
 
 ## License

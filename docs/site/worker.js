@@ -5,14 +5,35 @@ import { loadPyodide } from '../python/pyodide.mjs';
 
 const at = new URL('../python/', import.meta.url).href;
 
+// What Python loads by itself. If one of these fails it says nothing and waits
+// for ever, so they are fetched here first, and come from the cache then.
+const PARTS = ['pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip',
+  'pyodide-lock.json'];
+const SIZE = 13512778;
+let got = 0, told = -1;
+
+async function part(name) {
+  const answer = await fetch(at + name);
+  if (!answer.ok) throw new Error(`${name} did not come: ${answer.status}`);
+  const pieces = [], reader = answer.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pieces.push(value);
+    if (name === 'atlas.zip') continue;
+    got += value.length;
+    const share = Math.min(99, Math.floor(100 * got / SIZE));
+    if (share > told) postMessage({ share: told = share });
+  }
+  return new Blob(pieces).arrayBuffer();
+}
+
+const late = (seconds) => new Promise((_, fail) => setTimeout(() => fail(
+  new Error('Python did not start')), seconds * 1000));
+
 const ready = (async () => {
-  const [python, code] = await Promise.all([
-    loadPyodide({ indexURL: at }),
-    fetch(`${at}atlas.zip`).then((answer) => {
-      if (!answer.ok) throw new Error('the program was not found');
-      return answer.arrayBuffer();
-    }),
-  ]);
+  const [code] = await Promise.all(['atlas.zip', ...PARTS].map(part));
+  const python = await Promise.race([loadPyodide({ indexURL: at }), late(90)]);
   python.unpackArchive(code, 'zip');
   return python.pyimport('atlas.systems.in_browser').answer;
 })();

@@ -5,7 +5,8 @@
   const at = (id) => document.getElementById(id);
   const form = at('try'), state = at('state'), out = at('answer');
   const button = form.querySelector('button[type=submit]');
-  let hand, waiting = {}, early = [], count = 0, isReady = false;
+  let hand, waiting = {}, early = [], count = 0, share = 0;
+  let isReady = false;
 
   function make(tag, text, name) {
     const node = document.createElement(tag);
@@ -34,6 +35,11 @@
         early = [];
         return;
       }
+      if (data.share !== undefined) {
+        share = data.share;
+        if (state.className === 'busy') state.textContent = getting();
+        return;
+      }
       if (data.id === undefined) { broken(); return; }
       const go = waiting[data.id];
       delete waiting[data.id];
@@ -41,7 +47,10 @@
     };
     hand.onerror = broken;
   }
+  const getting = () => 'Getting the program ready, about 6 MB the first ' +
+    `time: ${share}%`;
   function broken() {
+    share = 0;
     for (const go of Object.values(waiting)) go({ failed: 'not started' });
     waiting = {};
     early = [];
@@ -61,8 +70,7 @@
     button.disabled = true;
     out.hidden = true;
     state.className = 'busy';
-    state.textContent = isReady ? 'Reading' :
-      'Getting the program ready. The first time this loads about 6 MB.';
+    state.textContent = isReady ? 'Reading' : getting();
     let data;
     try {
       data = await ask(what, asked, file);
@@ -180,7 +188,7 @@
       ['Trades', said.trades, 1]]) {
       const line = table.insertRow();
       row.forEach((cell, n) => {
-        const node = make(n && row[0] ? 'td' : 'th', String(cell));
+        const node = make((n && row[0]) || !cell ? 'td' : 'th', String(cell));
         if (node.tagName === 'TH') node.scope = row[0] ? 'row' : 'col';
         line.append(node);
       });

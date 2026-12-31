@@ -7,6 +7,9 @@ in its own words, what it leaves out, and what to ask.
 It works with text from any site or app. It runs on your computer, sends nothing
 anywhere, opens no links, and needs nothing but Python 3.10 or newer.
 
+Nothing to install: [Is this job real?](is-this-job-real.html) runs it in your
+browser, and what you paste stays there.
+
 **When it finds nothing, that is no proof.** Many false adverts are copies of
 honest ones. So each answer ends with how to make sure.
 

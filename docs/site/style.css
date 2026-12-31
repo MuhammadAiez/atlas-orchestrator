@@ -415,12 +415,13 @@ margin-bottom:12px;font-family:inherit;font-size:1em}
 .answer .ticket svg{max-height:480px}
 .answer .key,.answer .chance,.answer .note{margin:14px clamp(18px,3vw,34px)}
 .answer .chance{font-weight:700;padding-bottom:30px}
-.answer .ledger{width:auto;min-width:min(100%,30em);
+.answer .ledger{width:calc(100% - 2*clamp(18px,3vw,34px));max-width:32em;
 margin:18px clamp(18px,3vw,34px)}
 .answer .ledger th[scope=row]{border-bottom:1px solid var(--rule);
 font-size:16px}
 .answer .ledger td{font-weight:700}
-.answer .ledger th,.answer .ledger td{padding-right:22px}
+.answer .ledger td{padding-right:14px}
+.answer .ledger tr>:last-child{padding-right:0}
 .advice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,
 380px),1fr));gap:44px 52px;margin-top:84px}
 .advice h2{font-size:clamp(32px,4vw,44px);margin-bottom:16px}
