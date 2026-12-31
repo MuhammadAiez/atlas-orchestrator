@@ -32,12 +32,24 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.24.0
+## Unreleased — will be 0.25.0
 
 - systems running: 24 of 40
 - governance rules enforced: 187 of 265
 
-Stage 37 (this change) — Phone Orchestra Under Laptop Command runs, the
+After 0.24.0 (this change) — 0.24.0 is published, uploaded on 2026-12-31,
+and installing it from PyPI reports 24 systems and 187 rules, the figures
+Stage 37 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.25.0, and C3 holds.
+2282 tests.
+
+## 0.24.0 — 2026-12-31
+
+- systems running: 24 of 40
+- governance rules enforced: 187 of 265
+
+Stage 37 (`5be03e7` to `bc721bc`, merged in `b11c07a`) — Phone Orchestra Under Laptop Command runs, the
 twenty-fourth system, with all five of its rules enforced. The part for everybody
 is a program of its own: `orchestra` shows a code, and each phone that scans it
 helps from its browser. They make photos smaller, run a function over a list and

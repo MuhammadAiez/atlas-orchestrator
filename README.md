@@ -62,8 +62,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.23.0**, which runs 23 of the forty
-catalogued systems and enforces 182 of their 265 governance rules. Every
+The latest published release is **0.24.0**, which runs 24 of the forty
+catalogued systems and enforces 187 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -188,7 +188,7 @@ orchestra play Pictures/ --conductor             # say what to do
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/orchestra.md)
-has what it gains, and what has not been tried yet. The command ships in 0.24.0.
+has what it gains, and what has not been tried yet.
 
 ## Try it against a real model
 
@@ -372,9 +372,8 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.23.0 prints
-twenty-three of these: phone-orchestra-under-laptop-command is the twenty-fourth
-and ships in 0.24.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier
+The listing below is this source tree's. An installed 0.24.0 prints the
+same twenty-four; [CHANGELOG.md](CHANGELOG.md) records what each earlier
 release ran.
 
 ```
