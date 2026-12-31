@@ -52,6 +52,8 @@ Building it found that an agent that had fallen silent was elected again, since 
 old message of its own still counted, and that two agents then believed that they
 led. The demonstration had also not shown that an order is filled at the next
 price: a fault that was planted there went unnoticed.
+One slow Mac on GitHub needed 44 of the 45 minutes that a test run may take, so a
+run may take 75.
 2337 tests. C3 reopened as designed: 0.24.0 runs twenty-four systems, and
 the tree runs twenty-five until 0.25.0 ships it.
 
