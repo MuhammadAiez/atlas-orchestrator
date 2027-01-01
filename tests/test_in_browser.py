@@ -316,7 +316,7 @@ class TestNothingLeaves(unittest.TestCase):
         for path in ("site/worker.js", "python/pyodide.mjs"):
             if (ROOT / "docs" / path).is_file():
                 self.assertNotRegex((ROOT / "docs" / path).read_text(
-                    encoding="utf-8"), r"(?:^|;)\s*import[\s{*'\"]", path)
+                    encoding="utf-8"), r"(?m)(?:^|;)\s*import[\s{*'\"]", path)
         # the worker has to be a blob, or the page's rule is not its rule
         text = (ROOT / "docs/site/try.js").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"new Worker\((\w+)", text), ["link"])
