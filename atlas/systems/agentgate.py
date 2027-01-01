@@ -97,6 +97,7 @@ from ..runtime import Atlas
 from . import agentgate_audit as audit
 from . import agentgate_cli as friendly
 from . import agentgate_config as config
+from . import agentgate_known as known
 from . import agentgate_scan as scanner
 from . import agentgate_supply as supply
 from .agentgate_policy import (ACTIONS, Call, Policy, PolicyError,
@@ -268,6 +269,13 @@ def command(args: argparse.Namespace, environ: Mapping[str, str]) -> int:
         print(f"{len(servers)} servers in "
               f"{sum(p.exists() for p in paths)} files")
         show_findings(servers, found)
+        kept = config.places(args.home, args.project, platform.system(),
+                             environ)
+        for app in dict.fromkeys(p.app for p in kept):
+            files = [p.path for p in kept if p.app == app]
+            for line in known.told(app, [s for s in servers
+                                         if s.source in files]):
+                print(f"  {line}")
         if args.policy:
             if args.policy.exists():
                 raise AtlasError(f"{args.policy} is there already")

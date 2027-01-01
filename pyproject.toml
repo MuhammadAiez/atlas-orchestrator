@@ -47,6 +47,7 @@ luckcheck = "atlas.systems.luckcheck:main"
 Homepage = "https://muhammadaiez.github.io/atlas-orchestrator/"
 "Is this job real?" = "https://muhammadaiez.github.io/atlas-orchestrator/is-this-job-real.html"
 "Was it luck?" = "https://muhammadaiez.github.io/atlas-orchestrator/was-it-luck.html"
+"What can my AI app do?" = "https://muhammadaiez.github.io/atlas-orchestrator/what-can-my-ai-do.html"
 Source = "https://github.com/MuhammadAiez/atlas-orchestrator"
 Issues = "https://github.com/MuhammadAiez/atlas-orchestrator/issues"
 

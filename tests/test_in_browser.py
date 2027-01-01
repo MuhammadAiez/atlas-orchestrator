@@ -1,4 +1,4 @@
-"""The two pages on which the programs run: the same answers as installed, and
+"""The pages on which the programs run: the same answers as installed, and
 nothing that could leave the browser."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from atlas.systems import in_browser
+from atlas.systems import agentgate_known, in_browser
 from atlas.systems.jobcheck_show import SAMPLE
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,7 +43,14 @@ ASKED = (
     ("luck", {"prices": "harbour", "hold": "price > average(20)"}, None),
     ("luck", {"prices": "tides", "buy": "rsi(14) < 30",
               "sell": "rsi(14) > 60"}, None),
-    ("luck", {"prices": "harbour", "hold": "price >"}, None))
+    ("luck", {"prices": "harbour", "hold": "price >"}, None),
+    ("app", {"text": agentgate_known.SAMPLE["files"]}, None),
+    ("app", {"text": agentgate_known.SAMPLE["code"], "code": True}, None),
+    ("app", {"text": "npx -y a-thing /home ~ / C:/Users/b"}, None),
+    ("app", {"text": "hello"}, None),
+    ("app", {"name": "config.toml"}, '[mcp_servers.a]\ncommand = "uvx"\n'
+     'args = ["mcp-server-fetch"]\n'))[:None if sys.version_info
+                                          >= (3, 11) else -1]
 
 
 def build():
@@ -106,6 +113,7 @@ class TestWhatAPageIsTold(unittest.TestCase):
 
     def test_what_a_reader_can_mend_is_a_sentence(self):
         for name, asked in (("job", {"text": ""}), ("luck", {}),
+                            ("app", {}), ("app", {"text": "{"}),
                             ("luck", {"prices": "../x", "hold": "1<2"}),
                             ("luck", {"prices": "tides"}),
                             ("luck", {"prices": "tides", "hold": "1<2",
@@ -114,6 +122,18 @@ class TestWhatAPageIsTold(unittest.TestCase):
                                       "fee": 99})):
             with self.subTest(asked):
                 self.assertEqual(set(ask(name, asked)), {"error"})
+
+
+    def test_an_app_that_works_on_code_can_more(self):
+        text = "npx -y @upstash/context7-mcp@1.0.0"
+        self.assertEqual([ask("app", {"text": text, "code": code})["verdict"]
+                          for code in (False, True)], ["fine", "leak"])
+
+    def test_a_file_that_is_no_settings(self):
+        for data in (b"\xff\xfe\x00", b"x" * 20_000_000):
+            with self.subTest(len(data)):
+                self.assertEqual(set(json.loads(in_browser.answer(
+                    "app", "{}", data))), {"error"})
 
 
 class TestWhatTheBrowserIsGiven(unittest.TestCase):
@@ -207,7 +227,8 @@ console.log(JSON.stringify(JSON.parse(asked).map(([name, one, data]) => answer(
 
 
 class TestNothingLeaves(unittest.TestCase):
-    PAGES = ("is-this-job-real.html", "was-it-luck.html")
+    PAGES = ("is-this-job-real.html", "was-it-luck.html",
+             "what-can-my-ai-do.html")
 
     def test_the_rule_of_the_pages(self):
         for name in self.PAGES:

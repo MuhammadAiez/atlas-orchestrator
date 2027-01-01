@@ -55,7 +55,7 @@ def _apps(folder: Path) -> None:
         "files": {"command": "npx", "args": [
             "-y", "@modelcontextprotocol/server-filesystem",
             str(papers.resolve())]},
-        "notes": {"command": "notes-helper", "args": []},
+        "web": {"command": "uvx", "args": ["mcp-server-fetch"]},
         "weather": {"url": "http://weather.example/mcp"}}}, indent=2),
         encoding="utf-8")
 
@@ -107,7 +107,7 @@ TOOLS = (
          "orchestra shrink YOUR-PHOTOS/", quiet=1),
     Tool("agentgate", "What may my AI apps do?",
          (("scan", "--home", "home", "--project", "project"),),
-         "agentgate status", prepare=_apps),
+         "agentgate status", prepare=_apps, page="what-can-my-ai-do.html"),
     Tool("sqlguard", "What may an AI ask my database?",
          (("query", "shop.db", "SELECT name, email, city FROM customers"),
           ("check", "shop.db", "DROP TABLE orders")),

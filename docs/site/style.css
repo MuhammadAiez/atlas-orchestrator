@@ -402,10 +402,21 @@ border-bottom:3px solid var(--ink)}
 .answer .verdict h2{font-size:clamp(28px,3.6vw,42px);line-height:1.02}
 .answer .verdict .stamp{top:34px;bottom:auto;
 font-size:clamp(30px,4.6vw,54px);text-align:center;max-width:300px}
+@media(max-width:560px){.answer .verdict{padding-right:134px}
+.answer .verdict .stamp{font-size:26px;top:26px;right:12px}}
 .answer .post{white-space:pre-wrap;overflow-wrap:anywhere}
 .answer .found{padding-bottom:34px}
 .answer .found li b{display:block}.answer .found li span{color:var(--soft)}
 .answer .found .stop b{color:#a00c20}
+.answer .post h3{font:800 24px/1 Archivo,"Arial Narrow",sans-serif;
+font-stretch:68%;margin:0}
+.answer .way{white-space:normal;margin:14px 0 0;padding-left:1.3em}
+.answer .way li{padding:6px 0 6px .2em;line-height:1.45}
+.answer .way li::marker{font-weight:700}
+.answer .able{margin:8px 0 2px;display:flex;flex-wrap:wrap;gap:6px}
+.answer .able i{font-style:normal;font-size:15px;line-height:1.3;
+padding:3px 8px;border:1.5px solid var(--ink)}
+.answer .able .leg{background:#a00c20;border-color:#a00c20;color:var(--white)}
 .answer .reply{padding:0 clamp(18px,3vw,34px) 34px}
 .answer .reply h3{font:800 24px/1 Archivo,"Arial Narrow",sans-serif;
 font-stretch:68%;margin:0 0 12px}

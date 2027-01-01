@@ -62,6 +62,7 @@ class TestTheFirstMinute(unittest.TestCase):
         for word in ("STOP.", "NO. It earned less", "Lofoten itinerary",
                      "whole days", "Even odds", "Plan parsing failed",
                      "credentials are within its reach: .env",
+                     "One web page could make it give away",
                      "[EMAIL_1]", "DROP is not allowed"):
             self.assertIn(word, text)
         self.assertNotIn("Traceback", text)

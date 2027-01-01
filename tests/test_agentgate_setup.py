@@ -647,6 +647,39 @@ class TestWhatItSays(Home):
         self.assertIn("within its reach: .env", text,
                       "what is behind the gate is still looked at")
 
+    def test_what_they_can_do_together(self):
+        mail = {"command": "npx", "args": [
+            "-y", "@gongrzhe/server-gmail-autoauth-mcp@1.1.11"]}
+        self.write(self.desktop, json.dumps({"mcpServers": {"mail": mail}}))
+        said = ("Together, in Claude Desktop: One mail could make it give "
+                "away your mail.")
+        text = self.run_("status")[1]
+        self.assertIn(said, text)
+        self.assertIn("mail (its tool send_email) gives away", text)
+        # behind the gate, which blocks what sends
+        setup = self.setup()
+        tools = {n: {"name": n, "inputSchema": {}} for n in (
+            "read_email", "search_emails", "send_email", "delete_email")}
+        for profile, shut in (("balanced", True), ("watch", False)):
+            self.write(setup.policy, st.policy_text(
+                st.rules_for({"mail": tools}, profile)))
+            self.write(self.desktop, json.dumps({"mcpServers": {
+                "mail": st.gated(mail, "mail", GATE, setup.policy,
+                                 setup.log)}}))
+            with self.subTest(profile):
+                self.assertEqual(said not in self.run_("status")[1], shut)
+        # a policy does nothing for a server that is not behind the gate
+        self.write(setup.policy, st.policy_text(
+            st.rules_for({"mail": tools}, "balanced")))
+        self.write(self.desktop, json.dumps({"mcpServers": {"mail": mail}}))
+        self.assertIn(said, self.run_("status")[1])
+        # and a tool that no rule names is not taken for a blocked one
+        self.write(setup.policy, st.policy_text(st.rules_for(
+            {"mail": {"read_email": tools["read_email"]}}, "balanced")))
+        self.write(self.desktop, json.dumps({"mcpServers": {"mail": st.gated(
+            mail, "mail", GATE, setup.policy, setup.log)}}))
+        self.assertIn(said, self.run_("status")[1])
+
     def test_a_person_with_no_servers(self):
         for path in (self.desktop, self.cursor, self.code):
             path.unlink()

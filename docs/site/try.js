@@ -1,4 +1,4 @@
-// The two pages on which the programs themselves run. What a program says is
+// The three pages on which the programs themselves run. What a program says is
 // put on the page as text and never as HTML, since a post is a stranger's.
 'use strict';
 (() => {
@@ -202,14 +202,62 @@
     return [top, figure, key, table, chance, ...notes];
   }
 
+  // -- what can my AI app do? -------------------------------------------------
+  const ABLE = { yours: 'reads what is yours', others: 'reads what others wrote',
+    out: 'can send out', changes: 'changes or deletes', runs: 'runs programs' };
+  function app(said) {
+    const [word, kind] = { leak: ['Too much', 'refused'],
+      look: ['Not yet', 'refused'], unknown: ['Ask first', 'asked'],
+    }[said.verdict] || ['No proof', 'asked'];
+    const top = make('div', undefined, 'verdict');
+    top.append(make('h2', said.headline), stamp(word, kind));
+    const parts = [top], side = make('div', undefined, 'found');
+    if (said.steps.length) {
+      const way = make('ol', undefined, 'way');
+      for (const step of said.steps) way.append(make('li', step));
+      const how = make('div', undefined, 'post');
+      how.append(make('h3', 'How it would go'), way);
+      parts.push(how);
+    }
+    side.append(make('h3', 'What each one can do'),
+      list(said.helpers, (one) => {
+        const item = make('li');
+        item.append(make('b', one.name), make('span', one.what ||
+          'not known here'));
+        const marks = make('p', undefined, 'able');
+        for (const what of one.can) {
+          marks.append(make('i', ABLE[what], said.verdict === 'leak' &&
+            ['yours', 'others', 'out'].includes(what) ? 'leg' : ''), ' ');
+        }
+        if (one.can.length) item.append(marks);
+        return item;
+      }));
+    if (said.advice.length) {
+      side.append(make('h3', 'What to do'),
+        list(said.advice, (text) => make('li', text)));
+    }
+    if (said.findings.length) {
+      side.append(make('h3', 'Also worth a look'),
+        list(said.findings, (one) => {
+          const item = make('li', undefined, one.level === 'high' ? 'stop' : '');
+          item.append(make('b', one.server), make('span', one.what));
+          return item;
+        }));
+    }
+    parts.push(side);
+    return parts;
+  }
+
   // -- the forms ----------------------------------------------------------------
   const chosen = (name) => form.elements[name].value;
   const file = at('file');
-  if (form.dataset.what === 'job') {
+  const what = form.dataset.what;
+  if (what !== 'luck') {
     const samples = JSON.parse(at('samples').textContent);
     for (const one of form.querySelectorAll('[data-sample]')) {
       one.addEventListener('click', () => {
         at('text').value = samples[one.dataset.sample];
+        if (one.dataset.kind) form.elements.kind.value = one.dataset.kind;
         form.requestSubmit();
       });
     }
@@ -217,8 +265,9 @@
     const send = async () => {
       const one = file.files[0];
       const bytes = one && await one.arrayBuffer();
-      run('job', { name: one ? one.name : '', text: at('text').value },
-        bytes, job);
+      run(what, { name: one ? one.name : '', text: at('text').value,
+        code: what === 'app' && chosen('kind') === 'code' },
+      bytes, what === 'app' ? app : job);
       file.value = '';
     };
     form.addEventListener('submit', (event) => { event.preventDefault();

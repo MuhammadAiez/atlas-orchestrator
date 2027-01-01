@@ -3,9 +3,10 @@
 [![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Try two of them now, with nothing to install:
-[Is this job real?](https://muhammadaiez.github.io/atlas-orchestrator/is-this-job-real.html) and
-[Was it skill or luck?](https://muhammadaiez.github.io/atlas-orchestrator/was-it-luck.html)**
+**Try three of them now, with nothing to install:
+[Is this job real?](https://muhammadaiez.github.io/atlas-orchestrator/is-this-job-real.html),
+[Was it skill or luck?](https://muhammadaiez.github.io/atlas-orchestrator/was-it-luck.html) and
+[What can my AI app do?](https://muhammadaiez.github.io/atlas-orchestrator/what-can-my-ai-do.html)**
 What you paste there stays in your browser.
 
 **[Eight free tools for you and your AI](https://muhammadaiez.github.io/atlas-orchestrator/)**:
@@ -106,6 +107,10 @@ agentgate on     # put the gate in front, and `agentgate off` undoes it
 ```
 
 ![What `agentgate on` prints](https://raw.githubusercontent.com/MuhammadAiez/atlas-orchestrator/main/docs/agentgate/on.svg)
+
+It also says what they can do together. One helper that reads your files and one
+that opens web pages are enough for a page to give your files away.
+[Check yours in the browser](https://muhammadaiez.github.io/atlas-orchestrator/what-can-my-ai-do.html), with nothing to install.
 
 [The guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/agentgate.md)
 goes through it with pictures, and says what it cannot do.
@@ -1293,7 +1298,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2359 tests covering policy ordering**, the approval gate, and the rest of
+**2381 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1493,7 +1498,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2359 tests
+tests/             # 2381 tests
 ```
 
 ## License

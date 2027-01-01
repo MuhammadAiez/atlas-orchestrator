@@ -10,7 +10,10 @@ every call down.
 
 ![An app reaches a server directly, or through AgentGate](agentgate/how.svg)
 
-It runs on your computer only. There is no account, nothing is sent anywhere,
+Nothing to install: [What can my AI app do?](what-can-my-ai-do.html) looks at your
+app's settings in your browser, and they stay there.
+
+The program itself runs on your computer only. There is no account, nothing is sent anywhere,
 and it needs nothing but Python 3.10 or newer.
 
 ## 1. Install it
@@ -33,6 +36,12 @@ It finds the servers that your apps start, and says what is worth a look. It
 does not start or change any of them.
 
 ![Two servers that are not protected, and two warnings](agentgate/status.svg)
+
+It also says what your servers could do **together**. One reads your files and
+another opens web pages. Then one bad page is enough to give your files away: it
+can hold an order to the AI, and the AI cannot tell that order from yours. For
+65 common servers AgentGate knows this without starting them, and it says how to
+close the way. Of other servers it knows nothing, and says nothing.
 
 ## 3. Turn it on
 
@@ -126,6 +135,9 @@ policy, the log, and copies of the files it changed until you turn it off.
 
 ## What it cannot do
 
+- What servers can do together is known for common ones only. It was read from
+  their packages and not tried, and a later version may do more.
+  [`scripts/read_servers.py`](../scripts/read_servers.py) looks it up again.
 - It judges a tool by its name, its description and its arguments. A server
   that means harm can call a tool anything. Only run servers that you trust,
   and treat the gate as the second lock and not the first.

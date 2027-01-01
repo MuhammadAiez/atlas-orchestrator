@@ -16,15 +16,15 @@ import json
 import os
 import re
 import unicodedata
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 from ..errors import AtlasError
 from ..mcp import McpClient, McpError
 from ..redact import Redactor, is_secret_name
 from . import agentgate_config as config
-from .agentgate_proxy import command_line
 
 LEVELS = ("high", "medium", "low")
 
@@ -86,13 +86,82 @@ KEEPERS = (".env", ".netrc", ".npmrc", ".pypirc", ".git-credentials",
            ".aws", ".ssh", ".gnupg", ".kube")
 
 
-def examine(server: Server, home: Path) -> list[Finding]:
-    """What is risky about an entry, from the entry alone."""
+#: All of a disk, or all that somebody has, as an app's settings write it.
+_WIDE = re.compile(
+    r"/|~[\\/]?|(?:\$HOME|\$\{(?:env:)?HOME\}|\$\{userHome\}|%USERPROFILE%)[\\/]?"
+    r"|[A-Za-z]:[\\/]*|/(?:Users|home|root)/?|/(?:Users|home)/[^/]+/?"
+    r"|[A-Za-z]:[\\/]+Users(?:[\\/]+[^\\/]+)?[\\/]*", re.I)
+
+
+def plain(command: Sequence[str]) -> tuple[str, ...]:
+    """A command without the ``cmd /c`` that Windows needs before ``npx``,
+    and without the ``env`` that some people write."""
+    parts = tuple(command)
+    if len(parts) > 2 and Path(parts[0].replace("\\", "/")).name.lower() in (
+            "cmd", "cmd.exe") and parts[1].lower() == "/c" \
+            and re.fullmatch(r"[\w.-]+", parts[2]):
+        parts = parts[2:]
+    if parts[:1] == ("env",):
+        at = next((n for n, p in enumerate(parts) if n and "=" not in p),
+                  len(parts))
+        parts = parts[at:]
+    return parts
+
+
+#: Options of those that are followed by a value.
+_VALUED = {"-p", "--package", "--from", "--with", "--python", "-c", "--call",
+           "--index-url", "--directory", "--project", "--spec", "--registry",
+           "-i", "--extra-index-url", "--cache"}
+
+
+def first_word(parts: Sequence[str], valued: Iterable[str] = _VALUED,
+               ) -> tuple[str, dict[str, str]]:
+    """The first word that is no option, and the options before it."""
+    given: dict[str, str] = {}
+    at = 0
+    while at < len(parts):
+        part = parts[at]
+        if not part.startswith("-"):
+            return part, given
+        name, is_, value = part.partition("=")
+        if is_:
+            given[name] = value
+        elif at + 1 < len(parts) and (part in valued or is_secret_name(
+                part.lstrip("-").replace("-", "_"))):
+            at += 1
+            given[part] = parts[at]
+        at += 1
+    return "", given
+
+
+def parts_of(url: str) -> urllib.parse.SplitResult:
+    """An address in its parts, and nothing where it is none."""
+    try:
+        found = urllib.parse.urlsplit(url)
+        found.hostname, found.port
+        return found
+    except ValueError:
+        return urllib.parse.urlsplit("")
+
+
+def _in_address(url: str) -> bool:
+    """Whether an address has a credential among its parameters."""
+    parts = parts_of(url)
+    return parts.password is not None or any(
+        is_secret_name(re.sub(r"([a-z])([A-Z])", r"\1_\2", name))
+        and not value.startswith("${")
+        for name, value in urllib.parse.parse_qsl(parts.query))
+
+
+def examine(server: Server, home: Path | None) -> list[Finding]:
+    """What is risky about an entry, from the entry alone. Without ``home``
+    it is an entry from another computer, and no folder is looked for."""
     found: list[Finding] = []
 
     def say(level: str, what: str) -> None:
         found.append(Finding(level, server.name, what))
-    program = Path(server.command[0]).name.lower() if server.command else ""
+    command = plain(server.command)
+    program = Path(command[0]).name.lower() if command else ""
     redactor = Redactor()
     for name, value in {**server.env, **server.headers}.items():
         if value.startswith("${") or not value:
@@ -108,10 +177,15 @@ def examine(server: Server, home: Path) -> list[Finding]:
         say("high", f"it is started through {program}, so its arguments are "
                     f"run as commands")
     if program in _RUNNERS:
-        package = next((p for p in server.command[1:]
-                        if not p.startswith("-")), "")
+        rest = command[1:]
+        if program == "pipx" and rest[:1] == ("run",):
+            rest = rest[1:]
+        package, given = first_word(rest)
+        package = given.get("--package") or given.get("-p") or given.get(
+            "--from") or given.get("--spec") or package
         if not re.search(r".@\d[\w.+-]*$|==\d", package):
-            say("medium", f"{package or 'its package'} has no version, so "
+            say("medium", f"{redactor.text(package) or 'its package'} "
+                          f"has no version, so "
                           f"each start may run new code")
     if program == "docker":
         joined = " ".join(server.command)
@@ -119,11 +193,20 @@ def examine(server: Server, home: Path) -> list[Finding]:
                 r"(?:-v|--volume|source=)[ =]?/(?::|,| )", joined):
             say("high", "its container can reach the whole machine")
     if server.url:
+        if _in_address(server.url):
+            say("high", "its address has a credential in it, and addresses "
+                        "are written into logs")
         if server.url.startswith("http://") and not re.match(
                 r"http://(localhost|127\.0\.0\.1|\[::1\])(:|/|$)",
                 server.url):
             say("high", "it is reached without encryption")
         say("low", "it is a remote server, which the proxy does not front")
+    if home is None:
+        for part in dict.fromkeys(command[1:]):
+            if _WIDE.fullmatch(part):
+                say("high", f"it is given {part}, which holds everything of "
+                            f"yours")
+        return found
     for root in _folders(server.command[1:], home):
         if root == Path(root.anchor) or root == home or root in home.parents:
             say("high", f"it is given {root}, which holds everything of "
@@ -227,6 +310,8 @@ def risks(tool: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 def ask(server: Server, timeout: float = 20.0) -> dict[str, Any]:
     """A server's tools. This starts it."""
+    # where nothing is started, as on the website, the gate is not needed
+    from .agentgate_proxy import command_line
     with McpClient(command_line(server.command), env=server.env,
                    timeout=timeout) as client:
         return dict(client.tools)
