@@ -67,10 +67,17 @@ class TestConsent(Folder):
     def test_a_cache_that_was_written_to_grants_nothing(self):
         self.cache.fresh(["watch"], NOW)
         path = self.folder / "consents"
-        for data in (path.read_bytes()[:-1] + b"x", b'{"given":["voice"]}',
-                     b"", Safe(Safe.new_key()).seal(b"{}", "consents")):
+        sealed = path.read_bytes()
+        # Each byte is really another one: to write an "x" at the end changed
+        # nothing where there was one, as there is once in 256 times.
+        changed = [sealed[:n] + bytes([sealed[n] ^ 1]) + sealed[n + 1:]
+                   for n in range(len(sealed))]
+        for data in (*changed, sealed[:-1], b'{"given":["voice"]}', b"",
+                     Safe(Safe.new_key()).seal(b"{}", "consents")):
             path.write_bytes(data)
             self.assertEqual(ConsentCache(path, self.safe).given, [])
+        path.write_bytes(sealed)
+        self.assertEqual(ConsentCache(path, self.safe).given, ["watch"])
 
 
 class TestRecords(Folder):

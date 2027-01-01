@@ -13,10 +13,13 @@ guides. The guides themselves become pages. The templates are in
 from __future__ import annotations
 
 import html
+import io
 import json
 import re
 import sys
 import tempfile
+import textwrap
+import zipfile
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -31,9 +34,10 @@ from atlas.pii import Personal  # noqa: E402
 from atlas.redact import MARK as TAKEN  # noqa: E402
 from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
 from atlas.systems import critpath_files, critpath_show  # noqa: E402
+from atlas.systems import jobcheck  # noqa: E402
 from atlas.systems import jobcheck_show, jobcheck_signs  # noqa: E402
 from atlas.systems import jobcheck_text  # noqa: E402
-from atlas.systems import luckcheck_show  # noqa: E402
+from atlas.systems import luckcheck_rules, luckcheck_show  # noqa: E402
 from atlas.systems import orchestra_boss, orchestra_plan  # noqa: E402
 from atlas.systems import recollect, recollect_files  # noqa: E402
 from atlas.systems import recollect_show, recollect_store  # noqa: E402
@@ -480,6 +484,64 @@ def markdown(text: str) -> str:
     return "\n".join(out)
 
 
+#: The pages on which the programs run. Python itself is in docs/python, and
+#: WebAssembly needs a word of its own in the rule. The worker is a blob, since
+#: only then does the rule hold for it, too.
+ALIVE = POLICY.replace("script-src 'self'", (
+    "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; "
+    "worker-src blob:"))
+#: What the browser is given of this project: these modules, as they are.
+MODULES = ("_version", "console", "errors", "mcp", "systems/in_browser",
+           "systems/jobcheck", "systems/jobcheck_show",
+           "systems/jobcheck_signs", "systems/jobcheck_text",
+           "systems/luckcheck", "systems/luckcheck_prices",
+           "systems/luckcheck_rules", "systems/luckcheck_show",
+           "systems/luckcheck_test")
+
+
+def packed() -> bytes:
+    """The modules as one file, the same to the byte wherever it is made."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as made:
+        def add(name: str, text: str) -> None:
+            entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            entry.create_system, entry.external_attr = 3, 0o644 << 16
+            made.writestr(entry, text.encode())
+        # the package's own __init__ would bring the whole of it along
+        for package in ("atlas", "atlas/systems"):
+            add(f"{package}/__init__.py",
+                '"""Only what the pages of the website need."""\n')
+        for name in MODULES:
+            add(f"atlas/{name}.py", (ROOT / "atlas" / f"{name}.py").read_text(
+                encoding="utf-8"))
+    return out.getvalue()
+
+
+def alive() -> dict[str, str]:
+    """The two pages on which somebody can try it with something real."""
+    front = (TEMPLATES / "index.html").read_text(encoding="utf-8")
+    worn = re.search(r'<svg class="defs".*?</svg>', front, re.S)
+    assert worn
+    given = {"policy": ALIVE, "home": HOME, "github": GITHUB,
+             "worn": worn[0]}
+    never = "\n".join(
+        f"<li><b>{esc(title)}.</b> {esc(why)}</li>"
+        for level, _, title, why, *_ in jobcheck_signs._RULES
+        if level == jobcheck_signs.STOP)
+    shown = {k: jobcheck_show.SAMPLE[k] for k in (
+        "message.txt", "designer.txt", "data.txt")}
+    words = (luckcheck_rules.__doc__ or "").partition(
+        "What there is::\n\n")[2]
+    return {
+        "is-this-job-real.html": _filled(
+            "is-this-job-real.html", **given, never=never, sure="\n".join(
+                f"<li>{esc(s)}</li>" for s in jobcheck.SURE),
+            data=json.dumps(shown).replace("<", "\\u003c")),
+        "was-it-luck.html": _filled(
+            "was-it-luck.html", **given, words=esc(textwrap.dedent(
+                words).rstrip()))}
+
+
 def guide(name: str) -> str:
     text = (DOCS / f"{name}.md").read_text(encoding="utf-8")
     title = text.partition("\n")[0].lstrip("# ")
@@ -494,7 +556,7 @@ def guide(name: str) -> str:
 
 def built() -> dict[str, str]:
     """Every page, by its name in docs/."""
-    pages = {"index.html": index(), **{
+    pages = {"index.html": index(), **alive(), **{
         f"{name}.html": guide(name) for name in GUIDES}}
     places = "".join(f"<url><loc>{HOME}{'' if n == 'index.html' else n}"
                      f"</loc></url>\n" for n in pages)
@@ -504,6 +566,8 @@ def built() -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    (DOCS / "python" / "atlas.zip").write_bytes(packed())
+    print("wrote docs/python/atlas.zip")
     for name, text in built().items():
         (DOCS / name).write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote docs/{name}")

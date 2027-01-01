@@ -32,12 +32,42 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.25.0
+## Unreleased — will be 0.26.0
 
 - systems running: 25 of 40
 - governance rules enforced: 193 of 265
 
-Stage 38 (this change) — Multi-Agent Financial Trading System runs, the
+Stage 39 (this change) — No new system. Two of the tools now run in the browser,
+with nothing to install: `docs/is-this-job-real.html` and `docs/was-it-luck.html`.
+The website brings Python itself along (Pyodide, 13 MB, in `docs/python`) and runs
+this project's own modules, so the answers are those of the installed programs. A
+test compares them in node. The page's rule forbids it to talk to any other
+computer, and that was tried from within.
+`atlas` alone now says what there is, and `atlas try` shows all eight tools at work
+on made-up data.
+The demonstrations of all systems run several at a time in the tests. That part
+took five minutes here, and takes a little over one.
+Building it found that a sample for AgentGate, which was to read one made-up
+folder, looked through the whole disk.
+2359 tests.
+
+After 0.25.0 (`7aff3d1`) — 0.25.0 is published, uploaded on 2026-12-31,
+and installing it from PyPI reports 25 systems and 193 rules, the figures
+Stage 38 merged. `scripts/check_published.py --install --all` asked every
+published artefact itself before this entry was written. The tree moves to
+0.26.0, and C3 holds.
+A test of the care companion failed once on GitHub, and it was the test that was
+wrong. It wrote an "x" over the last byte of a sealed file of consents, to see that
+such a file grants nothing. Once in 256 times there is an "x" already, and nothing
+was changed. It changes each byte now.
+2337 tests.
+
+## 0.25.0 — 2026-12-31
+
+- systems running: 25 of 40
+- governance rules enforced: 193 of 265
+
+Stage 38 (`3aab4a9` to `73a488f`, merged in `ed61ef2`) — Multi-Agent Financial Trading System runs, the
 twenty-fifth system, with all six of its rules enforced. Four agents trade on
 made-up markets with made-up money. The part for everybody is a program of its
 own: `luckcheck` tests a trading idea on old prices, against simply holding and

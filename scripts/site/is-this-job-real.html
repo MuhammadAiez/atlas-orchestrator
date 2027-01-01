@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{policy}
+<title>Is this job real? Check a job offer or a recruiter's message</title>
+<meta name="description" content="Paste a job post or a recruiter's message and see what no real employer would ask, what the page hides and what it leaves out. Free, no account, and what you paste stays in your browser.">
+<link rel="canonical" href="{home}is-this-job-real.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{home}is-this-job-real.html">
+<meta property="og:title" content="Is this job real?">
+<meta property="og:description" content="Paste the offer and see what no real employer would ask. Nothing you paste leaves your browser.">
+<meta property="og:image" content="{home}site/share-job.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+<script src="site/try.js" defer></script>
+</head>
+<body class="asking sky">
+{worn}
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="{home}">Atlas</a>
+<nav aria-label="Pages">
+<a href="is-this-job-real.html" aria-current="page">Is this job real?</a>
+<a href="was-it-luck.html">Was it luck?</a>
+<a href="{home}">All the tools</a>
+</nav>
+</header>
+<main id="main">
+<h1>Is this job real?</h1>
+<p class="lead">Paste the post or the message. You see what no real employer would ask, what the page hides, and what it leaves out.</p>
+<form id="try" class="try" data-what="job" autocomplete="off">
+<label for="text">The job post or the message</label>
+<textarea id="text" rows="9" maxlength="200000" placeholder="Hello! We found your resume online and..."></textarea>
+<div class="row">
+<button type="submit">Check it</button>
+<label class="open" for="file">or open a saved mail or page<input type="file" id="file" accept=".eml,.html,.htm,.mhtml,.mht,.txt,.md"></label>
+</div>
+<p id="state" role="status"></p>
+<p class="fine"><strong>What you paste stays here.</strong> The program runs in your browser. This page is not allowed to talk to any computer but the one that it came from, and sends it nothing. Once it is loaded, it works without the internet.</p>
+<fieldset class="examples">
+<legend>Or look at a made-up one</legend>
+<button type="button" data-sample="message.txt">A message from Laura</button>
+<button type="button" data-sample="designer.txt">A short post</button>
+<button type="button" data-sample="data.txt">An honest one</button>
+</fieldset>
+<noscript><p><strong>This needs JavaScript.</strong> The list below helps without it.</p></noscript>
+</form>
+<section id="answer" class="answer" tabindex="-1" aria-label="What was found" hidden></section>
+<div class="advice">
+<section>
+<h2>What no real employer asks</h2>
+<ul>
+{never}
+</ul>
+</section>
+<section>
+<h2>How to make sure</h2>
+<p>When nothing is found, that is no proof. Many false adverts are copies of honest ones.</p>
+<ol>
+{sure}
+</ol>
+</section>
+<section>
+<h2>If you have already paid</h2>
+<p>Call your bank now, before you do anything else. Then report it: in the United States at <a href="https://reportfraud.ftc.gov">reportfraud.ftc.gov</a>, and elsewhere at the police. Do not answer them again, also not if they offer to get your money back for a fee.</p>
+</section>
+<section>
+<h2>How often it is right</h2>
+<p>Of 125 real scam messages that had no part in making it, it found signs in 62 of 100. It suspected 2 of 100 real adverts and fewer than 1 of 100 ordinary messages. Of fake adverts on a job site it found only 7 of 100, because most are copied from honest ones. The signs are in English.</p>
+<p><a href="jobcheck.html">Install it, compare several offers, or let your AI use it</a></p>
+</section>
+</div>
+</main>
+<footer>
+<p>jobcheck is free and open source, under the MIT licence. No account, no advertisements, and nobody counts its visitors.</p>
+<p><a href="{home}">All the tools</a> <a href="{github}">Code</a> <a href="{github}/issues">Report a fault</a></p>
+</footer>
+<script type="application/json" id="samples">{data}</script>
+</body>
+</html>

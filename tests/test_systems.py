@@ -17,6 +17,8 @@ from pathlib import Path
 from atlas import catalog, systems
 from atlas.errors import UnknownSystem
 
+from . import together
+
 
 class TestTheRegistry(unittest.TestCase):
     def test_twenty_five_systems_run(self):
@@ -341,19 +343,13 @@ class TestTheSystemsRun(unittest.TestCase):
         a floor and not a target, which is only worth saying if the built
         systems keep it.
         """
-        import contextlib
-        import io
         import re
-        import tempfile
 
+        ended = together.said()
         for system in systems.runnable():
             with self.subTest(system.slug):
-                buffer = io.StringIO()
-                with tempfile.TemporaryDirectory() as workspace:
-                    with contextlib.redirect_stdout(buffer), \
-                            contextlib.redirect_stderr(buffer):
-                        code = system.run(["--workspace", workspace])
-                output = buffer.getvalue()
+                code, output, errors = ended[system.slug]
+                output += errors
                 self.assertEqual(code, 0, output[-2500:])
                 held = re.search(r"all (\d+) blueprint outcomes held", output)
                 self.assertIsNotNone(

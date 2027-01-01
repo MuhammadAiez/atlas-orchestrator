@@ -9,6 +9,8 @@ include atlas/py.typed
 recursive-include atlas/catalog_data *.json
 graft scripts
 graft docs
+# Python for the browser is 13 MB, and only the website needs it.
+prune docs/python
 # The supply-chain test reads the workflows that build the release.
 graft .github
 

@@ -3,6 +3,11 @@
 [![tests](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml/badge.svg)](https://github.com/MuhammadAiez/atlas-orchestrator/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+**Try two of them now, with nothing to install:
+[Is this job real?](https://muhammadaiez.github.io/atlas-orchestrator/is-this-job-real.html) and
+[Was it skill or luck?](https://muhammadaiez.github.io/atlas-orchestrator/was-it-luck.html)**
+What you paste there stays in your browser.
+
 **[Eight free tools for you and your AI](https://muhammadaiez.github.io/atlas-orchestrator/)**:
 [AgentGate](https://muhammadaiez.github.io/atlas-orchestrator/agentgate.html) checks what your AI apps do,
 [sqlguard](https://muhammadaiez.github.io/atlas-orchestrator/sqlguard.html) what they ask your database,
@@ -13,8 +18,12 @@ is well, and [jobcheck](https://muhammadaiez.github.io/atlas-orchestrator/jobche
 ChatGPT, Claude or DeepSeek, and with
 [orchestra](https://muhammadaiez.github.io/atlas-orchestrator/orchestra.html) your old phones help your computer.
 [luckcheck](https://muhammadaiez.github.io/atlas-orchestrator/luckcheck.html) says whether a trading idea was more
-than luck. All of them come with
-`pipx install atlas-governed`, and all of them are built on what follows.
+than luck. All of them are built on what follows, and come together:
+
+```bash
+pipx install atlas-governed
+atlas try                                        # all eight at work, on made-up data
+```
 
 **A governed agent orchestrator. Zero dependencies. L0/L1/L2 hierarchy, a policy gate on every action, and an audit trail you can query.**
 
@@ -63,8 +72,8 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.24.0**, which runs 24 of the forty
-catalogued systems and enforces 187 of their 265 governance rules. Every
+The latest published release is **0.25.0**, which runs 25 of the forty
+catalogued systems and enforces 193 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
 until the next release goes out. [CHANGELOG.md](CHANGELOG.md) records what each release actually
@@ -204,7 +213,7 @@ luckcheck trades prices.csv trades.csv
 ```
 
 [Its guide](https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/docs/luckcheck.md)
-has how often it is wrong. The command ships in 0.25.0.
+has how often it is wrong.
 
 ## Try it against a real model
 
@@ -388,9 +397,8 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.24.0 prints
-twenty-four of these: multi-agent-financial-trading-system is the twenty-fifth
-and ships in 0.25.0. [CHANGELOG.md](CHANGELOG.md) records what each earlier
+The listing below is this source tree's. An installed 0.25.0 prints the
+same twenty-five; [CHANGELOG.md](CHANGELOG.md) records what each earlier
 release ran.
 
 ```
@@ -1285,7 +1293,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2337 tests covering policy ordering**, the approval gate, and the rest of
+**2359 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1455,6 +1463,7 @@ atlas/
   memory.py        # four tiers
   budget.py        # limits and circuit breaker
   tools.py         # registry, risk, governed calls
+  trying.py        # atlas try: the eight tools on made-up data
   bus.py           # loop-aware async queues
   agents.py        # BaseAgent, Worker, Supervisor
   planner.py       # static, callable, LLM
@@ -1484,7 +1493,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2337 tests
+tests/             # 2359 tests
 ```
 
 ## License

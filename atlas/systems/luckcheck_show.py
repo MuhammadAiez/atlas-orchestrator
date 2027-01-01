@@ -291,11 +291,16 @@ def made_up(seed: int, years: int = 12, rise: float = .07, wild: float = .012,
 SAMPLES = {"harbour.csv": (8, 0.0), "tides.csv": (23, .0016)}
 
 
+def sample_prices(name: str) -> Prices:
+    seed, knows = SAMPLES[name]
+    return made_up(seed, rise=-.2 if knows else .07, knows=knows)
+
+
 def write_sample(to: Path) -> None:
     """Two files of made-up prices, and a list of trades that is too good."""
     to.mkdir(parents=True, exist_ok=True)
-    for name, (seed, knows) in SAMPLES.items():
-        prices = made_up(seed, rise=-.2 if knows else .07, knows=knows)
+    for name, (seed, _) in SAMPLES.items():
+        prices = sample_prices(name)
         luck = random.Random(seed)
         lines = ["Date,Low,High,Close"]
         orders = ["Date,Side,Price"]

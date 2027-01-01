@@ -8,6 +8,9 @@ that know nothing have done as well?
 It is no advice. It places no orders and sends nothing anywhere. It needs a file
 with prices, and nothing but Python 3.10 or newer.
 
+Nothing to install: [Was it skill or luck?](was-it-luck.html) runs it in your
+browser, and your file stays there.
+
 ## 1. Install it
 
 ```bash

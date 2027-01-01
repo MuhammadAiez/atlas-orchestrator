@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{policy}
+<title>Was it skill or luck? Test a trading rule against doing nothing</title>
+<meta name="description" content="Test a trading rule on old prices in your browser: would simply holding have earned more, and would trades that know nothing have done as well? Free, no account, no advice, and your file stays with you.">
+<link rel="canonical" href="{home}was-it-luck.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{home}was-it-luck.html">
+<meta property="og:title" content="Was it skill or luck?">
+<meta property="og:description" content="Test a trading rule against doing nothing, and against luck. It runs in your browser.">
+<meta property="og:image" content="{home}site/share-luck.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+<script src="site/try.js" defer></script>
+</head>
+<body class="asking news">
+{worn}
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="{home}">Atlas</a>
+<nav aria-label="Pages">
+<a href="is-this-job-real.html">Is this job real?</a>
+<a href="was-it-luck.html" aria-current="page">Was it luck?</a>
+<a href="{home}">All the tools</a>
+</nav>
+</header>
+<main id="main">
+<h1>Was it skill or luck?</h1>
+<p class="lead">A rule that would have made you rich? Try it on old prices, against doing nothing and against trades that know nothing.</p>
+<form id="try" class="try" data-what="luck" autocomplete="off">
+<fieldset>
+<legend>The prices</legend>
+<div class="slips">
+<input type="radio" name="prices" id="harbour" value="harbour" checked><label for="harbour">Made up, with nothing to know</label>
+<input type="radio" name="prices" id="tides" value="tides"><label for="tides">Made up, with a trend that is there</label>
+<input type="radio" name="prices" id="own" value="own"><label for="own">My own file</label>
+</div>
+<div class="own">
+<label for="file">A CSV file with a date and a closing price, from your broker or exchange</label>
+<input type="file" id="file" accept=".csv,.txt,.tsv">
+<label for="order">If its dates look like 03/04/2024</label>
+<select id="order" name="order"><option value="">find out which is the day</option><option value="day">the day is first</option><option value="month">the month is first</option></select>
+</div>
+</fieldset>
+<fieldset>
+<legend>The rule</legend>
+<div class="slips">
+<input type="radio" name="way" id="way-hold" value="hold" checked><label for="way-hold">Be in the market while...</label>
+<input type="radio" name="way" id="way-two" value="two"><label for="way-two">Buy when, sell when...</label>
+</div>
+<div class="one">
+<label for="hold">Be in the market while this is true</label>
+<input id="hold" value="price &gt; average(200)" spellcheck="false" autocapitalize="off">
+</div>
+<div class="two">
+<label for="buy">Buy when</label>
+<input id="buy" value="rsi(14) &lt; 30" spellcheck="false" autocapitalize="off">
+<label for="sell">Sell when</label>
+<input id="sell" value="rsi(14) &gt; 70" spellcheck="false" autocapitalize="off">
+</div>
+<div class="examples">
+<button type="button" data-hold="price &gt; average(200)">The 200-day average</button>
+<button type="button" data-hold="average(50) &gt; average(200)">The golden cross</button>
+<button type="button" data-hold="price &gt; average(50)">The 50-day average</button>
+<button type="button" data-hold="month &lt;= 4 or month &gt;= 11">Sell in May</button>
+</div>
+<details><summary>What a rule can say</summary><pre tabindex="0">{words}</pre></details>
+</fieldset>
+<div class="small">
+<p><label for="fee">Fee for each trade, in percent</label><input id="fee" type="number" min="0" max="20" step="0.01" value="0.1"></p>
+<p><label for="before">Ideas you tried elsewhere before</label><input id="before" type="number" min="0" max="100000" step="1" value="0"></p>
+</div>
+<div class="row"><button type="submit">Test it</button></div>
+<p id="state" role="status"></p>
+<p class="fine"><strong>Your file stays with you.</strong> The program runs in your browser. This page is not allowed to talk to any computer but the one that it came from, and sends it nothing. Once it is loaded, it works without the internet.</p>
+<noscript><p><strong>This needs JavaScript.</strong> You can also <a href="luckcheck.html">install the program</a>.</p></noscript>
+</form>
+<section id="answer" class="answer" tabindex="-1" aria-label="What came of it" hidden></section>
+<div class="advice">
+<section>
+<h2>How it tells luck from skill</h2>
+<p>It keeps the trades of your rule, as many and as long, and moves them to other days. None of these knows anything. If many of them do as well, the rule did not show that it knows more.</p>
+</section>
+<section>
+<h2>Why each try counts</h2>
+<p>Try enough rules and one will win by chance. On prices in which nothing can be known, the best of 16 looks like skill 16 times in 100. So this page counts what you try on the same prices, and asks more of each further idea.</p>
+</section>
+<section>
+<h2>Famous rules on real prices</h2>
+<p>On 114 large companies over up to twenty years, ten famous rules earned more than holding in 7.5 of 100 trials. Many of them fell less deeply, because who is outside half of the time falls less.</p>
+</section>
+<section>
+<h2>What it cannot say</h2>
+<p>It is no advice, and what was more than luck can stop tomorrow. With few years or few trades it finds hardly anything, so "no better than chance" means that nothing was shown.</p>
+<p><a href="luckcheck.html">Install it, test somebody's list of trades, or let your AI use it</a></p>
+</section>
+</div>
+</main>
+<footer>
+<p>luckcheck is free and open source, under the MIT licence. No account, no advertisements, and nobody counts its visitors.</p>
+<p><a href="{home}">All the tools</a> <a href="{github}">Code</a> <a href="{github}/issues">Report a fault</a></p>
+</footer>
+</body>
+</html>
