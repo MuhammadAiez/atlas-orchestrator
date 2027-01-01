@@ -32,12 +32,24 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.27.0
+## Unreleased — will be 0.28.0
 
 - systems running: 25 of 40
 - governance rules enforced: 193 of 265
 
-Stage 40 (this change) — No new system. AgentGate says what the servers of one app
+After 0.27.0 (this change) — 0.27.0 is published, uploaded on 2027-01-01,
+and installing it from PyPI reports 25 systems and 193 rules, as 0.26.0 did.
+`scripts/check_published.py --install --all` asked every published artefact itself
+before this entry was written. The tree moves to 0.28.0, and C3 holds. The page about
+AI apps was tried at its public address, and answers there.
+2381 tests.
+
+## 0.27.0 — 2027-01-01
+
+- systems running: 25 of 40
+- governance rules enforced: 193 of 265
+
+Stage 40 (`abbef0f`, merged in `9210405`) — No new system. AgentGate says what the servers of one app
 can do together: one reads what is yours, one reads what others wrote, and one can
 send something out. Where the three meet, one web page or one mail is enough to give
 your things away, and it says by which servers, and how to close the way.
