@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atlas-governed"
-version = "0.27.0"
+version = "0.28.0"
 description = "Eight free tools that check before it is too late: job offers, trading ideas, project plans, and what AI apps do and ask. With the governed agent orchestrator behind them. No dependencies."
 readme = "README.md"
 requires-python = ">=3.10"

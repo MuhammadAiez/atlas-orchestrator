@@ -32,12 +32,35 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.27.0
+## Unreleased — will be 0.28.0
 
 - systems running: 25 of 40
 - governance rules enforced: 193 of 265
 
-Stage 40 (this change) — No new system. AgentGate says what the servers of one app
+Stage 41 (this change) — No new system. The three browser pages did not work in
+Firefox, since 0.26.0 for two of them: none of the programs started. Firefox holds a
+module that another one brings along for a worker of its own, which the pages' rule
+forbids. `docs/site/worker.js` asks for it by itself now, and the rule is as strict as
+it was. All three pages were tried in Firefox 162 and in WebKitGTK 2.52, whose engine
+is Safari's. `tests/test_in_firefox.py` opens them in a real Firefox where there is one.
+Each answer ends with "Was this right?". The link fills in a form on GitHub with the
+page's name, its version and its headline, and with nothing that was pasted. Without an
+account there, somebody can copy the same as a short report.
+2386 tests.
+
+After 0.27.0 (`f045fc8`) — 0.27.0 is published, uploaded on 2027-01-01,
+and installing it from PyPI reports 25 systems and 193 rules, as 0.26.0 did.
+`scripts/check_published.py --install --all` asked every published artefact itself
+before this entry was written. The tree moves to 0.28.0, and C3 holds. The page about
+AI apps was tried at its public address, and answers there.
+2381 tests.
+
+## 0.27.0 — 2027-01-01
+
+- systems running: 25 of 40
+- governance rules enforced: 193 of 265
+
+Stage 40 (`abbef0f`, merged in `9210405`) — No new system. AgentGate says what the servers of one app
 can do together: one reads what is yours, one reads what others wrote, and one can
 send something out. Where the three meet, one web page or one mail is enough to give
 your things away, and it says by which servers, and how to close the way.

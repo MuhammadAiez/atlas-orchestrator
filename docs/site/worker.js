@@ -1,7 +1,8 @@
 // Runs the project's own Python in the browser, beside the page, so that the
 // page never stops moving. It is started from a blob, because only then does
 // the page's rule hold for it as well: talk to no other computer.
-import { loadPyodide } from '../python/pyodide.mjs';
+// There is no import at the top of this file: Firefox takes what a module brings
+// along for another worker, which that rule forbids, and then nothing starts.
 
 const at = new URL('../python/', import.meta.url).href;
 
@@ -33,6 +34,7 @@ const late = (seconds) => new Promise((_, fail) => setTimeout(() => fail(
 
 const ready = (async () => {
   const [code] = await Promise.all(['atlas.zip', ...PARTS].map(part));
+  const { loadPyodide } = await import(`${at}pyodide.mjs`);
   const python = await Promise.race([loadPyodide({ indexURL: at }), late(90)]);
   python.unpackArchive(code, 'zip');
   return python.pyimport('atlas.systems.in_browser').answer;

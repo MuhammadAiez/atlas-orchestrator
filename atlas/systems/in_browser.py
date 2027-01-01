@@ -16,6 +16,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
+from .._version import __version__
 from ..errors import AtlasError
 from . import agentgate_known, jobcheck, luckcheck, luckcheck_show
 from . import luckcheck_prices as prices
@@ -149,7 +150,7 @@ _ASKED: dict[str, Callable[[Mapping[str, Any], bytes | None],
 def answer(name: str, asked: str, data: Any = None) -> str:
     """What a page calls. A fault that the reader can mend is a sentence."""
     try:
-        return json.dumps(_ASKED[name](
-            json.loads(asked), None if data is None else bytes(data)))
+        return json.dumps({"version": __version__, **_ASKED[name](
+            json.loads(asked), None if data is None else bytes(data))})
     except AtlasError as error:
         return json.dumps({"error": str(error)})

@@ -73,7 +73,7 @@ cd atlas-orchestrator
 pip install -e .
 ```
 
-The latest published release is **0.26.0**, which runs 25 of the forty
+The latest published release is **0.27.0**, which runs 25 of the forty
 catalogued systems and enforces 193 of their 265 governance rules. Every
 figure below is read out of this source tree, so whenever the repository
 runs more than the latest release, a clone shows more than an install does
@@ -402,7 +402,7 @@ catalog.source()
 atlas systems
 ```
 
-The listing below is this source tree's. An installed 0.26.0 prints the
+The listing below is this source tree's. An installed 0.27.0 prints the
 same twenty-five; [CHANGELOG.md](CHANGELOG.md) records what each earlier
 release ran.
 
@@ -1298,7 +1298,7 @@ Being precise, because this matters when choosing a framework:
 python -m unittest discover -s tests -t .
 ```
 
-**2381 tests covering policy ordering**, the approval gate, and the rest of
+**2386 tests covering policy ordering**, the approval gate, and the rest of
 what follows. The groups below name what is asserted rather than what is
 merely touched, because a list of subjects is not evidence that any of them
 is checked.
@@ -1498,7 +1498,7 @@ examples/            # shims; the systems themselves live in the package
   quickstart.py      # static plan, no API key
   governed_agent.py  # a real model writes the plan
   hub_of_agents.py   # a catalogued system, running offline
-tests/             # 2381 tests
+tests/             # 2386 tests
 ```
 
 ## License

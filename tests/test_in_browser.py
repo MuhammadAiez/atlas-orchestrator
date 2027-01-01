@@ -16,6 +16,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
+from atlas import __version__, yaml
 from atlas.systems import agentgate_known, in_browser
 from atlas.systems.jobcheck_show import SAMPLE
 
@@ -226,6 +227,61 @@ console.log(JSON.stringify(JSON.parse(asked).map(([name, one, data]) => answer(
             done.stdout.splitlines()[-1])], [ask(*one) for one in ASKED])
 
 
+class TestTellingItsMaker(unittest.TestCase):
+    FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"
+
+    def test_the_forms_are_what_github_takes(self):
+        for name in ("was-this-right.yml", "fault.yml"):
+            form = yaml.load((self.FORMS / name).read_text(encoding="utf-8"))
+            with self.subTest(name):
+                self.assertTrue(form["name"] and form["description"])
+                fields = [f for f in form["body"] if f["type"] != "markdown"]
+                self.assertLessEqual({f["type"] for f in fields}, {
+                    "input", "textarea", "dropdown", "checkboxes"})
+                ids = [f["id"] for f in fields]
+                self.assertEqual(len(ids), len(set(ids)))
+                self.assertTrue(all(f["attributes"]["label"]
+                                    for f in fields))
+                self.assertIn("Everybody can read", form["body"][0][
+                    "attributes"]["value"])
+
+    def test_the_page_fills_in_fields_that_are_there(self):
+        script = (ROOT / "docs/site/try.js").read_text(encoding="utf-8")
+        given = re.findall(r"(\w+):", re.sub(r"`.*?`|'.*?'", "", script.partition(
+            "URLSearchParams({")[2].partition("});")[0]))
+        self.assertEqual(given, ["template", "title", "page", "said"])
+        form = yaml.load((self.FORMS / "was-this-right.yml").read_text(
+            encoding="utf-8"))
+        kinds = {f.get("id"): f["type"] for f in form["body"]}
+        # GitHub fills in these two kinds only
+        self.assertEqual([kinds[k] for k in given[2:]],
+                         ["input", "textarea"])
+        for page in TestNothingLeaves.PAGES:
+            self.assertIn('data-tell="https://github.com/MuhammadAiez/'
+                          'atlas-orchestrator/issues/new"',
+                          (ROOT / "docs" / page).read_text(encoding="utf-8"))
+
+    def test_the_headline_holds_nothing_that_was_pasted(self):
+        """The one thing that the link takes along."""
+        odd = "zebraquark"
+        in_browser._tried.clear()
+        for name, asked in (
+                ("job", {"text": f"{odd}: pay a deposit of $35 to {odd}"}),
+                ("job", {"text": f"We need {odd}. Write to {odd}@gmail.com"}),
+                ("app", {"text": json.dumps({"mcpServers": {
+                    odd: {"command": "uvx", "args": ["mcp-server-fetch"]},
+                    odd + "2": {"command": "npx", "args": [
+                        "@modelcontextprotocol/server-filesystem",
+                        f"/Users/{odd}"]}}})}),
+                ("app", {"text": f"npx {odd}"}),
+                ("luck", {"prices": "tides", "hold": "price > 1"})):
+            said = ask(name, asked)
+            with self.subTest(asked):
+                self.assertNotIn(odd, said.get("headline",
+                                               said.get("meaning")))
+                self.assertEqual(said["version"], __version__)
+
+
 class TestNothingLeaves(unittest.TestCase):
     PAGES = ("is-this-job-real.html", "was-it-luck.html",
              "what-can-my-ai-do.html")
@@ -256,6 +312,11 @@ class TestNothingLeaves(unittest.TestCase):
                          "sendBeacon", "XMLHttpRequest", "WebSocket",
                          "localStorage", "document.cookie"):
                 self.assertNotIn(word, text, name)
+        # Firefox holds what a module brings along for a worker of its own
+        for path in ("site/worker.js", "python/pyodide.mjs"):
+            if (ROOT / "docs" / path).is_file():
+                self.assertNotRegex((ROOT / "docs" / path).read_text(
+                    encoding="utf-8"), r"(?m)(?:^|;)\s*import[\s{*'\"]", path)
         # the worker has to be a blob, or the page's rule is not its rule
         text = (ROOT / "docs/site/try.js").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"new Worker\((\w+)", text), ["link"])
