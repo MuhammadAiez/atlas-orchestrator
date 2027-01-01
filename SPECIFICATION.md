@@ -12,7 +12,7 @@ is the defect this project keeps catching.
 **What exists.** A catalogue of 240 named agents across 40 agent systems and
 265 governance rules, transcribed from about two years of weekly design
 conversations. An orchestrator that runs 25 of those 40 systems and enforces
-193 of the 265 rules. 2381 tests on the orchestrator, and a separate
+193 of the 265 rules. 2386 tests on the orchestrator, and a separate
 consistency checker on the catalogue repository.
 
 **What is unusual about it.** Not the orchestration. Agent frameworks are
@@ -42,7 +42,7 @@ under that standard and a documented path for adding more. It is not a
 governed orchestrator for 40 systems. It is two fifths of that by systems
 and half by rules, built to a standard the rest will have to meet.
 
-The broader claim worth making is methodological. Forty development
+The broader claim worth making is methodological. Forty-one development
 stages, each of which found the previous stage's self-deception. A headline
 that counted whatever ran. Two constants compared against each other.
 Outcomes decided before the run. A README checked against itself. Rules
@@ -68,7 +68,8 @@ stood on both sides of the trial. Sentences kept aside for a trial, and printed
 before it. A leader who was elected on the strength of an old message. A demonstration
 that promised to stay in one folder, and looked through the whole disk. A table of
 what other programs can do, in which the first look at the packages themselves found
-two tools that were not there. Every
+two tools that were not there. Three pages
+that had been tried in one browser, and did nothing in another. Every
 one was found by measurement rather than by review, and that record is the
 asset.
 
@@ -144,9 +145,9 @@ asserts what the formula does promise: more rules never rank lower when
 everything else is equal.
 
 **Pace.** 25 systems arrived over 24 adoption stages, which is 1.04 systems
-per adoption stage. Those 24 adoptions fell within 40 stages, which is 0.60
+per adoption stage. Those 24 adoptions fell within 41 stages, which is 0.59
 adoptions per stage. On those two rates the remaining 15 systems need about
-14 more adoption stages, and therefore about 23 more stages in total. The
+14 more adoption stages, and therefore about 24 more stages in total. The
 projection rose by ten stages after it was first written, because stages 16
 to 19 adopted nothing: they repaired the instruments. Each adoption since
 has brought it back down. This

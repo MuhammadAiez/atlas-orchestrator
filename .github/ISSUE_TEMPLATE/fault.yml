@@ -1,0 +1,28 @@
+name: A program does not work
+description: An installed tool stopped with an error, or did something else than its guide says.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read what you write here.** Please leave out passwords, keys and anything private.
+  - type: textarea
+    id: typed
+    attributes:
+      label: What you typed
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What it said
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and computer
+      description: The first line of `atlas` names the version. Windows, Mac or Linux?
+    validations:
+      required: true

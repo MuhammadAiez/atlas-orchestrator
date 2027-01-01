@@ -66,6 +66,39 @@
       if (isReady) hand.postMessage(one); else early.push(one);
     });
   }
+  // Only the answer's own headline goes along, and nothing of what was pasted.
+  function tell(said) {
+    const page = document.querySelector('h1').textContent;
+    const words = said.headline || said.meaning;
+    const box = make('div', undefined, 'tell');
+    const link = make('a', 'Tell its maker, on GitHub');
+    link.href = `${form.dataset.tell}?` + new URLSearchParams({
+      template: 'was-this-right.yml', title: `Was this right? ${page}`,
+      page: `${page} (${said.version})`, said: words });
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const copy = copier('Copy a short report', () => `${page} (Atlas ` +
+      `${said.version}) told me: "${words}" I think that is `);
+    const row = make('p', undefined, 'row');
+    row.append(link, copy);
+    box.append(make('h3', 'Was this right?'), make('p', 'If not, one ' +
+      'sentence from you makes it better. Only the headline above goes ' +
+      'along, and nothing that you pasted.'), row, make('p', 'GitHub needs ' +
+      'a free account. Without one, copy the report and answer where you ' +
+      'found this page.', 'fine'));
+    return box;
+  }
+  function copier(words, text) {
+    const copy = make('button', words, 'copy');
+    copy.type = 'button';
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text());
+        copy.textContent = 'Copied';
+      } catch { copy.textContent = 'Select it and copy'; }
+    });
+    return copy;
+  }
   async function run(what, asked, file, show) {
     button.disabled = true;
     out.hidden = true;
@@ -91,7 +124,7 @@
       return;
     }
     state.textContent = '';
-    out.replaceChildren(...show(data.said));
+    out.replaceChildren(...show(data.said), tell(data.said));
     out.hidden = false;
     out.focus({ preventScroll: true });
     out.scrollIntoView({ block: 'start', behavior: matchMedia(
@@ -137,14 +170,7 @@
     parts.push(post, side);
     if (said.letter && said.missing.length) {
       const letter = make('div', undefined, 'reply');
-      const copy = make('button', 'Copy it', 'copy');
-      copy.type = 'button';
-      copy.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(said.letter);
-          copy.textContent = 'Copied';
-        } catch { copy.textContent = 'Select it and copy'; }
-      });
+      const copy = copier('Copy it', () => said.letter);
       letter.append(make('h3', 'A message that asks for it'),
         make('pre', said.letter), copy);
       parts.push(letter);

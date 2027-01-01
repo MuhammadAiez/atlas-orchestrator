@@ -1,0 +1,52 @@
+name: Was this right?
+description: One of the browser pages said something wrong, or something you did not understand.
+title: "Was this right? "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. This is how it gets better.
+
+        **Everybody can read what you write here.** Please leave out names, telephone numbers, addresses, passwords and keys.
+  - type: input
+    id: page
+    attributes:
+      label: Which page
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What it said
+      description: Filled in if you came from the page. It is the page's own answer, and nothing that you pasted.
+    validations:
+      required: true
+  - type: dropdown
+    id: wrong
+    attributes:
+      label: What was wrong
+      options:
+        - It warned, and there was no danger
+        - It did not warn, and there was a danger
+        - I did not understand it
+        - It did not work
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What should it have said
+      description: In your own words. One sentence is enough.
+  - type: textarea
+    id: example
+    attributes:
+      label: An example, if it holds nothing private
+      description: The sentence that it missed, or the name of a helper that it does not know.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is nothing private in it, neither mine nor of somebody else.
+          required: true

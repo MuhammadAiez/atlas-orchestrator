@@ -33,7 +33,7 @@
 <main id="main">
 <h1>What can my AI app do?</h1>
 <p class="lead">One helper reads your files. Another opens web pages. Together they can give your files away, if a page tells them to. Paste your app's settings and see.</p>
-<form id="try" class="try" data-what="app" autocomplete="off">
+<form id="try" class="try" data-tell="https://github.com/MuhammadAiez/atlas-orchestrator/issues/new" data-what="app" autocomplete="off">
 <label for="text">The settings, or the line that somebody told you to add</label>
 <textarea id="text" rows="9" maxlength="200000" spellcheck="false" placeholder="{ &quot;mcpServers&quot;: { ... } }"></textarea>
 <fieldset class="kind">
@@ -93,7 +93,7 @@
 </main>
 <footer>
 <p>AgentGate is free and open source, under the MIT licence. No account, no advertisements, and nobody counts its visitors.</p>
-<p><a href="https://muhammadaiez.github.io/atlas-orchestrator/">All the tools</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator">Code</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues">Report a fault</a></p>
+<p><a href="https://muhammadaiez.github.io/atlas-orchestrator/">All the tools</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator">Code</a> <a href="https://github.com/MuhammadAiez/atlas-orchestrator/issues/new/choose">Report a fault</a></p>
 </footer>
 <script type="application/json" id="samples">{"files": "{\n  \"mcpServers\": {\n    \"files\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"@modelcontextprotocol/server-filesystem\",\n        \"/Users/sam\"\n      ]\n    },\n    \"web\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"mcp-server-fetch\"\n      ]\n    }\n  }\n}", "code": "{\n  \"mcpServers\": {\n    \"docs\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"@upstash/context7-mcp@4.9.22\"\n      ]\n    },\n    \"database\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"mongodb-mcp-server@3.6.0\",\n        \"--readOnly\"\n      ]\n    }\n  }\n}", "calm": "{\n  \"mcpServers\": {\n    \"notes\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"mcp-obsidian@1.0.0\",\n        \"/Users/sam/Notes\"\n      ]\n    },\n    \"clock\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"mcp-server-time==2026.12.25\"\n      ]\n    }\n  }\n}"}</script>
 </body>

@@ -37,7 +37,18 @@ without a bump fails the suite.
 - systems running: 25 of 40
 - governance rules enforced: 193 of 265
 
-After 0.27.0 (this change) — 0.27.0 is published, uploaded on 2027-01-01,
+Stage 41 (this change) — No new system. The three browser pages did not work in
+Firefox, since 0.26.0 for two of them: none of the programs started. Firefox holds a
+module that another one brings along for a worker of its own, which the pages' rule
+forbids. `docs/site/worker.js` asks for it by itself now, and the rule is as strict as
+it was. All three pages were tried in Firefox 162 and in WebKitGTK 2.52, whose engine
+is Safari's. `tests/test_in_firefox.py` opens them in a real Firefox where there is one.
+Each answer ends with "Was this right?". The link fills in a form on GitHub with the
+page's name, its version and its headline, and with nothing that was pasted. Without an
+account there, somebody can copy the same as a short report.
+2386 tests.
+
+After 0.27.0 (`f045fc8`) — 0.27.0 is published, uploaded on 2027-01-01,
 and installing it from PyPI reports 25 systems and 193 rules, as 0.26.0 did.
 `scripts/check_published.py --install --all` asked every published artefact itself
 before this entry was written. The tree moves to 0.28.0, and C3 holds. The page about

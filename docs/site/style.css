@@ -433,6 +433,11 @@ font-size:16px}
 .answer .ledger td{font-weight:700}
 .answer .ledger td{padding-right:14px}
 .answer .ledger tr>:last-child{padding-right:0}
+.answer .tell{border-top:3px solid var(--ink);
+padding:22px clamp(18px,3vw,34px) 26px}
+.answer .tell h3{font:800 24px/1 Archivo,"Arial Narrow",sans-serif;
+font-stretch:68%;margin:0 0 10px}
+.answer .tell .row{margin:14px 0}
 .advice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,
 380px),1fr));gap:44px 52px;margin-top:84px}
 .advice h2{font-size:clamp(32px,4vw,44px);margin-bottom:16px}
