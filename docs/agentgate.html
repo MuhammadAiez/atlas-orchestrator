@@ -35,7 +35,8 @@
 <p>Apps such as Claude Desktop, Cursor, VS Code and Claude Code can start small programs called <strong>MCP servers</strong>. A server gives the AI tools: read a file, send a message, run a command. The app starts it with your rights, so it can do what you can do.</p>
 <p>AgentGate stands in between. It lets through what a policy allows, and writes every call down.</p>
 <p class="picture"><img src="agentgate/how.svg" width="760" height="250" loading="lazy" alt="An app reaches a server directly, or through AgentGate"></p>
-<p>It runs on your computer only. There is no account, nothing is sent anywhere, and it needs nothing but Python 3.10 or newer.</p>
+<p>Nothing to install: <a href="what-can-my-ai-do.html">What can my AI app do?</a> looks at your app's settings in your browser, and they stay there.</p>
+<p>The program itself runs on your computer only. There is no account, nothing is sent anywhere, and it needs nothing but Python 3.10 or newer.</p>
 <h2 id="1-install-it">1. Install it</h2>
 <pre tabindex="0"><code>pipx install atlas-governed</code></pre>
 <p><code>uv tool install atlas-governed</code> works as well. Do not use <code>uvx</code> or <code>pipx run</code> for this. They make a copy that may be deleted later, and your apps could then not start the gate.</p>
@@ -43,6 +44,7 @@
 <pre tabindex="0"><code>agentgate</code></pre>
 <p>It finds the servers that your apps start, and says what is worth a look. It does not start or change any of them.</p>
 <p class="picture"><img src="agentgate/status.svg" width="864" height="309" loading="lazy" alt="Two servers that are not protected, and two warnings"></p>
+<p>It also says what your servers could do <strong>together</strong>. One reads your files and another opens web pages. Then one bad page is enough to give your files away: it can hold an order to the AI, and the AI cannot tell that order from yours. For 65 common servers AgentGate knows this without starting them, and it says how to close the way. Of other servers it knows nothing, and says nothing.</p>
 <h2 id="3-turn-it-on">3. Turn it on</h2>
 <pre tabindex="0"><code>agentgate on</code></pre>
 <p>It says what it will do and asks first. Then quit your app and open it again.</p>
@@ -83,6 +85,7 @@
 <p>Everything it keeps is in the folder <code>.agentgate</code> in your home folder: the policy, the log, and copies of the files it changed until you turn it off.</p>
 <h2 id="what-it-cannot-do">What it cannot do</h2>
 <ul>
+<li>What servers can do together is known for common ones only. It was read from their packages and not tried, and a later version may do more. <a href="https://github.com/MuhammadAiez/atlas-orchestrator/blob/main/scripts/read_servers.py"><code>scripts/read_servers.py</code></a> looks it up again.</li>
 <li>It judges a tool by its name, its description and its arguments. A server that means harm can call a tool anything. Only run servers that you trust, and treat the gate as the second lock and not the first.</li>
 <li>The server itself is not confined. It is a program with your rights, and the gate only sees what the app asks of it.</li>
 <li>An AI that can run commands on your computer, through its app and not through a server, can also change the policy.</li>

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atlas-governed"
-version = "0.26.0"
+version = "0.27.0"
 description = "Eight free tools that check before it is too late: job offers, trading ideas, project plans, and what AI apps do and ask. With the governed agent orchestrator behind them. No dependencies."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -47,6 +47,7 @@ luckcheck = "atlas.systems.luckcheck:main"
 Homepage = "https://muhammadaiez.github.io/atlas-orchestrator/"
 "Is this job real?" = "https://muhammadaiez.github.io/atlas-orchestrator/is-this-job-real.html"
 "Was it luck?" = "https://muhammadaiez.github.io/atlas-orchestrator/was-it-luck.html"
+"What can my AI app do?" = "https://muhammadaiez.github.io/atlas-orchestrator/what-can-my-ai-do.html"
 Source = "https://github.com/MuhammadAiez/atlas-orchestrator"
 Issues = "https://github.com/MuhammadAiez/atlas-orchestrator/issues"
 

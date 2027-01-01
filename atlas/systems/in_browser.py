@@ -1,7 +1,9 @@
-"""jobcheck and luckcheck for the website, where they run in the browser.
+"""jobcheck, luckcheck and agentgate for the website, where they run in the
+browser.
 
-The pages ``is-this-job-real.html`` and ``was-it-luck.html`` load Python itself,
-as WebAssembly, and this module with those two programs. So what they answer is
+The pages ``is-this-job-real.html``, ``was-it-luck.html`` and
+``what-can-my-ai-do.html`` load Python itself, as WebAssembly, and this module
+with those programs. So what they answer is
 what the installed programs answer: it is the same code. A page hands over what
 somebody typed or a file, and gets back what to show. Nothing leaves the browser.
 """
@@ -15,7 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from ..errors import AtlasError
-from . import jobcheck, luckcheck, luckcheck_show
+from . import agentgate_known, jobcheck, luckcheck, luckcheck_show
 from . import luckcheck_prices as prices
 from .jobcheck_show import SAMPLE
 from .jobcheck_signs import STOP, Checked, check
@@ -118,13 +120,30 @@ def luck(asked: Mapping[str, Any], data: bytes | None) -> dict[str, Any]:
             "halves": [list(h) for h in result.halves]}
 
 
+def app(asked: Mapping[str, Any], data: bytes | None) -> dict[str, Any]:
+    """What the helpers of somebody's AI app can do, for a page to show. Not
+    one value of their settings is in the answer: keys are among them."""
+    if data is not None:
+        if len(data) > LARGEST:
+            raise AtlasError("this file is too large for an app's settings")
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise AtlasError("this is not a file of settings") from None
+    else:
+        text = str(asked.get("text", ""))[:LARGEST]
+    return agentgate_known.look(agentgate_known.pasted(text),
+                                bool(asked.get("code")))
+
+
 def samples() -> dict[str, str]:
     """The made-up posts, for the buttons of the page."""
     return dict(SAMPLE)
 
 
 _ASKED: dict[str, Callable[[Mapping[str, Any], bytes | None],
-                           dict[str, Any]]] = {"job": job, "luck": luck}
+                           dict[str, Any]]] = {"job": job, "luck": luck,
+                                           "app": app}
 
 
 def answer(name: str, asked: str, data: Any = None) -> str:

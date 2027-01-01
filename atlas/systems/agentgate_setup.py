@@ -603,6 +603,15 @@ class Setup:
                 return True, f"only in {', '.join(folders)}"
         return True, rule.reason if rule and rule.reason != ALLOWED else ""
 
+    def shut(self, server: str, tool: str) -> bool:
+        """Whether a rule names this tool and never lets it through."""
+        policy = self.loaded()
+        call = Call(server, "tool", tool)
+        return policy is not None and any(
+            r.names(call) and not r.name.startswith(KEEP)
+            for r in policy.rules) and not policy.could_allow(
+                server, "tool", tool)
+
     # -- the log ------------------------------------------------------------
 
     def entries(self) -> list[dict[str, Any]]:

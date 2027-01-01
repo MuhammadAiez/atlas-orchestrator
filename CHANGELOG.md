@@ -32,12 +32,40 @@ The one rule this file imposes: **the version in `atlas/_version.py` must
 never be a version this file records as released.** A stage that merges
 without a bump fails the suite.
 
-## Unreleased — will be 0.26.0
+## Unreleased — will be 0.27.0
 
 - systems running: 25 of 40
 - governance rules enforced: 193 of 265
 
-Stage 39 (this change) — No new system. Two of the tools now run in the browser,
+Stage 40 (this change) — No new system. AgentGate says what the servers of one app
+can do together: one reads what is yours, one reads what others wrote, and one can
+send something out. Where the three meet, one web page or one mail is enough to give
+your things away, and it says by which servers, and how to close the way.
+`agentgate` and `agentgate scan` say it for the apps on your computer. The third page
+that runs in the browser, `docs/what-can-my-ai-do.html`, says it for settings that
+somebody pastes, in the forms of Claude, Cursor, VS Code and Codex, or as the line
+from some instructions. No value of a setting is in its answer.
+It knows 65 common servers, by reading their packages and not by running them.
+`scripts/read_servers.py` looks every tool named in the table up again in what npm and
+PyPI publish today.
+The scanner no longer warns about the `cmd /c` that Windows needs before `npx`, and it
+finds a credential in an address.
+2381 tests.
+
+After 0.26.0 (`996dd2b`) — 0.26.0 is published, uploaded on 2027-01-01,
+and installing it from PyPI reports 25 systems and 193 rules, the figures
+Stage 38 merged and Stage 39 left as they were. `scripts/check_published.py
+--install --all` asked every published artefact itself before this entry was
+written. The tree moves to 0.27.0, and C3 holds. Both browser pages were tried at
+their public address, and answer there.
+2359 tests.
+
+## 0.26.0 — 2027-01-01
+
+- systems running: 25 of 40
+- governance rules enforced: 193 of 265
+
+Stage 39 (`2736885` to `14a5636`, merged in `936a686`) — No new system. Two of the tools now run in the browser,
 with nothing to install: `docs/is-this-job-real.html` and `docs/was-it-luck.html`.
 The website brings Python itself along (Pyodide, 13 MB, in `docs/python`) and runs
 this project's own modules, so the answers are those of the installed programs. A

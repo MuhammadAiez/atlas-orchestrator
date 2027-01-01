@@ -18,6 +18,7 @@ from typing import Any, Callable, Mapping, Sequence
 from ..errors import AtlasError
 from ..redact import Redactor
 from . import agentgate_audit as audit
+from . import agentgate_known as known
 from . import agentgate_scan as scan
 from .agentgate_setup import PROFILES, Found, Setup, fleeting, local_time
 
@@ -219,6 +220,13 @@ def _status(setup: Setup, say: Callable[[str], None]) -> int:
         if len(findings) > 6:
             say(f"  and {len(findings) - 6} more: agentgate scan")
 
+    for app in dict.fromkeys(f.app.app for f in found):
+        these = [f for f in found if f.app.app == app]
+        gated = {f.name for f in these if f.guarded}
+        for n, line in enumerate(known.told(
+                app, [f.server() for f in these], lambda server, tool: not (
+                    server in gated and setup.shut(server, tool)))):
+            say(line if n else f"\n{line}")
     open_ = [f for f in found if f.local and not f.guarded]
     guarded = [f for f in found if f.guarded]
     try:

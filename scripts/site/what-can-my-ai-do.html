@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{policy}
+<title>What can my AI app do? Check its MCP servers</title>
+<meta name="description" content="Paste the settings of Claude, Cursor or VS Code and see what its MCP servers can do together, and whether one web page could make your AI give your files away. Free, and what you paste stays in your browser.">
+<link rel="canonical" href="{home}what-can-my-ai-do.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{home}what-can-my-ai-do.html">
+<meta property="og:title" content="What can my AI app do?">
+<meta property="og:description" content="Could one web page make it give your files away? Paste its settings and see. Nothing you paste leaves your browser.">
+<meta property="og:image" content="{home}site/share-app.png">
+<meta name="theme-color" content="#1f2f9e">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script src="site/app.js" defer></script>
+<script src="site/try.js" defer></script>
+</head>
+<body class="asking pink">
+{worn}
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+<a class="name" href="{home}">Atlas</a>
+<nav aria-label="Pages">
+<a href="is-this-job-real.html">Is this job real?</a>
+<a href="was-it-luck.html">Was it luck?</a>
+<a href="what-can-my-ai-do.html" aria-current="page">What can my AI do?</a>
+<a href="{home}">All the tools</a>
+</nav>
+</header>
+<main id="main">
+<h1>What can my AI app do?</h1>
+<p class="lead">One helper reads your files. Another opens web pages. Together they can give your files away, if a page tells them to. Paste your app's settings and see.</p>
+<form id="try" class="try" data-what="app" autocomplete="off">
+<label for="text">The settings, or the line that somebody told you to add</label>
+<textarea id="text" rows="9" maxlength="200000" spellcheck="false" placeholder="{ &quot;mcpServers&quot;: { ... } }"></textarea>
+<fieldset class="kind">
+<legend>What kind of app is it?</legend>
+<div class="slips">
+<input type="radio" name="kind" id="kind-chat" value="chat" checked><label for="kind-chat">It chats, like Claude Desktop</label>
+<input type="radio" name="kind" id="kind-code" value="code"><label for="kind-code">It works on code, like Cursor or Claude Code</label>
+</div>
+</fieldset>
+<div class="row">
+<button type="submit">Check it</button>
+<label class="open" for="file">or open the file<input type="file" id="file" accept=".json,.jsonc,.toml,.txt"></label>
+</div>
+<p id="state" role="status"></p>
+<p class="fine"><strong>What you paste stays here,</strong> passwords and keys included. The program runs in your browser. This page is not allowed to talk to any computer but the one that it came from, and sends it nothing. The answer repeats no password or key.</p>
+<fieldset class="examples">
+<legend>Or look at a made-up one</legend>
+<button type="button" data-sample="files" data-kind="chat">Files and the web</button>
+<button type="button" data-sample="code" data-kind="code">An app for code</button>
+<button type="button" data-sample="calm" data-kind="chat">A calm one</button>
+</fieldset>
+<noscript><p><strong>This needs JavaScript.</strong> The list below helps without it.</p></noscript>
+</form>
+<section id="answer" class="answer" tabindex="-1" aria-label="What was found" hidden></section>
+<div class="advice">
+<section>
+<h2>Where the settings are</h2>
+<ul>
+<li><b>Claude Desktop.</b> Settings, Developer, Edit Config. It opens <code>claude_desktop_config.json</code>.</li>
+<li><b>Cursor.</b> The file <code>.cursor/mcp.json</code> in your home folder.</li>
+<li><b>VS Code.</b> The command "MCP: Open User Configuration".</li>
+<li><b>Claude Code.</b> The file <code>.claude.json</code> in your home folder, or <code>.mcp.json</code> in a project.</li>
+<li><b>Codex.</b> The file <code>.codex/config.toml</code> in your home folder.</li>
+</ul>
+</section>
+<section>
+<h2>The three that must not meet</h2>
+<p>An AI follows words, and it cannot tell yours from words in a page that it reads. So look for these three in one app:</p>
+<ol>
+<li>It reads what is yours: files, mail, a database.</li>
+<li>It reads what others wrote: web pages, mails, issues.</li>
+<li>It can send something out. Opening a web address is enough.</li>
+</ol>
+<p>Two of them are fine. Take away any one, and the way is closed.</p>
+</section>
+<section>
+<h2>What this does not know</h2>
+<p>It knows {count} helpers, and says so when it meets another. What they can do was read from their own packages, and a later version may do more. Helpers were not run for it.</p>
+<p>Most apps ask you before a tool is used. This shows what could happen after "always allow". It does not know what your app itself is allowed, or what is in your files.</p>
+</section>
+<section>
+<h2>Keep an eye on it</h2>
+<p>AgentGate runs on your computer. It looks at your apps by itself, stands in front of their helpers, and blocks what you do not want.</p>
+<p><a href="agentgate.html">Read the guide to AgentGate</a></p>
+</section>
+</div>
+</main>
+<footer>
+<p>AgentGate is free and open source, under the MIT licence. No account, no advertisements, and nobody counts its visitors.</p>
+<p><a href="{home}">All the tools</a> <a href="{github}">Code</a> <a href="{github}/issues">Report a fault</a></p>
+</footer>
+<script type="application/json" id="samples">{data}</script>
+</body>
+</html>

@@ -35,6 +35,7 @@ from atlas.redact import MARK as TAKEN  # noqa: E402
 from atlas.systems import agentgate_setup, critpath, sqlguard  # noqa: E402
 from atlas.systems import critpath_files, critpath_show  # noqa: E402
 from atlas.systems import jobcheck  # noqa: E402
+from atlas.systems import agentgate_known  # noqa: E402
 from atlas.systems import jobcheck_show, jobcheck_signs  # noqa: E402
 from atlas.systems import jobcheck_text  # noqa: E402
 from atlas.systems import luckcheck_rules, luckcheck_show  # noqa: E402
@@ -491,7 +492,9 @@ ALIVE = POLICY.replace("script-src 'self'", (
     "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; "
     "worker-src blob:"))
 #: What the browser is given of this project: these modules, as they are.
-MODULES = ("_version", "console", "errors", "mcp", "systems/in_browser",
+MODULES = ("_version", "console", "errors", "mcp", "redact", "secrets",
+           "systems/in_browser", "systems/agentgate_config",
+           "systems/agentgate_known", "systems/agentgate_scan",
            "systems/jobcheck", "systems/jobcheck_show",
            "systems/jobcheck_signs", "systems/jobcheck_text",
            "systems/luckcheck", "systems/luckcheck_prices",
@@ -518,7 +521,7 @@ def packed() -> bytes:
 
 
 def alive() -> dict[str, str]:
-    """The two pages on which somebody can try it with something real."""
+    """The pages on which somebody can try it with something real."""
     front = (TEMPLATES / "index.html").read_text(encoding="utf-8")
     worn = re.search(r'<svg class="defs".*?</svg>', front, re.S)
     assert worn
@@ -539,7 +542,11 @@ def alive() -> dict[str, str]:
             data=json.dumps(shown).replace("<", "\\u003c")),
         "was-it-luck.html": _filled(
             "was-it-luck.html", **given, words=esc(textwrap.dedent(
-                words).rstrip()))}
+                words).rstrip())),
+        "what-can-my-ai-do.html": _filled(
+            "what-can-my-ai-do.html", **given,
+            count=str(len(agentgate_known.KNOWN)),
+            data=json.dumps(agentgate_known.SAMPLE).replace("<", "\\u003c"))}
 
 
 def guide(name: str) -> str:
